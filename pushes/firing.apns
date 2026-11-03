@@ -1,0 +1,20 @@
+{
+  "Simulator Target Bundle": "io.appwrite.beep",
+  "aps": {
+    "alert": {
+      "title": "Firing: Egress spike",
+      "body": "6.2 GB outbound in 1 h, above 5 GB. storefront-prod · Acme Inc"
+    },
+    "sound": "default"
+  },
+  "data": {
+    "type": "alert",
+    "status": "firing",
+    "alertId": "6a2f0c1e9b7d4",
+    "monitorId": "egress",
+    "organizationId": "acme",
+    "projectId": "storefront-prod",
+    "url": "https://cloud.appwrite.io/console/project-fra-storefront-prod/usage/alerts?alert=6a2f0c1e9b7d4",
+    "unsubscribeToken": "demo-token"
+  }
+}

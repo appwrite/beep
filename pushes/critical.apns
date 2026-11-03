@@ -1,0 +1,24 @@
+{
+  "Simulator Target Bundle": "io.appwrite.beep",
+  "aps": {
+    "alert": {
+      "title": "Firing: Budget at 100%",
+      "body": "$512 of the $500 budget used this month. Acme Inc"
+    },
+    "sound": {
+      "critical": 1,
+      "name": "siren.caf",
+      "volume": 1.0
+    }
+  },
+  "data": {
+    "type": "alert",
+    "status": "firing",
+    "alertId": "7b31d8a20f6c1",
+    "monitorId": "budget",
+    "organizationId": "acme",
+    "projectId": "",
+    "url": "https://cloud.appwrite.io/console/organization-acme/billing",
+    "unsubscribeToken": "demo-token"
+  }
+}
