@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch } from 'react-native';
 
@@ -6,6 +7,7 @@ import { useOrganization } from '@/alerts/organization';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
+import { type Critical, getCritical } from '@/critical/permission';
 import { getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { pink, space } from '@/theme/tokens';
@@ -17,6 +19,13 @@ const permissionLabels: Record<Permission, string> = {
   undetermined: 'Not asked',
 };
 
+const criticalLabels: Record<Critical, string> = {
+  allowed: 'On',
+  available: 'Set up',
+  off: 'Off',
+  unavailable: 'Normal pushes',
+};
+
 export default function Settings() {
   const palette = usePalette();
   const { user, signOut } = useSession();
@@ -24,9 +33,13 @@ export default function Settings() {
   const { prefs, update } = usePrefs();
   const [permission, setPermission] = useState<Permission | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [critical, setCritical] = useState<Critical | null>(null);
 
   useEffect(() => {
-    const check = () => getPermission().then(setPermission);
+    const check = () => {
+      getPermission().then(setPermission);
+      getCritical().then(setCritical);
+    };
     check();
     // Coming back from iOS Settings may have changed the permission.
     const subscription = AppState.addEventListener('change', (state) => state === 'active' && check());
@@ -85,6 +98,11 @@ export default function Settings() {
           title="Notifications"
           value={permission === null ? '' : permissionLabels[permission]}
           onPress={permission === 'granted' ? undefined : notifications}
+        />
+        <Row
+          title="Critical alerts"
+          value={critical === null ? '' : criticalLabels[critical]}
+          onPress={() => router.push('/settings/critical')}
         />
       </Section>
 

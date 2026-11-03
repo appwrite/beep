@@ -5,14 +5,9 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": [
-      "beep",
-      "appwrite-callback-console"
-    ],
+    "scheme": ["beep", "appwrite-callback-console"],
     "userInterfaceStyle": "automatic",
-    "platforms": [
-      "ios"
-    ],
+    "platforms": ["ios"],
     "ios": {
       "bundleIdentifier": "io.appwrite.beep",
       "supportsTablet": false,
@@ -26,7 +21,8 @@
       [
         "expo-notifications",
         {
-          "enableBackgroundRemoteNotifications": false
+          "enableBackgroundRemoteNotifications": false,
+          "sounds": ["./assets/sounds/siren.caf"]
         }
       ],
       [
@@ -48,6 +44,12 @@
           "dark": {
             "backgroundColor": "#19191C"
           }
+        }
+      ],
+      [
+        "./plugins/critical-alerts",
+        {
+          "enabled": true
         }
       ]
     ],
