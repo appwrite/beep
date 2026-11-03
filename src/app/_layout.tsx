@@ -1,18 +1,63 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import '@/appwrite/client';
+
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { SessionProvider, useSession } from '@/auth/session';
+import { palettes, pink } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
+    <SessionProvider>
+      <Navigator />
+    </SessionProvider>
+  );
+}
+
+function Navigator() {
+  const { status } = useSession();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const palette = palettes[scheme];
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: pink[500],
+      background: palette.background.default,
+      card: palette.background.primary,
+      text: palette.foreground.primary,
+      border: palette.border.neutral,
+    },
+  };
+
+  useEffect(() => {
+    if (status !== 'loading') {
+      SplashScreen.hideAsync();
+    }
+  }, [status]);
+
+  if (status === 'loading') {
+    return null;
+  }
+
+  return (
+    <ThemeProvider value={theme}>
+      <Stack screenOptions={{ headerTintColor: pink[500] }}>
+        <Stack.Protected guard={status === 'signedOut'}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'mfa'}>
+          <Stack.Screen name="mfa" options={{ title: 'Verify it’s you', headerLargeTitle: true }} />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'signedIn'}>
+          <Stack.Screen name="(app)" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
     </ThemeProvider>
   );
 }

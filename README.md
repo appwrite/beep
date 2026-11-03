@@ -1,56 +1,41 @@
-# Welcome to your Expo app 👋
+# Appwrite Beep
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+`beep_` is an iPhone app that signs in with an Appwrite Cloud console account and delivers usage and budget monitor alerts as push notifications, including critical alerts that ring through silent mode, Do Not Disturb and Sleep. Plan: [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206).
 
-## Get started
+Expo SDK 58 with Expo Router, TypeScript, `react-native-appwrite` and `expo-notifications`. iOS only; Appwrite Cloud only (`https://cloud.appwrite.io/v1`, project `console`).
 
-1. Install dependencies
+## Run
 
-   ```bash
-   npm install
-   ```
+Dev builds only (no Expo Go):
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```sh
+npm install
+npm run ios          # builds the dev client and installs it on a simulator
+npm start            # Metro for the dev client
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+### Demo mode
 
-### Other setup steps
+Production does not accept the app's origin until `_APP_CONSOLE_SCHEMA` includes `appwrite-ios` and `appwrite-callback-console`. To run the app without a console session, start Metro with demo mode, which signs in a sample account and serves sample organizations and alerts (development builds only):
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```sh
+EXPO_PUBLIC_DEMO=1 npm start
+```
 
-## Learn more
+## Checks
 
-To learn more about developing your project with Expo, look at the following resources:
+```sh
+npm run typecheck
+npm run lint
+npm run doctor
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Layout
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Path             | What                                                                   |
+| ---------------- | ---------------------------------------------------------------------- |
+| `src/app`        | Expo Router screens                                                    |
+| `src/appwrite`   | The console client, and raw calls for routes the SDK has no method for |
+| `src/auth`       | Session: email/password, GitHub/Google OAuth, MFA, sign-out            |
+| `src/theme`      | Appwrite console colour tokens, fonts, spacing                         |
+| `src/components` | Shared UI: wordmark, buttons, fields, grouped lists                    |
