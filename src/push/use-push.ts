@@ -13,7 +13,7 @@ function open(notification: Notifications.Notification) {
   }
   router.push({
     pathname: '/alerts/[id]',
-    params: { id: push.alertId, organizationId: push.organizationId, status: push.status },
+    params: { id: push.alertId, organizationId: push.organizationId, url: push.url, token: push.unsubscribeToken },
   });
   Notifications.clearLastNotificationResponse();
 }
