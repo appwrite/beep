@@ -1,13 +1,64 @@
-import { Alert, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch } from 'react-native';
 
+import { listAlerts } from '@/alerts/api';
+import { useOrganization } from '@/alerts/organization';
+import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
-import { space } from '@/theme/tokens';
+import { getPermission, type Permission, registerDevice } from '@/push/device';
+import { toggle, usePrefs } from '@/settings/use-prefs';
+import { pink, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+
+const permissionLabels: Record<Permission, string> = {
+  granted: 'Allowed',
+  denied: 'Off',
+  undetermined: 'Not asked',
+};
 
 export default function Settings() {
   const palette = usePalette();
   const { user, signOut } = useSession();
+  const { organizations, organization } = useOrganization();
+  const { prefs, update } = usePrefs();
+  const [permission, setPermission] = useState<Permission | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+
+  useEffect(() => {
+    const check = () => getPermission().then(setPermission);
+    check();
+    // Coming back from iOS Settings may have changed the permission.
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && check());
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (organization === null) {
+      return;
+    }
+    listAlerts(organization.$id).then(
+      (alerts) => setProjects(projectsOf(alerts)),
+      () => setProjects([]),
+    );
+  }, [organization]);
+
+  // Muted projects stay listed even when they have no recent alerts, so they can be unmuted.
+  const listed = useMemo(() => {
+    const known = new Set(projects.map((project) => project.id));
+    const muted = (prefs?.mutedProjectIds ?? []).filter((id) => !known.has(id)).map((id) => ({ id, name: id }));
+    return [...projects, ...muted];
+  }, [projects, prefs]);
+
+  function notifications() {
+    if (permission === 'denied') {
+      Linking.openSettings();
+      return;
+    }
+    registerDevice()
+      .then(setPermission)
+      .catch((error: Error) => Alert.alert('Couldn’t turn on notifications', error.message));
+  }
 
   function confirmSignOut() {
     Alert.alert('Sign out?', 'This iPhone stops getting alerts until you sign in again.', [
@@ -16,11 +67,94 @@ export default function Settings() {
     ]);
   }
 
+  const track = { true: pink[500] };
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={styles.content}>
+      <Section
+        title="This iPhone"
+        footer={
+          permission === 'denied'
+            ? 'Notifications are off for Beep in iOS Settings, so no alerts reach this iPhone.'
+            : 'Alerts come to every iPhone you’re signed in on.'
+        }>
+        <Row
+          title="Notifications"
+          value={permission === null ? '' : permissionLabels[permission]}
+          onPress={permission === 'granted' ? undefined : notifications}
+        />
+      </Section>
+
+      <Section
+        title="Pushes"
+        footer="These settings belong to your console account and apply on all your devices. Emails are unaffected.">
+        <Row
+          title="Resolved alerts"
+          subtitle="Get a push when an alert stops firing"
+          accessory={
+            <Switch
+              trackColor={track}
+              disabled={prefs === null}
+              value={prefs?.resolved ?? true}
+              onValueChange={(resolved) => update((current) => ({ ...current, resolved }))}
+            />
+          }
+        />
+      </Section>
+
+      <Section title="Organizations" footer="Muted organizations send no pushes, including budget alerts.">
+        {organizations.map((entry) => (
+          <Row
+            key={entry.$id}
+            title={entry.name}
+            accessory={
+              <Switch
+                trackColor={track}
+                accessibilityLabel={`Pushes from ${entry.name}`}
+                disabled={prefs === null}
+                value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
+                onValueChange={(on) =>
+                  update((current) => ({
+                    ...current,
+                    mutedOrganizationIds: toggle(current.mutedOrganizationIds, entry.$id, !on),
+                  }))
+                }
+              />
+            }
+          />
+        ))}
+      </Section>
+
+      {listed.length > 0 && (
+        <Section
+          title={organization === null ? 'Projects' : `Projects in ${organization.name}`}
+          footer="Projects with recent alerts. A muted project sends no pushes.">
+          {listed.map((project) => (
+            <Row
+              key={project.id}
+              title={project.name}
+              accessory={
+                <Switch
+                  trackColor={track}
+                  accessibilityLabel={`Pushes from ${project.name}`}
+                  disabled={prefs === null}
+                  value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}
+                  onValueChange={(on) =>
+                    update((current) => ({
+                      ...current,
+                      mutedProjectIds: toggle(current.mutedProjectIds, project.id, !on),
+                    }))
+                  }
+                />
+              }
+            />
+          ))}
+        </Section>
+      )}
+
       <Section title="Account">
         <Row title={user?.name || 'Console account'} subtitle={user?.email} />
         <Row title="Sign out" destructive onPress={confirmSignOut} />
@@ -33,5 +167,6 @@ const styles = StyleSheet.create({
   content: {
     padding: space.l,
     gap: space.xxl,
+    paddingBottom: space.xxl * 2,
   },
 });
