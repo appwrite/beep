@@ -30,10 +30,16 @@ Screenshots follow your GitHub theme. They come from the iOS Simulator in [demo 
 - **Critical alerts** for monitors marked critical: a separate iOS permission and a test ring. Where critical alerts aren't allowed, they arrive as normal pushes.
 - **Settings**, kept on the console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
 
-<p>
-  <img src="docs/screenshots/critical-push.png" alt="A critical push" width="280">
-  <img src="docs/screenshots/lock-screen.png" alt="Alerts on the lock screen" width="180">
-</p>
+<table>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/critical-push.png" alt="A critical push" width="320"></td>
+    <td><img src="docs/screenshots/lock-screen.png" alt="Alerts in Notification Center" width="180"></td>
+  </tr>
+  <tr>
+    <td align="center">A critical push</td>
+    <td align="center">Alerts in Notification Center</td>
+  </tr>
+</table>
 
 ## How it fits together
 
