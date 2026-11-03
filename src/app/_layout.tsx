@@ -7,6 +7,7 @@ import { useColorScheme } from 'react-native';
 
 import { SessionProvider, useSession } from '@/auth/session';
 import { palettes, pink } from '@/theme/tokens';
+import { useHeader } from '@/theme/use-header';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -20,6 +21,7 @@ export default function RootLayout() {
 
 function Navigator() {
   const { status } = useSession();
+  const header = useHeader();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const palette = palettes[scheme];
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -47,7 +49,7 @@ function Navigator() {
 
   return (
     <ThemeProvider value={theme}>
-      <Stack screenOptions={{ headerTintColor: pink[500] }}>
+      <Stack screenOptions={header}>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
