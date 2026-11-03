@@ -11,6 +11,8 @@ function open(notification: Notifications.Notification) {
   if (push === null) {
     return;
   }
+  // Back to the alerts list first, so an alert tapped while Settings is open doesn't open inside that sheet.
+  router.dismissTo('/');
   router.push({
     pathname: '/alerts/[id]',
     params: { id: push.alertId, organizationId: push.organizationId, url: push.url, token: push.unsubscribeToken },
