@@ -75,7 +75,20 @@ function trim(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(Math.abs(value) >= 100 ? 0 : 1).replace(/\.0$/, '');
 }
 
-const counts = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+/** `124.3K`, `2.6M`; Hermes has no compact notation in Intl. */
+function compact(value: number): string {
+  const steps: [number, string][] = [
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ];
+  for (const [size, suffix] of steps) {
+    if (Math.abs(value) >= size) {
+      return `${trim(value / size)}${suffix}`;
+    }
+  }
+  return trim(value);
+}
 
 /** A reading in its metric's unit: `6.2 GB`, `12.4K executions`, `102%`. */
 export function formatValue(alert: Alert, value: number): string {
@@ -88,13 +101,17 @@ export function formatValue(alert: Alert, value: number): string {
     case 'gbHours':
       return `${trim(value / 3_600_000)} GB-hours`;
     default:
-      return metric.suffix === undefined ? counts.format(value) : `${counts.format(value)} ${metric.suffix}`;
+      return metric.suffix === undefined ? compact(value) : `${compact(value)} ${metric.suffix}`;
   }
 }
 
-/** `6.2 GB > 5 GB` */
+/** `6.2 GB > 5 GB` while firing; a resolved alert shows the peak that crossed the threshold. */
 export function formatComparison(alert: Alert): string {
-  return `${formatValue(alert, alert.value)} ${comparatorSymbol(alert)} ${formatValue(alert, alert.threshold)}`;
+  const threshold = `${comparatorSymbol(alert)} ${formatValue(alert, alert.threshold)}`;
+  if (alert.status === 'resolved') {
+    return `peak ${formatValue(alert, alert.peak)} ${threshold}`;
+  }
+  return `${formatValue(alert, alert.value)} ${threshold}`;
 }
 
 /** How far past the threshold the reading went, from 0 to 1 and beyond, for the gauge. */

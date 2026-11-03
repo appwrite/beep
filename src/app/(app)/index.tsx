@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
@@ -13,13 +13,20 @@ import { usePalette } from '@/theme/use-palette';
 
 export default function Alerts() {
   const palette = usePalette();
-  const { organizations, organization, select, error: organizationError } = useOrganization();
+  const { organization, error: organizationError } = useOrganization();
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>(everything);
 
   const organizationId = organization?.$id ?? null;
+
+  // A filter belongs to one organization's alerts; switching organizations clears it.
+  const [filtered, setFiltered] = useState(organizationId);
+  if (filtered !== organizationId) {
+    setFiltered(organizationId);
+    setFilter(everything);
+  }
 
   const load = useCallback(
     (id: string) =>
@@ -56,24 +63,6 @@ export default function Alerts() {
 
   return (
     <>
-      <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Menu icon="building.2" title={organization?.name ?? 'Organization'}>
-          {organizations.map((entry) => (
-            <Stack.Toolbar.MenuAction
-              key={entry.$id}
-              isOn={entry.$id === organization?.$id}
-              onPress={() => {
-                select(entry.$id);
-                setFilter(everything);
-              }}>
-              {entry.name}
-            </Stack.Toolbar.MenuAction>
-          ))}
-        </Stack.Toolbar.Menu>
-      </Stack.Toolbar>
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button icon="gearshape" accessibilityLabel="Settings" onPress={() => router.push('/settings')} />
-      </Stack.Toolbar>
       <SectionList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
@@ -85,8 +74,7 @@ export default function Alerts() {
         ListHeaderComponent={
           <View style={styles.header}>
             <Text style={[styles.summary, { color: palette.foreground.secondary }]}>
-              {organization?.name ?? ' '}
-              {alerts !== null && (firing === 0 ? ' · all clear' : ` · ${firing} firing`)}
+              {alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               <Chip

@@ -97,11 +97,13 @@ const styles = StyleSheet.create({
   },
   reading: {
     flexDirection: 'row',
+    gap: space.s,
     alignItems: 'baseline',
     justifyContent: 'space-between',
     marginTop: space.xs,
   },
   comparison: {
+    flexShrink: 1,
     fontFamily: fonts.mono,
     fontSize: 14,
   },
