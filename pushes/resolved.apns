@@ -1,0 +1,20 @@
+{
+  "Simulator Target Bundle": "io.appwrite.beep",
+  "aps": {
+    "alert": {
+      "title": "Resolved: Egress spike",
+      "body": "Outbound back to 3.1 GB in 1 h, below 5 GB. storefront-prod · Acme Inc"
+    },
+    "sound": "default"
+  },
+  "data": {
+    "type": "alert",
+    "status": "resolved",
+    "alertId": "6a2f0c1e9b7d4",
+    "monitorId": "egress",
+    "organizationId": "acme",
+    "projectId": "storefront-prod",
+    "url": "https://cloud.appwrite.io/console/project-fra-storefront-prod/usage/alerts?alert=6a2f0c1e9b7d4",
+    "unsubscribeToken": "demo-token"
+  }
+}

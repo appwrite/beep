@@ -5,6 +5,7 @@ import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvide
 
 import { account, client, demo } from '@/appwrite/client';
 import { demoUser } from '@/auth/demo';
+import { forgetDevice } from '@/push/device';
 
 /** Key of the session secret an OAuth sign-in hands back; email sign-ins keep theirs in the cookie store. */
 const sessionKey = 'session';
@@ -123,6 +124,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     client.setSession('');
     await SecureStore.deleteItemAsync(sessionKey);
+    await forgetDevice();
     setUser(null);
     setStatus('signedOut');
   }, []);
