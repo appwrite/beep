@@ -1,12 +1,75 @@
 # Appwrite Beep
 
-`beep_` is an iPhone app that signs in with an Appwrite Cloud console account and delivers usage and budget monitor alerts as push notifications, including critical alerts that ring through silent mode, Do Not Disturb and Sleep. Plan: [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206).
+`beep_` is an iPhone app for Appwrite Cloud. Sign in with your console account and the usage and budget monitors your team sets up reach you as push notifications. Monitors marked critical ring through silent mode, Do Not Disturb and Sleep.
 
-Expo SDK 58 with Expo Router, TypeScript, `react-native-appwrite` and `expo-notifications`. iOS only; Appwrite Cloud only (`https://cloud.appwrite.io/v1`, project `console`).
+<table>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/sign-in-dark.png"><img src="docs/screenshots/sign-in-light.png" alt="Sign in" width="180"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alerts-dark.png"><img src="docs/screenshots/alerts-light.png" alt="Alerts timeline" width="180"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alert-dark.png"><img src="docs/screenshots/alert-light.png" alt="Alert detail" width="180"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png"><img src="docs/screenshots/settings-light.png" alt="Settings" width="180"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/critical-dark.png"><img src="docs/screenshots/critical-light.png" alt="Critical alerts setup" width="180"></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Sign in</td>
+    <td align="center">Alerts</td>
+    <td align="center">Alert</td>
+    <td align="center">Settings</td>
+    <td align="center">Critical alerts</td>
+  </tr>
+</table>
+
+Screenshots follow your GitHub theme. They come from the iOS Simulator in [demo mode](#demo-mode).
+
+## What it does
+
+- **Sign in** with the console account: email and password, GitHub or Google, and MFA (authenticator app, email, phone or recovery code). New to Appwrite? The sign-up link opens the console.
+- **Alerts**: pick an organization and see what's firing first, then resolved alerts by day. Filter by firing, critical, budget or project.
+- **Alert detail**: the reading against its threshold and peak, where it fired, when it started and resolved, **Open in console**, and **Mute this monitor** from a push.
+- **Pushes** when an alert fires and resolves. Tapping one opens its alert, even from a cold start, and the resolved push replaces the firing one.
+- **Critical alerts** for monitors marked critical: a separate iOS permission and a test ring. Where critical alerts aren't allowed, they arrive as normal pushes.
+- **Settings**, kept on the console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
+
+<table>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/critical-push.png" alt="A critical push" width="320"></td>
+    <td><img src="docs/screenshots/lock-screen.png" alt="Alerts in Notification Center" width="180"></td>
+  </tr>
+  <tr>
+    <td align="center">A critical push</td>
+    <td align="center">Alerts in Notification Center</td>
+  </tr>
+</table>
+
+## How it fits together
+
+The console sends the pushes; the app registers the device, shows the alerts and keeps the settings.
+
+```mermaid
+flowchart LR
+  M["Monitor fires"] --> W["Notifications worker"]
+  W -->|"APNs, critical: siren.caf"| P["iPhone"]
+  P -->|"tap: beep://alerts/#lt;id#gt;"| A["Beep"]
+  A -->|"account.createPushTarget"| T[("Push targets")]
+  A -->|"account.updatePrefs: beep"| U[("Account prefs")]
+  T --> W
+  U --> W
+```
+
+| Piece    | How                                                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server   | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                                |
+| Device   | The raw APNs token from `expo-notifications` `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out. No Firebase. |
+| Pushes   | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`          |
+| Settings | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written with `account.updatePrefs` beside the console's own prefs              |
+| Alerts   | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                                     |
+| Mute     | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                            |
+
+Plan and server work: [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206).
 
 ## Run
 
-Dev builds only (no Expo Go):
+Expo SDK 58 with Expo Router, TypeScript, `react-native-appwrite` and `expo-notifications`. iOS only, with dev builds (no Expo Go):
 
 ```sh
 npm install
@@ -16,19 +79,27 @@ npm start            # Metro for the dev client
 
 ### Demo mode
 
-Production does not accept the app's origin until `_APP_CONSOLE_SCHEMA` includes `appwrite-ios` and `appwrite-callback-console`. To run the app without a console session, start Metro with demo mode, which signs in a sample account and serves sample organizations and alerts (development builds only):
+Production accepts the app's origin once `_APP_CONSOLE_SCHEMA` includes `appwrite-ios` and `appwrite-callback-console`. Until then, demo mode signs in a sample account and serves sample organizations and alerts (development builds only):
 
 ```sh
 EXPO_PUBLIC_DEMO=1 npm start
 ```
 
-## Pushes in the simulator
+The organization alerts route returns budget alerts only until cloud widens it, so development builds also add sample project alerts.
 
-`pushes/` holds firing, resolved and critical payloads in the shape the console's Notifications worker sends; see `pushes/README.md`.
+### Pushes in the simulator
+
+`pushes/` holds firing, resolved and critical payloads in the shape the console sends:
+
+```sh
+xcrun simctl push booted io.appwrite.beep pushes/firing.apns
+xcrun simctl push booted io.appwrite.beep pushes/resolved.apns
+xcrun simctl push booted io.appwrite.beep pushes/critical.apns
+```
 
 ## Critical alerts
 
-`plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement (`aps-environment` comes from the `expo-notifications` plugin), and `siren.caf` is bundled as the critical sound. Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign, so set the plugin's `enabled` to `false` in `app.json` for those builds until the grant lands. Without it the app tells the person critical alerts aren't available yet and critical pushes arrive as normal ones.
+`plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement (`aps-environment` comes from the `expo-notifications` plugin), and `assets/sounds/siren.caf` is the critical sound the server names. Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Set the plugin's `enabled` to `false` in `app.json` for those builds until the grant lands. Without it, the app says critical alerts aren't available yet and critical pushes arrive as normal ones.
 
 ## Checks
 
@@ -36,6 +107,7 @@ EXPO_PUBLIC_DEMO=1 npm start
 npm run typecheck
 npm run lint
 npm run doctor
+npm run format
 ```
 
 ## Layout
@@ -51,3 +123,6 @@ npm run doctor
 | `src/critical`   | Critical-alert permission and test ring                                |
 | `src/theme`      | Appwrite console colour tokens, fonts, spacing                         |
 | `src/components` | Shared UI: wordmark, buttons, fields, grouped lists                    |
+| `plugins`        | Config plugins: the Critical Alerts entitlement                        |
+| `pushes`         | Simulated push payloads                                                |
+| `docs`           | README screenshots                                                     |
