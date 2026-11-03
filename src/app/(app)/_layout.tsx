@@ -41,7 +41,13 @@ function AppStack() {
         </Stack.Toolbar>
       </Stack.Screen>
       <Stack.Screen name="alerts/[id]" options={{ title: 'Alert' }} />
-      <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }} />
+      <Stack.Screen name="settings" options={{ title: 'Settings', presentation: 'modal' }}>
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button variant="done" onPress={() => router.back()}>
+            Done
+          </Stack.Toolbar.Button>
+        </Stack.Toolbar>
+      </Stack.Screen>
     </Stack>
   );
 }
