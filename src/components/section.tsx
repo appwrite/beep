@@ -1,0 +1,117 @@
+import { SymbolView } from 'expo-symbols';
+import { Children, Fragment, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { fonts, radius, space } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
+
+/** An inset grouped list section, as in iOS Settings, with a Source Code Pro label. */
+export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
+  const palette = usePalette();
+  const rows = Children.toArray(children);
+  return (
+    <View style={styles.section}>
+      {title !== undefined && <Text style={[styles.title, { color: palette.foreground.tertiary }]}>{title}</Text>}
+      <View style={[styles.card, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
+        {rows.map((row, index) => (
+          <Fragment key={index}>
+            {index > 0 && <View style={[styles.separator, { backgroundColor: palette.border.neutral }]} />}
+            {row}
+          </Fragment>
+        ))}
+      </View>
+      {footer !== undefined && <Text style={[styles.footer, { color: palette.foreground.tertiary }]}>{footer}</Text>}
+    </View>
+  );
+}
+
+type RowProps = {
+  title: string;
+  subtitle?: string;
+  value?: string;
+  /** A control on the trailing edge, such as a Switch. */
+  accessory?: ReactNode;
+  onPress?: () => void;
+  destructive?: boolean;
+};
+
+export function Row({ title, subtitle, value, accessory, onPress, destructive = false }: RowProps) {
+  const palette = usePalette();
+  const content = (
+    <View style={styles.row}>
+      <View style={styles.text}>
+        <Text style={[styles.rowTitle, { color: destructive ? palette.foreground.error : palette.foreground.primary }]}>
+          {title}
+        </Text>
+        {subtitle !== undefined && (
+          <Text style={[styles.subtitle, { color: palette.foreground.tertiary }]}>{subtitle}</Text>
+        )}
+      </View>
+      {value !== undefined && <Text style={[styles.value, { color: palette.foreground.tertiary }]}>{value}</Text>}
+      {accessory}
+      {onPress !== undefined && accessory === undefined && !destructive && (
+        <SymbolView name="chevron.right" size={13} weight="semibold" tintColor={palette.foreground.weak} />
+      )}
+    </View>
+  );
+  if (onPress === undefined) {
+    return content;
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => pressed && { backgroundColor: palette.overlay.pressed }}>
+      {content}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: {
+    gap: space.s,
+  },
+  title: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    paddingHorizontal: space.l,
+  },
+  card: {
+    borderRadius: radius.l,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: space.l,
+  },
+  footer: {
+    fontSize: 13,
+    lineHeight: 18,
+    paddingHorizontal: space.l,
+  },
+  row: {
+    minHeight: 50,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
+  },
+  text: {
+    flex: 1,
+    gap: 2,
+  },
+  rowTitle: {
+    fontSize: 17,
+  },
+  subtitle: {
+    fontSize: 13,
+  },
+  value: {
+    fontSize: 17,
+  },
+});

@@ -1,36 +1,42 @@
 {
   "expo": {
-    "name": "appwrite-beep",
+    "name": "Beep",
     "slug": "appwrite-beep",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "appwritebeep",
+    "scheme": ["beep", "appwrite-callback-console"],
     "userInterfaceStyle": "automatic",
+    "platforms": ["ios"],
     "ios": {
-      "icon": "./assets/expo.icon"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "bundleIdentifier": "io.appwrite.beep",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "plugins": [
       "expo-router",
+      "expo-secure-store",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/AeonikPro-Regular.ttf",
+            "./assets/fonts/AeonikPro-Medium.ttf",
+            "./assets/fonts/SourceCodePro-Regular.woff2"
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FAFAFB",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 72,
+          "dark": {
+            "backgroundColor": "#19191C"
+          }
         }
       ]
     ],
