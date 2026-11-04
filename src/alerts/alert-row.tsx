@@ -43,7 +43,7 @@ export function AlertRow({ alert, onPress }: { alert: Alert; onPress: () => void
       </Text>
       <View style={styles.reading}>
         <Text style={[styles.comparison, { color: palette.foreground.primary }]}>{formatComparison(alert)}</Text>
-        {!firing && alert.resolvedAt !== '' && (
+        {!firing && alert.resolvedAt !== null && (
           <Text style={[styles.duration, { color: palette.foreground.tertiary }]}>
             fired for {formatDuration(alert.$createdAt, alert.resolvedAt)}
           </Text>

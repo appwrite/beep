@@ -9,7 +9,7 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
     $updatedAt: created,
     monitorId: fields.$id,
     status: 'firing',
-    resolvedAt: '',
+    resolvedAt: null,
     rules: [],
     critical: false,
     comparator: 'greaterThan',
