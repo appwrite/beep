@@ -1,6 +1,6 @@
 # Appwrite Beep
 
-`beep_` is an iPhone and Android app for Appwrite Cloud. Sign in with your console account and the usage and budget monitors your team sets up reach you as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
+Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console account and the usage and budget monitors your team sets up reach you as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
 
 <table>
   <tr>
@@ -23,7 +23,7 @@ Screenshots follow your GitHub theme. They come from the iOS Simulator in [demo 
 
 ## What it does
 
-- **Sign in** with the console account: email and password, GitHub or Google, and MFA (authenticator app, email, phone or recovery code). New to Appwrite? The sign-up link opens the console.
+- **Sign in** with the console account: GitHub or Google, email and password, and MFA (authenticator app, email, phone or recovery code). New to Appwrite? The sign-up link opens the console.
 - **Alerts**: pick an organization and see what's firing first, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, where it fired, when it started and resolved, **Open in console**, and **Mute this monitor** from a push.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, even from a cold start, and the resolved push replaces the firing one.
@@ -139,7 +139,7 @@ npm run format
 | `src/settings`   | `prefs.beep`: muted organizations and projects, resolved pushes        |
 | `src/critical`   | Critical-alert permission and test ring                                |
 | `src/theme`      | Appwrite console colour tokens, fonts, spacing                         |
-| `src/components` | Shared UI: wordmark, buttons, fields, grouped lists                    |
+| `src/components` | Shared UI: logo, buttons, fields, grouped lists                        |
 | `plugins`        | Config plugins: the Critical Alerts entitlement                        |
 | `pushes`         | Simulated push payloads                                                |
 | `docs`           | README screenshots                                                     |
