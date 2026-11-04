@@ -125,8 +125,8 @@ export default function AlertDetail() {
         <Row title="Location" value={location} />
         {!budget && project !== '' && <Row title="Project ID" value={project} />}
         <Row title="Started" value={formatDateTime(alert.$createdAt)} />
-        {alert.resolvedAt !== '' && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
-        {alert.resolvedAt !== '' && (
+        {alert.resolvedAt !== null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
+        {alert.resolvedAt !== null && (
           <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
         )}
         <Row title="Announced" value={alert.notifications === 1 ? 'Once' : `${alert.notifications} times`} />

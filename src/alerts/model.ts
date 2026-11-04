@@ -12,8 +12,8 @@ export type Alert = {
   /** The monitor's name when the alert fired. */
   name: string;
   status: 'firing' | 'resolved';
-  /** Empty while it fires. */
-  resolvedAt: string;
+  /** Null while it fires. */
+  resolvedAt: string | null;
   rules: string[];
   critical: boolean;
   metric: string;
