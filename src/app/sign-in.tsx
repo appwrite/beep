@@ -16,8 +16,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { consoleUrl } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
+import { Logo } from '@/components/logo';
 import { TextField } from '@/components/text-field';
-import { Wordmark } from '@/components/wordmark';
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
@@ -59,10 +59,35 @@ export default function SignIn() {
         ]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <Wordmark size={34} />
+          <Logo height={32} />
           <Text style={[styles.tagline, { color: palette.foreground.secondary }]}>
             Usage and budget alerts from Appwrite Cloud, the moment they fire.
           </Text>
+        </View>
+
+        <View style={styles.form}>
+          <Button
+            title="Continue with GitHub"
+            variant="secondary"
+            image={dark ? require('@/assets/brand/github-white.svg') : require('@/assets/brand/github.svg')}
+            loading={pending === OAuthProvider.Github}
+            disabled={disabled}
+            onPress={() => run(OAuthProvider.Github, () => signInWithOAuth(OAuthProvider.Github))}
+          />
+          <Button
+            title="Continue with Google"
+            variant="secondary"
+            image={require('@/assets/brand/google.svg')}
+            loading={pending === OAuthProvider.Google}
+            disabled={disabled}
+            onPress={() => run(OAuthProvider.Google, () => signInWithOAuth(OAuthProvider.Google))}
+          />
+        </View>
+
+        <View style={styles.divider}>
+          <View style={[styles.rule, { backgroundColor: palette.border.strong }]} />
+          <Text style={[styles.or, { color: palette.foreground.tertiary }]}>OR</Text>
+          <View style={[styles.rule, { backgroundColor: palette.border.strong }]} />
         </View>
 
         <View style={styles.form}>
@@ -95,31 +120,6 @@ export default function SignIn() {
             loading={pending === 'email'}
             disabled={disabled || email.trim() === '' || password === ''}
             onPress={() => run('email', () => signIn(email.trim(), password))}
-          />
-        </View>
-
-        <View style={styles.divider}>
-          <View style={[styles.rule, { backgroundColor: palette.border.strong }]} />
-          <Text style={[styles.or, { color: palette.foreground.tertiary }]}>OR</Text>
-          <View style={[styles.rule, { backgroundColor: palette.border.strong }]} />
-        </View>
-
-        <View style={styles.form}>
-          <Button
-            title="Continue with GitHub"
-            variant="secondary"
-            image={dark ? require('@/assets/brand/github-white.svg') : require('@/assets/brand/github.svg')}
-            loading={pending === OAuthProvider.Github}
-            disabled={disabled}
-            onPress={() => run(OAuthProvider.Github, () => signInWithOAuth(OAuthProvider.Github))}
-          />
-          <Button
-            title="Continue with Google"
-            variant="secondary"
-            image={require('@/assets/brand/google.svg')}
-            loading={pending === OAuthProvider.Google}
-            disabled={disabled}
-            onPress={() => run(OAuthProvider.Google, () => signInWithOAuth(OAuthProvider.Google))}
           />
         </View>
 
