@@ -41,12 +41,23 @@ export async function requestPermission(): Promise<Permission> {
   return status as Permission;
 }
 
+let registration: Promise<void> = Promise.resolve();
+
 /**
  * Registers this install's raw APNs token (iOS) or FCM token (Android) as a push target of the signed-in
  * console account, or moves the existing target to a rotated token. The server keeps one target per session,
  * so a repeated registration updates rather than duplicates.
  */
-export async function register(token: string): Promise<void> {
+export function register(token: string): Promise<void> {
+  // One at a time: fetching the token also fires the rotation listener, and two creates would collide.
+  registration = registration.then(
+    () => save(token),
+    () => save(token),
+  );
+  return registration;
+}
+
+async function save(token: string): Promise<void> {
   if (demo) {
     return;
   }
