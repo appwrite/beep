@@ -1,0 +1,18 @@
+# Demo mode: settings and the critical alerts setup.
+appId: io.appwrite.beep
+name: Settings
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://settings
+- assertVisible: Notifications.*
+- assertVisible: Resolved alerts.*
+- assertVisible: Acme Inc.*
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://settings/critical
+- assertVisible: Ring for what matters.*
+- assertVisible: How it works|HOW IT WORKS

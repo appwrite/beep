@@ -1,0 +1,17 @@
+# Demo mode: the timeline, an alert, and a filter.
+appId: io.appwrite.beep
+name: Alerts
+---
+- runFlow: helpers/launch.yaml
+- assertVisible: 3 firing
+- assertVisible: Egress spike.*
+- assertVisible: Function executions.*
+- tapOn: Egress spike.*
+- assertVisible: .*Open in console
+- assertVisible: 6\.2 GB
+- assertNotVisible: Fired for
+- runFlow: helpers/back.yaml
+- assertVisible: Function executions.*
+- tapOn: Critical
+- assertVisible: Egress spike.*
+- assertNotVisible: Function executions.*

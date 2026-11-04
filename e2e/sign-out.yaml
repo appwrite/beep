@@ -1,0 +1,19 @@
+# Demo mode: signing out lands on the sign-in screen, with OAuth above the email form.
+# Android only: Maestro can't reliably press the iOS alert's glass buttons.
+appId: io.appwrite.beep
+name: Sign out
+tags:
+  - android-only
+---
+- runFlow: helpers/launch.yaml
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Sign out
+    direction: DOWN
+- tapOn: Sign out
+- tapOn: SIGN OUT
+- extendedWaitUntil:
+    visible: Continue with GitHub
+    timeout: 20000
+- assertVisible: Continue with Google
+- assertVisible: Your console password

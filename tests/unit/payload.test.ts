@@ -1,0 +1,55 @@
+import type { Notification } from 'expo-notifications';
+
+import { readPush } from '@/push/payload';
+
+const data = {
+  type: 'alert',
+  status: 'firing',
+  alertId: 'alert-1',
+  monitorId: 'monitor-1',
+  organizationId: 'organization-1',
+  projectId: 'project-1',
+  url: 'https://cloud.appwrite.io/console',
+  unsubscribeToken: 'token',
+};
+
+function notification(trigger: unknown, content: unknown = {}): Notification {
+  return { request: { trigger, content: { data: content } } } as unknown as Notification;
+}
+
+describe('readPush', () => {
+  it('reads APNs data from the push trigger', () => {
+    expect(readPush(notification({ type: 'push', payload: { data } }))?.alertId).toBe('alert-1');
+  });
+
+  it('reads FCM data from the remote message', () => {
+    expect(readPush(notification({ type: 'push', remoteMessage: { data } }))?.alertId).toBe('alert-1');
+  });
+
+  it('reads the flat data a real FCM tap delivers, beside Google fields', () => {
+    const flat = { ...data, 'google.message_id': '1', from: '2', collapse_key: 'io.appwrite.beep' };
+    const push = readPush(notification({ type: 'push', channelId: 'critical' }, flat));
+    expect(push).toEqual(data);
+  });
+
+  it('reads a local notification with no push trigger', () => {
+    expect(readPush(notification(null, data))?.alertId).toBe('alert-1');
+  });
+
+  it('treats anything but resolved as firing', () => {
+    expect(readPush(notification(null, { ...data, status: 'resolved' }))?.status).toBe('resolved');
+    expect(readPush(notification(null, { ...data, status: 'other' }))?.status).toBe('firing');
+  });
+
+  it('fills missing text fields with empty strings', () => {
+    expect(readPush(notification(null, { type: 'alert', alertId: 'alert-1' }))?.unsubscribeToken).toBe('');
+  });
+
+  it.each([
+    ['another type', { ...data, type: 'other' }],
+    ['no alert ID', { ...data, alertId: '' }],
+    ['a numeric alert ID', { ...data, alertId: 1 }],
+  ])('ignores %s', (_, content) => {
+    expect(readPush(notification(null, content))).toBeNull();
+  });
+});
