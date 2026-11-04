@@ -1,0 +1,9 @@
+# Opens a screen by deep link. Maestro's instant taps can miss iOS glass buttons such as the Settings gear.
+appId: io.appwrite.beep
+---
+- openLink: ${LINK}
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - longPressOn: Open

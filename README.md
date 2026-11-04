@@ -158,14 +158,27 @@ Android takes a push's sound from its channel, so the server names one per push.
 
 Critical alerts ring at alarm volume on silent with no extra setup. Ringing in Do Not Disturb needs the channel's **Override Do Not Disturb** switch, which only the person can turn on, so the critical alerts screen links straight to it.
 
-## Checks
+## Tests and CI
 
-```sh
-npm run typecheck
-npm run lint
-npm run doctor
-npm run format
-```
+| What                | Command                                                                       | Covers                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Format, lint, types | `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run doctor` | Prettier, ESLint, TypeScript, Expo's dependency checks                                     |
+| Unit                | `npm run test:unit`                                                           | Push payloads, prefs, timeline and formatting                                              |
+| Integration         | `npm run test:integration`                                                    | The real SDK against a fake server: routes, push registration, sign-in and alert screens   |
+| End to end          | `npm run test:e2e:android`, `npm run test:e2e:ios`                            | [Maestro](https://maestro.dev) flows on a device, against a development build in demo mode |
+
+For end-to-end tests, install Maestro, start a simulator or emulator with the development build, and run `EXPO_PUBLIC_DEMO=1 npm start`.
+
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main`. Android end-to-end tests run on every pull request. iOS runs by hand, or on pull requests with the `e2e-ios` label, because macOS runners cost more and can be short of capacity. The sign-out flow is Android only, because Maestro can't reliably press iOS's glass alert buttons.
+
+## Releases
+
+[`release.yml`](.github/workflows/release.yml) builds on [EAS](https://docs.expo.dev/eas/):
+
+- **A `v*` tag** runs the checks and tests, then builds production Android and submits it to the Play internal track. iOS stays out until it has its entitlement and APNs key.
+- **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones.
+
+Before the first run, link the project with `npx eas-cli@latest init`, add an `EXPO_TOKEN` repository secret, and add `GOOGLE_SERVICES_JSON` as an EAS file variable.
 
 ## Layout
 
@@ -182,4 +195,6 @@ npm run format
 | `src/components` | Shared UI: logo, buttons, fields, grouped lists                        |
 | `plugins`        | Config plugins: the Critical Alerts entitlement                        |
 | `pushes`         | Simulated push payloads                                                |
+| `tests`          | Unit and integration tests                                             |
+| `e2e`            | Maestro flows                                                          |
 | `docs`           | README screenshots                                                     |

@@ -1,0 +1,27 @@
+appId: io.appwrite.beep
+---
+# launchApp would start the dev client without the flags below, and its floating tools button covers Settings.
+- stopApp
+- openLink: exp+appwrite-beep://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1
+- runFlow:
+    when:
+      visible: Open
+    commands:
+      - longPressOn: Open
+- extendedWaitUntil:
+    visible: Alerts|Continue with GitHub|Toggle performance monitor
+    timeout: 180000
+# Development builds open the dev menu just after the first screen renders.
+- extendedWaitUntil:
+    visible: Toggle performance monitor
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: Toggle performance monitor
+    file: close-dev-menu.yaml
+- runFlow:
+    when:
+      visible: Allow
+    commands:
+      - longPressOn: Allow
