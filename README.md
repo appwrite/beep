@@ -1,14 +1,20 @@
 # Appwrite Beep
 
-Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console account and the usage and budget monitors your team sets up reach you as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
+Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console account, and the usage and budget monitors your team sets up reach your phone as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
+
+**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS still needs Apple's Critical Alerts entitlement and an APNs key, and production still needs the app's origins and push keys. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
+
+## Screens
+
+**iPhone**
 
 <table>
   <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/sign-in-dark.png"><img src="docs/screenshots/sign-in-light.png" alt="Sign in" width="180"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alerts-dark.png"><img src="docs/screenshots/alerts-light.png" alt="Alerts timeline" width="180"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/alert-dark.png"><img src="docs/screenshots/alert-light.png" alt="Alert detail" width="180"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png"><img src="docs/screenshots/settings-light.png" alt="Settings" width="180"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/critical-dark.png"><img src="docs/screenshots/critical-light.png" alt="Critical alerts setup" width="180"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-sign-in-dark.png"><img src="docs/screenshots/ios-sign-in-light.png" alt="Sign in on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-alerts-dark.png"><img src="docs/screenshots/ios-alerts-light.png" alt="Alerts on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-alert-dark.png"><img src="docs/screenshots/ios-alert-light.png" alt="Alert on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-settings-dark.png"><img src="docs/screenshots/ios-settings-light.png" alt="Settings on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-critical-dark.png"><img src="docs/screenshots/ios-critical-light.png" alt="Critical alerts on iOS" width="160"></picture></td>
   </tr>
   <tr>
     <td align="center">Sign in</td>
@@ -19,36 +25,57 @@ Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console 
   </tr>
 </table>
 
-Screenshots follow your GitHub theme. They come from the iOS Simulator in [demo mode](#demo-mode); Android shares these screens.
-
-## What it does
-
-- **Sign in** with the console account: GitHub or Google, email and password, and MFA (authenticator app, email, phone or recovery code). New to Appwrite? The sign-up link opens the console.
-- **Alerts**: pick an organization and see what's firing first, then resolved alerts by day. Filter by firing, critical, budget or project.
-- **Alert detail**: the reading against its threshold and peak, where it fired, when it started and resolved, **Open in console**, and **Mute this monitor** from a push.
-- **Pushes** when an alert fires and resolves. Tapping one opens its alert, even from a cold start, and the resolved push replaces the firing one.
-- **Critical alerts** for monitors marked critical: a separate iOS permission or an Android channel that overrides Do Not Disturb, and a test ring. Where critical alerts aren't allowed, they arrive as normal pushes.
-- **Settings**, kept on the console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
+**Android**
 
 <table>
   <tr>
-    <td valign="top"><img src="docs/screenshots/critical-push.png" alt="A critical push" width="320"></td>
-    <td><img src="docs/screenshots/lock-screen.png" alt="Alerts in Notification Center" width="180"></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-sign-in-dark.png"><img src="docs/screenshots/android-sign-in-light.png" alt="Sign in on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-alerts-dark.png"><img src="docs/screenshots/android-alerts-light.png" alt="Alerts on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-alert-dark.png"><img src="docs/screenshots/android-alert-light.png" alt="Alert on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-settings-dark.png"><img src="docs/screenshots/android-settings-light.png" alt="Settings on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-critical-dark.png"><img src="docs/screenshots/android-critical-light.png" alt="Critical alerts on Android" width="160"></picture></td>
   </tr>
   <tr>
-    <td align="center">A critical push</td>
-    <td align="center">Alerts in Notification Center</td>
+    <td align="center">Sign in</td>
+    <td align="center">Alerts</td>
+    <td align="center">Alert</td>
+    <td align="center">Settings</td>
+    <td align="center">Critical alerts</td>
   </tr>
 </table>
 
-## How it fits together
+**Pushes**
 
-The console sends the pushes; the app registers the device, shows the alerts and keeps the settings.
+<table>
+  <tr>
+    <td><img src="docs/screenshots/push-critical.png" alt="A critical push as a banner" width="240"></td>
+    <td><img src="docs/screenshots/push-lock-screen.png" alt="Critical and normal pushes on the lock screen" width="240"></td>
+  </tr>
+  <tr>
+    <td align="center">A critical push</td>
+    <td align="center">On the lock screen</td>
+  </tr>
+</table>
+
+Screenshots follow your GitHub theme and use the sample data from [demo mode](#demo-mode).
+
+## What it does
+
+- **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
+- **Alerts**: pick an organization to see what's firing, then resolved alerts by day. Filter by firing, critical, budget or project.
+- **Alert detail**: the reading against its threshold and peak, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.
+- **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
+- **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
+- **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
+
+## How it works
+
+The console sends the pushes. The app registers the device, shows the alerts and keeps the settings.
 
 ```mermaid
 flowchart LR
   M["Monitor fires"] --> W["Notifications worker"]
-  W -->|"APNs or FCM, critical: siren.caf or the critical channel"| P["Phone"]
+  W -->|"APNs or FCM"| P["Phone"]
   P -->|"tap: beep://alerts/#lt;id#gt;"| A["Beep"]
   A -->|"account.createPushTarget"| T[("Push targets")]
   A -->|"account.updatePrefs: beep"| U[("Account prefs")]
@@ -56,47 +83,53 @@ flowchart LR
   U --> W
 ```
 
-| Piece    | How                                                                                                                                           |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server   | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                          |
-| Device   | The raw APNs or FCM token from `expo-notifications` `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out. |
-| Pushes   | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`    |
-| Settings | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written with `account.updatePrefs` beside the console's own prefs        |
-| Alerts   | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                               |
-| Mute     | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                      |
-
-Plan and server work: [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206).
+| Piece         | How                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                       |
+| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                    |
+| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }` |
+| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                |
+| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                          |
+| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                            |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
 
 ## Run
 
-Expo SDK 58 with Expo Router, TypeScript, `react-native-appwrite` and `expo-notifications`, for iOS and Android, with dev builds (no Expo Go):
+Beep uses Expo SDK 58 with Expo Router and needs a development build, so Expo Go won't work.
 
 ```sh
 npm install
-npm run ios          # builds the dev client and installs it on a simulator
-npm run android      # the same on an Android emulator or device
-npm start            # Metro for the dev client
+npm run ios       # build the dev client and install it on a simulator
+npm run android   # the same on an Android emulator or device
+npm start         # Metro for the dev client
 ```
+
+| Variable                   | When           | What it does                                                                                                 |
+| -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
+| `EXPO_PUBLIC_DEMO=1`       | Metro          | Signs in a sample account with sample data, in development builds only                                       |
+| `EXPO_PUBLIC_CLOUD_ORIGIN` | Metro or build | Points the app at another Cloud environment. Defaults to production                                          |
+| `GOOGLE_SERVICES_JSON`     | Android build  | Path to the Firebase project's `google-services.json`. Without it the app runs but can't register for pushes |
 
 ### Demo mode
 
-Production accepts the app's origin once `_APP_CONSOLE_SCHEMA` includes `appwrite-ios`, `appwrite-android` and `appwrite-callback-console`. Until then, demo mode signs in a sample account and serves sample organizations and alerts (development builds only):
+Production rejects the app until `_APP_CONSOLE_SCHEMA` includes `appwrite-ios`, `appwrite-android` and `appwrite-callback-console`. Demo mode needs no server:
 
 ```sh
 EXPO_PUBLIC_DEMO=1 npm start
 ```
 
-The organization alerts route returns budget alerts only until cloud widens it, so development builds also add sample project alerts.
-
 ### Staging
-
-Set `EXPO_PUBLIC_CLOUD_ORIGIN` to run against another Cloud environment. Pair it with `GOOGLE_SERVICES_JSON` on Android, set when you build:
 
 ```sh
 EXPO_PUBLIC_CLOUD_ORIGIN=https://cloud.staging.appwrite.io npm start
 ```
 
-### Pushes in the simulator
+Two things can catch you out when testing with a real account:
+
+- Development builds add sample project alerts to the real list, so check an alert's name before trusting it.
+- In a development build, tapping a push from a cold start opens the alerts list. Use a release build to test that path.
+
+### Simulated pushes on iOS
 
 `pushes/` holds firing, resolved and critical payloads in the shape the console sends:
 
@@ -108,15 +141,22 @@ xcrun simctl push booted io.appwrite.beep pushes/critical.apns
 
 ## Critical alerts
 
-`plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement (`aps-environment` comes from the `expo-notifications` plugin), and `assets/sounds/siren.caf` is the critical sound the server names. Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Set the plugin's `enabled` to `false` in `app.json` for those builds until the grant lands. Without it, the app says critical alerts aren't available yet and critical pushes arrive as normal ones.
+### iOS
 
-## Android
+`plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement, and `assets/sounds/siren.caf` is the sound the server names.
 
-Android builds from the same code, signs in the same way (origin `appwrite-android://io.appwrite.beep`, so `_APP_CONSOLE_SCHEMA` needs `appwrite-android` too) and registers its FCM token from `getDevicePushTokenAsync()` as the push target.
+Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Until the grant lands, set the plugin's `enabled` to `false` in `app.json` for those builds. The app then says critical alerts aren't available yet, and critical pushes arrive as normal ones.
 
-- **Firebase**: FCM needs the Firebase project's `google-services.json`. Point `GOOGLE_SERVICES_JSON` at it when building (`app.config.js`); without it the app runs but can't register for pushes.
-- **Channels**: the app creates `alerts` (high importance, the default for pushes that name no channel) and `critical` (alarm stream, `critical.wav`, overrides Do Not Disturb once the person allows it in the channel's settings). Android takes a push's sound from its channel, so the server has to send `android.notification.channel_id`: `critical` for critical monitors and `alerts` otherwise. The `tag` (`alert:<alertId>`) makes the resolved push replace the firing one, as on iOS.
-- **Critical setup** opens the `critical` channel's settings for the "Override Do Not Disturb" switch; on silent, critical alerts ring at alarm volume without it.
+### Android
+
+Android takes a push's sound from its channel, so the server names one per push. The app creates both:
+
+| Channel    | Used for                                         | Behaviour                                    |
+| ---------- | ------------------------------------------------ | -------------------------------------------- |
+| `alerts`   | Everything else, and pushes that name no channel | High importance, default sound               |
+| `critical` | Firing alerts from critical monitors             | Max importance, alarm stream, `critical.wav` |
+
+Critical alerts ring at alarm volume on silent with no extra setup. Ringing in Do Not Disturb needs the channel's **Override Do Not Disturb** switch, which only the person can turn on, so the critical alerts screen links straight to it.
 
 ## Checks
 
