@@ -63,8 +63,6 @@ jobs:
   e2e-android:
     name: End-to-end (Android)
     needs: [checks, unit, integration]
-    # Adding a label reruns the workflow, but only e2e-ios needs that.
-    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
