@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch } from 'react-native';
+import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { listAlerts } from '@/alerts/api';
 import { useOrganization } from '@/alerts/organization';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
+import { Toggle } from '@/components/toggle';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
-import { pink, space } from '@/theme/tokens';
+import { deviceName, systemName } from '@/theme/platform';
+import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const permissionLabels: Record<Permission, string> = {
@@ -74,13 +76,11 @@ export default function Settings() {
   }
 
   function confirmSignOut() {
-    Alert.alert('Sign out?', 'This iPhone stops getting alerts until you sign in again.', [
+    Alert.alert('Sign out?', `This ${deviceName} stops getting alerts until you sign in again.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
     ]);
   }
-
-  const track = { true: pink[500] };
 
   return (
     <ScrollView
@@ -88,11 +88,11 @@ export default function Settings() {
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={styles.content}>
       <Section
-        title="This iPhone"
+        title={`This ${deviceName}`}
         footer={
           permission === 'denied'
-            ? 'Notifications are off for Beep in iOS Settings, so no alerts reach this iPhone.'
-            : 'Alerts come to every iPhone you’re signed in on.'
+            ? `Notifications are off for Beep in ${systemName} Settings, so no alerts reach this ${deviceName}.`
+            : `Alerts come to every ${deviceName} you’re signed in on.`
         }>
         <Row
           title="Notifications"
@@ -113,8 +113,7 @@ export default function Settings() {
           title="Resolved alerts"
           subtitle="Get a push when an alert stops firing"
           accessory={
-            <Switch
-              trackColor={track}
+            <Toggle
               disabled={prefs === null}
               value={prefs?.resolved ?? true}
               onValueChange={(resolved) => update((current) => ({ ...current, resolved }))}
@@ -129,8 +128,7 @@ export default function Settings() {
             key={entry.$id}
             title={entry.name}
             accessory={
-              <Switch
-                trackColor={track}
+              <Toggle
                 accessibilityLabel={`Pushes from ${entry.name}`}
                 disabled={prefs === null}
                 value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
@@ -155,8 +153,7 @@ export default function Settings() {
               key={project.id}
               title={project.name}
               accessory={
-                <Switch
-                  trackColor={track}
+                <Toggle
                   accessibilityLabel={`Pushes from ${project.name}`}
                   disabled={prefs === null}
                   value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}

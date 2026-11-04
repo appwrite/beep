@@ -44,7 +44,7 @@ export default function AlertDetail() {
   if (alert === null) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background.default }]}>
-        <Text style={{ color: palette.foreground.tertiary }}>{error ?? 'Loading alert…'}</Text>
+        <Text style={{ color: palette.foreground.tertiary, textAlign: 'center' }}>{error ?? 'Loading alert…'}</Text>
       </View>
     );
   }
@@ -133,11 +133,15 @@ export default function AlertDetail() {
       </Section>
 
       <View style={styles.actions}>
-        <Button title="Open in console" icon="safari" onPress={() => WebBrowser.openBrowserAsync(link)} />
+        <Button
+          title="Open in console"
+          icon={{ ios: 'safari', android: 'open_in_new' }}
+          onPress={() => WebBrowser.openBrowserAsync(link)}
+        />
         {params.token ? (
           <Button
             title={muted ? 'Monitor muted' : 'Mute this monitor'}
-            icon="bell.slash"
+            icon={{ ios: 'bell.slash', android: 'notifications_off' }}
             variant="destructive"
             loading={muting}
             disabled={muted}
@@ -158,6 +162,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: space.l,
   },
   content: {
     padding: space.l,

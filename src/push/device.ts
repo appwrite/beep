@@ -1,14 +1,19 @@
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { AppwriteException, ID } from 'react-native-appwrite';
 
 import { account, bundleId, demo } from '@/appwrite/client';
+import { createChannels } from '@/push/channels';
 
 /** This install's push target on the console project. */
 const targetKey = 'pushTarget';
 
-/** Development builds get sandbox APNs tokens; TestFlight and App Store builds get production ones. */
-const environment = __DEV__ ? 'sandbox' : 'production';
+/**
+ * APNs tokens say which app and environment they belong to: development builds get sandbox tokens,
+ * TestFlight and App Store builds production ones. Android's FCM tokens need neither.
+ */
+const apns = Platform.OS === 'ios' ? { bundleId, environment: __DEV__ ? 'sandbox' : 'production' } : {};
 
 /** Alerts show as banners and play their sound while the app is open, like in the background. */
 Notifications.setNotificationHandler({
@@ -27,8 +32,9 @@ export async function getPermission(): Promise<Permission> {
   return status as Permission;
 }
 
-/** Asks once for alerts, sounds and badges; iOS answers from the stored choice after that. */
+/** Asks once for alerts, sounds and badges; the system answers from the stored choice after that. */
 export async function requestPermission(): Promise<Permission> {
+  await createChannels();
   const { status } = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowSound: true, allowBadge: true },
   });
@@ -36,9 +42,9 @@ export async function requestPermission(): Promise<Permission> {
 }
 
 /**
- * Registers this install's raw APNs token as a push target of the signed-in console account, or moves
- * the existing target to a rotated token. The server keeps one target per session, so a repeated
- * registration updates rather than duplicates.
+ * Registers this install's raw APNs token (iOS) or FCM token (Android) as a push target of the signed-in
+ * console account, or moves the existing target to a rotated token. The server keeps one target per session,
+ * so a repeated registration updates rather than duplicates.
  */
 export async function register(token: string): Promise<void> {
   if (demo) {
@@ -47,7 +53,7 @@ export async function register(token: string): Promise<void> {
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (targetId !== null) {
     try {
-      await account.updatePushTarget({ targetId, identifier: token, bundleId, environment });
+      await account.updatePushTarget({ targetId, identifier: token, ...apns });
       return;
     } catch (error) {
       // The target went with an earlier session; register afresh.
@@ -56,16 +62,16 @@ export async function register(token: string): Promise<void> {
       }
     }
   }
-  const target = await account.createPushTarget({ targetId: ID.unique(), identifier: token, bundleId, environment });
+  const target = await account.createPushTarget({ targetId: ID.unique(), identifier: token, ...apns });
   await SecureStore.setItemAsync(targetKey, target.$id);
 }
 
 /** Requests permission if needed, then registers this install. Returns whether pushes can show. */
 export async function registerDevice(): Promise<Permission> {
-  let permission = await getPermission();
-  if (permission === 'undetermined') {
-    permission = await requestPermission();
-  }
+  await createChannels();
+  // Not `undetermined`: Android 13 and later report `denied` until the first ask, so `canAskAgain` is what says it's open.
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  const permission = status !== 'granted' && canAskAgain ? await requestPermission() : (status as Permission);
   if (permission !== 'granted') {
     return permission;
   }

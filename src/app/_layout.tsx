@@ -3,6 +3,7 @@ import '@/push/device';
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
@@ -50,6 +51,7 @@ function Navigator() {
 
   return (
     <ThemeProvider value={theme}>
+      <StatusBar style="auto" />
       <Stack screenOptions={header}>
         <Stack.Protected guard={status === 'signedOut'}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />

@@ -16,12 +16,14 @@ export type AlertPush = {
 
 /**
  * Reads the alert from a push. APNs delivers the payload's `data` beside `aps`, which expo-notifications
- * exposes on the push trigger rather than as `content.data`.
+ * exposes on the push trigger rather than as `content.data`. FCM delivers the same fields flat as the
+ * message's data, on the trigger while the app runs and as `content.data` when a tap launches it.
  */
 export function readPush(notification: Notification): AlertPush | null {
   const trigger = notification.request.trigger;
-  const payload = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger.payload : undefined;
-  const data = payload?.data ?? notification.request.content.data?.data;
+  const push = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger : undefined;
+  const content = notification.request.content.data;
+  const data = push?.payload?.data ?? push?.remoteMessage?.data ?? content?.data ?? content;
   if (typeof data !== 'object' || data === null) {
     return null;
   }

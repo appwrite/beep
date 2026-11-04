@@ -1,6 +1,7 @@
 import { SymbolView } from 'expo-symbols';
+import regular from 'expo-symbols/androidWeights/regular';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -50,7 +51,12 @@ export function Row({ title, subtitle, value, accessory, onPress, destructive = 
       {value !== undefined && <Text style={[styles.value, { color: palette.foreground.tertiary }]}>{value}</Text>}
       {accessory}
       {onPress !== undefined && accessory === undefined && !destructive && (
-        <SymbolView name="chevron.right" size={13} weight="semibold" tintColor={palette.foreground.weak} />
+        <SymbolView
+          name={{ ios: 'chevron.right', android: 'chevron_right' }}
+          size={Platform.OS === 'android' ? 20 : 13}
+          weight={{ ios: 'semibold', android: regular }}
+          tintColor={palette.foreground.weak}
+        />
       )}
     </View>
   );

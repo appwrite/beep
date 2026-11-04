@@ -1,7 +1,10 @@
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { Linking } from 'react-native';
 
 /**
+ * iOS. Android's version, `permission.android.ts`, works through a notification channel instead.
+ *
  * Where critical alerts stand on this iPhone:
  * - `allowed`: they ring through silent mode, Do Not Disturb and Sleep.
  * - `available`: not asked yet.
@@ -50,4 +53,9 @@ export async function sendTest(): Promise<void> {
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
+}
+
+/** Where the person turns critical alerts back on: the app's page in iOS Settings. */
+export function openSettings(): Promise<void> {
+  return Linking.openSettings();
 }
