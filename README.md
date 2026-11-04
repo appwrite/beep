@@ -88,6 +88,14 @@ EXPO_PUBLIC_DEMO=1 npm start
 
 The organization alerts route returns budget alerts only until cloud widens it, so development builds also add sample project alerts.
 
+### Staging
+
+Set `EXPO_PUBLIC_CLOUD_ORIGIN` to run against another Cloud environment. Pair it with `GOOGLE_SERVICES_JSON` on Android, set when you build:
+
+```sh
+EXPO_PUBLIC_CLOUD_ORIGIN=https://cloud.staging.appwrite.io npm start
+```
+
 ### Pushes in the simulator
 
 `pushes/` holds firing, resolved and critical payloads in the shape the console sends:
