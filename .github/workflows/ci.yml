@@ -120,9 +120,10 @@ jobs:
             adb install app-debug.apk
             adb shell pm grant io.appwrite.beep android.permission.POST_NOTIFICATIONS
             adb reverse tcp:8081 tcp:8081
-            .github/scripts/e2e.sh
+            .github/scripts/e2e.sh android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
+        continue-on-error: true
         with:
           name: e2e-android
           path: artifacts
@@ -165,9 +166,10 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-      - run: .github/scripts/e2e.sh --device "$SIMULATOR" --exclude-tags=android-only
+      - run: .github/scripts/e2e.sh ios --device "$SIMULATOR" --exclude-tags=android-only
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
+        continue-on-error: true
         with:
           name: e2e-ios
           path: artifacts
