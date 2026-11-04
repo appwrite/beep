@@ -1,16 +1,43 @@
 #!/usr/bin/env bash
 # Runs the Maestro flows against a development build in demo mode. The build is already on the device.
-# Usage: e2e.sh [maestro options]
+# Usage: e2e.sh <android|ios> [maestro options]
 set -euo pipefail
+
+platform=$1
+shift
 
 mkdir -p artifacts
 EXPO_PUBLIC_DEMO=1 npx expo start --dev-client --port 8081 --clear > artifacts/metro.log 2>&1 &
 metro=$!
-trap 'kill "$metro" || true' EXIT
+
+# Printed here because artifact uploads can fail when the organization's storage quota is full.
+report() {
+  status=$?
+  kill "$metro" || true
+  if [ "$status" -ne 0 ]; then
+    echo '::group::Metro log'
+    tail -n 80 artifacts/metro.log || true
+    echo '::endgroup::'
+    if [ "$platform" = android ]; then
+      echo '::group::Device log'
+      adb logcat -d -t 400 | grep -E 'ReactNativeJS|FATAL|AndroidRuntime' | tail -n 80 || true
+      echo '::endgroup::'
+      echo '::group::Screen'
+      adb shell uiautomator dump /sdcard/screen.xml > /dev/null || true
+      adb exec-out cat /sdcard/screen.xml | grep -oE 'text="[^"]+"' | head -n 40 || true
+      echo '::endgroup::'
+    fi
+  fi
+  exit "$status"
+}
+trap report EXIT
 
 for _ in $(seq 1 90); do
   curl -sf http://localhost:8081/status | grep -q running && break
   sleep 2
 done
+
+# Build the bundle before the app asks for it, so the first launch isn't racing a cold Metro.
+curl -sf --max-time 420 -o /dev/null "http://localhost:8081/index.bundle?platform=$platform&dev=true&minify=false"
 
 maestro test --format junit --output artifacts/maestro.xml --debug-output artifacts/maestro "$@" e2e
