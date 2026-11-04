@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { listAlerts } from '@/alerts/api';
 import { AlertRow } from '@/alerts/alert-row';
@@ -73,9 +74,26 @@ export default function Alerts() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.summary, { color: palette.foreground.secondary }]}>
-              {alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`}
-            </Text>
+            {Platform.OS === 'android' ? (
+              // Android has no toolbar menu, so the organization is picked from here.
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Organization: ${organization?.name ?? ''}`}
+                onPress={() => router.push('/organizations')}
+                style={styles.organization}>
+                <Text style={[styles.organizationName, { color: palette.foreground.primary }]}>
+                  {organization?.name ?? ' '}
+                </Text>
+                <SymbolView name={{ android: 'arrow_drop_down' }} size={22} tintColor={palette.foreground.primary} />
+                <Text style={[styles.summary, styles.inline, { color: palette.foreground.secondary }]}>
+                  {alerts === null ? '' : firing === 0 ? 'All clear' : `${firing} firing`}
+                </Text>
+              </Pressable>
+            ) : (
+              <Text style={[styles.summary, { color: palette.foreground.secondary }]}>
+                {alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`}
+              </Text>
+            )}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               <Chip
                 label="Firing"
@@ -139,6 +157,21 @@ const styles = StyleSheet.create({
   summary: {
     fontSize: 15,
     paddingHorizontal: space.l,
+  },
+  organization: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space.l,
+    paddingTop: space.s,
+  },
+  organizationName: {
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 20,
+  },
+  inline: {
+    marginLeft: 'auto',
+    paddingHorizontal: 0,
   },
   chips: {
     gap: space.s,

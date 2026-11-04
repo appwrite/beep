@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": ["beep", "appwrite-callback-console"],
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios"],
+    "platforms": ["ios", "android"],
     "ios": {
       "bundleIdentifier": "io.appwrite.beep",
       "supportsTablet": false,
@@ -22,17 +22,48 @@
         "expo-notifications",
         {
           "enableBackgroundRemoteNotifications": false,
-          "sounds": ["./assets/sounds/siren.caf"]
+          "sounds": ["./assets/sounds/siren.caf", "./assets/sounds/critical.wav"],
+          "defaultChannel": "alerts",
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FD366E"
         }
       ],
       [
         "expo-font",
         {
-          "fonts": [
-            "./assets/fonts/AeonikPro-Regular.ttf",
-            "./assets/fonts/AeonikPro-Medium.ttf",
-            "./assets/fonts/SourceCodePro-Regular.woff2"
-          ]
+          "ios": {
+            "fonts": [
+              "./assets/fonts/AeonikPro-Regular.ttf",
+              "./assets/fonts/AeonikPro-Medium.ttf",
+              "./assets/fonts/SourceCodePro-Regular.ttf"
+            ]
+          },
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Aeonik Pro",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/AeonikPro-Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/AeonikPro-Medium.ttf",
+                    "weight": 500
+                  }
+                ]
+              },
+              {
+                "fontFamily": "Source Code Pro",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/SourceCodePro-Regular.ttf",
+                    "weight": 400
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       [
@@ -56,6 +87,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "android": {
+      "package": "io.appwrite.beep",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#19191C"
+      }
     }
   }
 }
