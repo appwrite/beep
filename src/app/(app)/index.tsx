@@ -131,7 +131,9 @@ export default function Alerts() {
             }
           />
         )}
-        ListEmptyComponent={
+      />
+      {shown.length === 0 && (
+        <View pointerEvents="none" style={styles.emptyContainer}>
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
             {organizationError?.message ??
               error ??
@@ -141,8 +143,8 @@ export default function Alerts() {
                   ? 'Loading alerts…'
                   : 'No alerts match. Monitors you’re notified on show up here.')}
           </Text>
-        }
-      />
+        </View>
+      )}
     </>
   );
 }
@@ -189,6 +191,11 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: space.m,
+  },
+  emptyContainer: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   empty: {
     textAlign: 'center',
