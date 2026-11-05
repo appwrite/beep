@@ -169,7 +169,7 @@ Critical alerts ring at alarm volume on silent with no extra setup. Ringing in D
 
 For end-to-end tests, install Maestro, start a simulator or emulator with the development build, and run `EXPO_PUBLIC_DEMO=1 npm start`.
 
-[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main`. Android end-to-end tests run on every pull request. iOS runs by hand, or on pull requests with the `e2e-ios` label, because macOS runners cost more and can be short of capacity. The sign-out flow is Android only, because Maestro can't reliably press iOS's glass alert buttons.
+[`ci.yml`](.github/workflows/ci.yml) runs on every pull request and on `main`, except for docs-only changes. Android end-to-end tests run on every one of those, and reuse the last build unless native inputs have changed. iOS runs by hand, or on pull requests with the `e2e-ios` label, because macOS runners cost more and can be short of capacity. The sign-out flow is Android only, because Maestro can't reliably press iOS's glass alert buttons.
 
 ## Releases
 
