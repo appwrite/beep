@@ -114,9 +114,7 @@ jobs:
           rm -rf android/app/build android/build node_modules/*/android/build node_modules/@*/*/android/build
           df -h /
       - name: Install Maestro
-        run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        run: .github/scripts/install-maestro.sh
       - name: Run the flows
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -175,9 +173,7 @@ jobs:
           xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/Beep.app
           xcrun simctl privacy "$device" grant notifications io.appwrite.beep || true
       - name: Install Maestro
-        run: |
-          curl -fsSL https://get.maestro.mobile.dev | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        run: .github/scripts/install-maestro.sh
       - run: .github/scripts/e2e.sh ios --device "$SIMULATOR" --exclude-tags=android-only
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
