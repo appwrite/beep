@@ -2,6 +2,7 @@
   "expo": {
     "name": "Beep",
     "slug": "appwrite-beep",
+    "owner": "appwrite-labs",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -93,6 +94,11 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#19191C"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c6791a45-3916-4c04-b29d-c5fe6ec3e7d5"
       }
     }
   }

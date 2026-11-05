@@ -178,7 +178,7 @@ For end-to-end tests, install Maestro, start a simulator or emulator with the de
 - **A `v*` tag** runs the checks and tests, then builds production Android and submits it to the Play internal track. iOS stays out until it has its entitlement and APNs key.
 - **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones.
 
-Before the first run, link the project with `npx eas-cli@latest init`, add an `EXPO_TOKEN` repository secret, and add `GOOGLE_SERVICES_JSON` as an EAS file variable.
+The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, and `GOOGLE_SERVICES_JSON` is an EAS file variable. Store submission still needs a Google Play service account key on EAS.
 
 ## Layout
 
