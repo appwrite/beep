@@ -2,7 +2,7 @@
 
 Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console account, and the usage and budget monitors your team sets up reach your phone as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
 
-**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS still needs Apple's Critical Alerts entitlement and an APNs key, and production still needs the app's origins and push keys. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
+**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
 ## Screens
 
@@ -145,7 +145,7 @@ xcrun simctl push booted io.appwrite.beep pushes/critical.apns
 
 `plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement, and `assets/sounds/siren.caf` is the sound the server names.
 
-Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Until the grant lands, set the plugin's `enabled` to `false` in `app.json` for those builds. The app then says critical alerts aren't available yet, and critical pushes arrive as normal ones.
+Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Until the grant lands, the plugin's `enabled` stays `false` in `app.json`. The app says critical alerts aren't available yet, and critical pushes arrive as normal ones. Once Apple grants it, enable the capability on the App ID, set `enabled` to `true`, and regenerate the provisioning profile with `eas credentials`.
 
 ### Android
 

@@ -81,7 +81,7 @@
       [
         "./plugins/critical-alerts",
         {
-          "enabled": true
+          "enabled": false
         }
       ]
     ],
