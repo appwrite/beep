@@ -10,6 +10,8 @@ type State = {
   organizations: Organization[];
   organization: Organization | null;
   error: Error | null;
+  /** The list has come back, so an empty one means the account has no organizations. */
+  loaded: boolean;
   select: (organizationId: string) => void;
   reload: () => Promise<void>;
 };
@@ -28,6 +30,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(
     () =>
@@ -36,6 +39,7 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
           setOrganizations(list);
           setSelectedId((current) => current ?? stored);
           setError(null);
+          setLoaded(true);
         },
         (caught: unknown) => setError(caught instanceof Error ? caught : new Error(String(caught))),
       ),
@@ -54,8 +58,8 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
   const organization = organizations.find((entry) => entry.$id === selectedId) ?? organizations[0] ?? null;
 
   const value = useMemo(
-    () => ({ organizations, organization, error, select, reload: load }),
-    [organizations, organization, error, select, load],
+    () => ({ organizations, organization, error, loaded, select, reload: load }),
+    [organizations, organization, error, loaded, select, load],
   );
 
   return <OrganizationContext value={value}>{children}</OrganizationContext>;

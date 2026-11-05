@@ -14,7 +14,7 @@ import { usePalette } from '@/theme/use-palette';
 
 export default function Alerts() {
   const palette = usePalette();
-  const { organization, error: organizationError } = useOrganization();
+  const { organization, error: organizationError, loaded, reload } = useOrganization();
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -48,11 +48,8 @@ export default function Alerts() {
   }, [organizationId, load]);
 
   async function refresh() {
-    if (organizationId === null) {
-      return;
-    }
     setRefreshing(true);
-    await load(organizationId);
+    await (organizationId === null ? reload() : load(organizationId));
     setRefreshing(false);
   }
 
@@ -138,7 +135,11 @@ export default function Alerts() {
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
             {organizationError?.message ??
               error ??
-              (alerts === null ? 'Loading alerts…' : 'No alerts match. Monitors you’re notified on show up here.')}
+              (loaded && organization === null
+                ? 'This account has no organizations yet. Create one in the console, then pull to refresh.'
+                : alerts === null
+                  ? 'Loading alerts…'
+                  : 'No alerts match. Monitors you’re notified on show up here.')}
           </Text>
         }
       />
