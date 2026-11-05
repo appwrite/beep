@@ -3,8 +3,10 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   workflow_dispatch:
 
 concurrency:
@@ -75,7 +77,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # A development build loads its JavaScript from Metro, so the app only needs rebuilding when native inputs change.
+      - id: build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: app-debug.apk
+          key: android-debug-${{ hashFiles('package-lock.json', 'app.json', 'app.config.js', 'plugins/**', 'assets/**') }}
+      - if: steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -84,6 +93,7 @@ jobs:
           restore-keys: gradle-${{ runner.os }}-
       # The Android build, the emulator and its system image don't fit on a stock runner.
       - name: Free disk space
+        if: steps.build.outputs.cache-hit != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           sudo docker image prune --all --force > /dev/null
@@ -95,6 +105,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: npm ci
       - name: Build the development app
+        if: steps.build.outputs.cache-hit != 'true'
         run: |
           npx expo prebuild --platform android --no-install
           cd android
