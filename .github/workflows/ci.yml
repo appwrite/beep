@@ -91,9 +91,8 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
-      # The Android build, the emulator and its system image don't fit on a stock runner.
+      # The emulator needs more free space than a stock runner has, even without building the app.
       - name: Free disk space
-        if: steps.build.outputs.cache-hit != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           sudo docker image prune --all --force > /dev/null
