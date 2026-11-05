@@ -2,7 +2,7 @@
 
 Beep is an iPhone and Android app for Appwrite Cloud. Sign in with your console account, and the usage and budget monitors your team sets up reach your phone as push notifications. Monitors marked critical ring through silent mode and Do Not Disturb.
 
-**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS still needs Apple's Critical Alerts entitlement and an APNs key, and production still needs the app's origins and push keys. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
+**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
 ## Screens
 
@@ -145,7 +145,7 @@ xcrun simctl push booted io.appwrite.beep pushes/critical.apns
 
 `plugins/critical-alerts.js` adds Apple's `com.apple.developer.usernotifications.critical-alerts` entitlement, and `assets/sounds/siren.caf` is the sound the server names.
 
-Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Until the grant lands, set the plugin's `enabled` to `false` in `app.json` for those builds. The app then says critical alerts aren't available yet, and critical pushes arrive as normal ones.
+Apple grants the entitlement per app on request, and a device or TestFlight build whose provisioning profile lacks it fails to sign. Until the grant lands, the plugin's `enabled` stays `false` in `app.json`. The app says critical alerts aren't available yet, and critical pushes arrive as normal ones. Once Apple grants it, enable the capability on the App ID, set `enabled` to `true`, and regenerate the provisioning profile with `eas credentials`.
 
 ### Android
 
@@ -176,7 +176,7 @@ For end-to-end tests, install Maestro, start a simulator or emulator with the de
 [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://docs.expo.dev/eas/):
 
 - **A `v*` tag** runs the checks and tests, then builds production Android and submits it to the Play internal track. iOS stays out until it has its entitlement and APNs key.
-- **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones.
+- **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones, and `testflight` builds point at staging and go to TestFlight with `npx eas-cli@latest submit -p ios --latest`.
 
 The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, and `GOOGLE_SERVICES_JSON` is an EAS file variable. Store submission still needs a Google Play service account key on EAS.
 

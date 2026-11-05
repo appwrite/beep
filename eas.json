@@ -14,6 +14,14 @@
         "EXPO_PUBLIC_CLOUD_ORIGIN": "https://cloud.staging.appwrite.io"
       }
     },
+    "testflight": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_CLOUD_ORIGIN": "https://cloud.staging.appwrite.io"
+      }
+    },
     "production": {
       "autoIncrement": true
     }
