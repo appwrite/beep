@@ -38,6 +38,8 @@ for _ in $(seq 1 90); do
 done
 
 # Build the bundle before the app asks for it, so the first launch isn't racing a cold Metro.
-curl -sf --max-time 420 -o /dev/null "http://localhost:8081/index.bundle?platform=$platform&dev=true&minify=false"
+# The URL comes from the manifest because Metro only reuses a bundle for the exact options the app requests.
+bundle=$(curl -sf -H "expo-platform: $platform" -H 'accept: application/expo+json,application/json' http://localhost:8081/ | jq -r .launchAsset.url)
+curl -sf --max-time 420 -o /dev/null "$bundle"
 
 maestro test --format junit --output artifacts/maestro.xml --debug-output artifacts/maestro "$@" e2e

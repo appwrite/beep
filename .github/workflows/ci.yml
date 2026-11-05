@@ -117,6 +117,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
+            # A slow runner can make System UI stop responding, and its dialog then covers the app for every flow.
+            adb shell settings put global hide_error_dialogs 1
             adb install app-debug.apk
             adb shell pm grant io.appwrite.beep android.permission.POST_NOTIFICATIONS
             adb reverse tcp:8081 tcp:8081
