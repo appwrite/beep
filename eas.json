@@ -10,17 +10,11 @@
     },
     "preview": {
       "distribution": "internal",
-      "env": {
-        "EXPO_PUBLIC_CLOUD_ORIGIN": "https://cloud.staging.appwrite.io"
-      }
-    },
-    "testflight": {
-      "distribution": "store",
       "autoIncrement": true,
       "environment": "production"
     },
-    "internal": {
-      "distribution": "internal",
+    "testflight": {
+      "distribution": "store",
       "autoIncrement": true,
       "environment": "production"
     },
