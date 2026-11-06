@@ -6,7 +6,7 @@ import { useHeader } from '@/theme/use-header';
 
 /** Settings is a sheet with its own stack, so critical-alert setup pushes inside it. */
 export default function SettingsLayout() {
-  const header = useHeader();
+  const header = useHeader({ sides: true });
   return (
     <Stack screenOptions={header}>
       {Platform.OS === 'ios' ? (

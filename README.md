@@ -91,6 +91,27 @@ Beep is the Appwrite Cloud companion for iPhone, iPad and Android. Sign in with 
   </tr>
 </table>
 
+**iPhone Duo**
+
+<table>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-home-dark.png"><img src="docs/screenshots/duo-home-light.png" alt="Home on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-projects-dark.png"><img src="docs/screenshots/duo-projects-light.png" alt="Projects on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-project-dark.png"><img src="docs/screenshots/duo-project-light.png" alt="Project on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-alert-dark.png"><img src="docs/screenshots/duo-alert-light.png" alt="Alert on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-update-dark.png"><img src="docs/screenshots/duo-update-light.png" alt="Update on iPhone Duo, open" width="200"></picture></td>
+    <td><img src="docs/screenshots/duo-closed-home-light.png" alt="Home on iPhone Duo, closed" width="140"></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">Projects</td>
+    <td align="center">Project</td>
+    <td align="center">Alert</td>
+    <td align="center">Update</td>
+    <td align="center">Home, closed</td>
+  </tr>
+</table>
+
 **Pushes**
 
 <table>

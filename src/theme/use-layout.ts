@@ -1,7 +1,7 @@
 import { useWindowDimensions, type ViewStyle } from 'react-native';
 
 /** Wide enough for cards side by side: an iPad, or a foldable open. It changes as a window resizes or a phone unfolds. */
-const wideWidth = 700;
+const wideWidth = 600;
 
 /** Keeps reading lines and charts a comfortable size on a large screen, and leaves a phone edge to edge. */
 export function useLayout() {

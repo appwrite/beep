@@ -52,7 +52,12 @@ export default function SignIn() {
   const disabled = pending !== null;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: palette.background.default }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[
+        styles.screen,
+        { paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: palette.background.default },
+      ]}>
       <View pointerEvents="none" style={styles.light} />
       <ScrollView
         contentContainerStyle={[

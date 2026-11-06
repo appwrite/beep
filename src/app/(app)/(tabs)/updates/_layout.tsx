@@ -7,7 +7,7 @@ import { useHeader } from '@/theme/use-header';
 export const unstable_settings = { anchor: 'index' };
 
 export default function UpdatesLayout() {
-  const header = useHeader();
+  const header = useHeader({ sides: true });
   return (
     <Stack screenOptions={header}>
       <Stack.Screen name="index" options={{ title: 'Updates', headerLargeTitle: Platform.OS === 'ios' }} />

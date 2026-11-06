@@ -28,7 +28,8 @@ export function ScreenToolbar({ organizations: picker = true }: { organizations?
     <>
       {picker && (
         <Stack.Toolbar placement="left">
-          <Stack.Toolbar.Menu title={organization?.name ?? 'Organization'}>
+          <Stack.Toolbar.Menu title="Organizations">
+            <Stack.Toolbar.Label>{organization?.name ?? 'Organization'}</Stack.Toolbar.Label>
             {organizations.map((entry) => (
               <Stack.Toolbar.MenuAction
                 key={entry.$id}
