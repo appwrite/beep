@@ -12,6 +12,7 @@
     "ios": {
       "bundleIdentifier": "io.appwrite.beep",
       "supportsTablet": true,
+      "associatedDomains": ["webcredentials:appwrite.io"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportedInterfaceOrientations~ipad": [
