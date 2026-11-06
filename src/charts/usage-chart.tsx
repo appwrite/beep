@@ -80,6 +80,10 @@ export function UsageChart({ points, format, onSelect }: Props) {
 
   const selected = points[position];
 
+  if (points.length < 2) {
+    return <Text style={[styles.none, { color: palette.foreground.tertiary }]}>Not enough data yet.</Text>;
+  }
+
   return (
     <View style={styles.block}>
       <View
@@ -156,6 +160,11 @@ export function UsageChart({ points, format, onSelect }: Props) {
 const styles = StyleSheet.create({
   block: {
     gap: space.s,
+  },
+  none: {
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: space.xxl,
   },
   chart: {
     height: 220,

@@ -30,11 +30,14 @@ export function fill(points: Point[], from: number, to: number, interval: Interv
     values.set(bucket, gauge ? point.value : (values.get(bucket) ?? 0) + point.value);
   }
   const first = Math.floor(from / step) * step;
-  const earliest = gauge ? [...values].sort((a, b) => a[0] - b[0])[0]?.[1] : undefined;
-  let previous = earliest ?? 0;
+  // A gauge starts at its first reading: before that there's no level to show or compare against.
+  let previous: number | undefined = gauge ? undefined : 0;
   const filled: Point[] = [];
   for (let time = first; time <= to; time += step) {
     const value = values.get(time) ?? (gauge ? previous : 0);
+    if (value === undefined) {
+      continue;
+    }
     previous = value;
     filled.push({ time, value });
   }
