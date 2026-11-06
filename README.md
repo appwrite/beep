@@ -14,7 +14,7 @@
 [What it does](#what-it-does) · [Run](#run) · [How it works](#how-it-works) · [Critical alerts](#critical-alerts) · [Tests and CI](#tests-and-ci) · [Releases](#releases)
 
 > [!NOTE]
-> Beep isn't released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
+> Beep isn't released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production has the app's origins and push keys, but no real push has gone through it yet. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
 ## What it does
 
@@ -149,7 +149,7 @@ For end-to-end tests, install Maestro, start a simulator or emulator with the de
 [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://docs.expo.dev/eas/):
 
 - **A `v*` tag** runs the checks and tests, then builds production Android and submits it to the Play internal track. iOS stays out until it has its entitlement and APNs key.
-- **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones, and `testflight` builds point at production and go to TestFlight with `npx eas-cli@latest submit -p ios --latest`.
+- **Running it by hand** lets you pick the platform and profile. `preview` builds point at staging and install directly on test phones, and `testflight` builds point at production and go to TestFlight with `npx eas-cli@latest submit -p ios --latest`. `internal` builds point at production and give Android testers an install link.
 
 The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, and `GOOGLE_SERVICES_JSON` is an EAS file variable. Store submission still needs a Google Play service account key on EAS.
 

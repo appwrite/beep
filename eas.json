@@ -19,6 +19,11 @@
       "autoIncrement": true,
       "environment": "production"
     },
+    "internal": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "environment": "production"
+    },
     "production": {
       "autoIncrement": true
     }

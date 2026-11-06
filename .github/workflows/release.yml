@@ -14,7 +14,7 @@ on:
         description: EAS build profile
         type: choice
         default: preview
-        options: [preview, testflight, production]
+        options: [preview, testflight, internal, production]
       submit:
         description: Submit the build to the store (production only)
         type: boolean
