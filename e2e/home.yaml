@@ -16,3 +16,16 @@ name: Home
 - extendedWaitUntil:
     visible: .*previous 24h
     timeout: 10000
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep:///
+- scrollUntilVisible:
+    element: .*Set up APNs.*
+    direction: DOWN
+    centerElement: true
+- tapOn: .*Set up APNs.*
+- scrollUntilVisible:
+    element: .*Read on appwrite\.io
+    direction: DOWN
+    centerElement: true

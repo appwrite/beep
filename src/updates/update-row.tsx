@@ -37,7 +37,9 @@ export function UpdatePlaceholder() {
     <Card>
       <View style={[styles.cover, { backgroundColor: palette.background.secondary }]} />
       <Text style={styles.date}> </Text>
-      <Text style={styles.title}> </Text>
+      <Text style={styles.title} numberOfLines={2}>
+        {' \n '}
+      </Text>
       <Text style={styles.description} numberOfLines={2}>
         {' \n '}
       </Text>
