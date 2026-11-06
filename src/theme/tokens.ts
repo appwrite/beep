@@ -62,8 +62,8 @@ const light = {
     pressed: 'rgba(25, 25, 28, 0.04)',
   },
   chart: {
-    line: '#2A78D6',
-    fill: 'rgba(42, 120, 214, 0.16)',
+    line: pink[500],
+    fill: 'rgba(253, 54, 110, 0.16)',
     grid: neutral[50],
     label: neutral[600],
   },
@@ -105,8 +105,8 @@ const dark: Palette = {
     pressed: 'rgba(255, 255, 255, 0.08)',
   },
   chart: {
-    line: '#3987E5',
-    fill: 'rgba(57, 135, 229, 0.2)',
+    line: pink[500],
+    fill: 'rgba(253, 54, 110, 0.2)',
     grid: neutral[800],
     label: neutral[400],
   },
