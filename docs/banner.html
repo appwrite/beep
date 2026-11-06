@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- The README banner. Open with ?theme=light or ?theme=dark at 1600x800 and screenshot at 2x. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Beep banner</title>
+    <style>
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Regular.ttf');
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Medium.ttf');
+        font-weight: 500;
+      }
+      :root {
+        --surface: #f4f4f7;
+        --glow: rgba(253, 54, 110, 0.16);
+        --ink: #19191c;
+        --muted: #56565c;
+        --bezel: #26262b;
+        --edge: rgba(0, 0, 0, 0.12);
+        --shadow: rgba(25, 25, 40, 0.22);
+      }
+      :root[data-theme='dark'] {
+        --surface: #141416;
+        --glow: rgba(253, 54, 110, 0.24);
+        --ink: #ededf0;
+        --muted: #a3a3aa;
+        --bezel: #000;
+        --edge: rgba(255, 255, 255, 0.16);
+        --shadow: rgba(0, 0, 0, 0.6);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1600px;
+        height: 800px;
+        overflow: hidden;
+        font-family: 'Aeonik Pro', sans-serif;
+        background: radial-gradient(900px 620px at 72% 18%, var(--glow), transparent 70%), var(--surface);
+      }
+      .copy {
+        position: absolute;
+        left: 84px;
+        top: 232px;
+        width: 500px;
+      }
+      .logo {
+        display: block;
+        height: 34px;
+        margin-bottom: 44px;
+      }
+      h1 {
+        color: var(--ink);
+        font-size: 66px;
+        font-weight: 500;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+      }
+      p {
+        margin-top: 26px;
+        color: var(--muted);
+        font-size: 27px;
+        line-height: 1.35;
+      }
+      .device {
+        position: absolute;
+        padding: var(--bezel-size);
+        border-radius: var(--radius);
+        background: var(--bezel);
+        box-shadow:
+          0 0 0 1.5px var(--edge),
+          0 34px 70px var(--shadow);
+      }
+      .device img {
+        display: block;
+        width: 100%;
+        border-radius: calc(var(--radius) - var(--bezel-size));
+      }
+      .tablet {
+        --bezel-size: 14px;
+        --radius: 34px;
+      }
+      .phone {
+        --bezel-size: 9px;
+        --radius: 44px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <img class="logo" data-themed="../assets/brand/logo-{theme}.svg" alt="" />
+      <h1>Appwrite Cloud, at a glance.</h1>
+      <p>Alerts, usage and updates on iPhone, iPad and Android.</p>
+    </div>
+    <div class="device tablet" style="left: 1236px; top: 64px; width: 470px; --bezel-size: 10px; --radius: 26px">
+      <img data-themed="screenshots/duo-project-{theme}.png" alt="" />
+    </div>
+    <div class="device tablet" style="left: 792px; top: 110px; width: 490px">
+      <img data-themed="screenshots/ipad-home-{theme}.png" alt="" />
+    </div>
+    <div class="device phone" style="left: 1312px; top: 318px; width: 240px; --radius: 30px">
+      <img data-themed="screenshots/android-alerts-{theme}.png" alt="" />
+    </div>
+    <div class="device phone" style="left: 578px; top: 214px; width: 256px">
+      <img src="screenshots/push-lock-screen.png" alt="" />
+    </div>
+    <script>
+      const theme = new URLSearchParams(location.search).get('theme') ?? 'light';
+      document.documentElement.dataset.theme = theme;
+      for (const image of document.querySelectorAll('[data-themed]')) {
+        image.src = image.dataset.themed.replace('{theme}', theme);
+      }
+    </script>
+  </body>
+</html>
