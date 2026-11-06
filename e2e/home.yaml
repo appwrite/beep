@@ -6,7 +6,7 @@ name: Home
 - extendedWaitUntil:
     visible: 3 firing.*
     timeout: 10000
-- assertVisible: .*All systems operational
+- assertVisible: .*Delayed Realtime events
 - assertVisible: .*Bandwidth.*
 - scrollUntilVisible:
     element: storefront-prod.*

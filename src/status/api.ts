@@ -40,7 +40,29 @@ export function readStatus(body: unknown): CloudStatus | null {
 
 export async function loadStatus(): Promise<CloudStatus | null> {
   if (demo) {
-    return { state: 'operational', incidents: [] };
+    return readStatus({
+      data: { attributes: { aggregate_state: 'degraded' } },
+      included: [
+        {
+          id: 'realtime',
+          type: 'status_report',
+          attributes: {
+            title: 'Delayed Realtime events',
+            starts_at: new Date(Date.now() - 1_800_000).toISOString(),
+            aggregate_state: 'investigating',
+          },
+        },
+        {
+          id: 'sites',
+          type: 'status_report',
+          attributes: {
+            title: 'Static sites returned 500 errors',
+            starts_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+            aggregate_state: 'resolved',
+          },
+        },
+      ],
+    });
   }
   const response = await fetch(`${statusPage}/index.json`);
   return readStatus(await response.json());
