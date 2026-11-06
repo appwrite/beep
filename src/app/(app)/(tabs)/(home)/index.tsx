@@ -204,7 +204,15 @@ export default function Home() {
               <Label inset>Top projects</Label>
               {top.map((share) => {
                 const project = names.get(share.projectId);
-                return project === undefined ? null : (
+                return project === undefined ? (
+                  <Section key={share.projectId}>
+                    <Row
+                      title={share.projectId}
+                      subtitle={`${bytes(share.bandwidth)} bandwidth`}
+                      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
+                    />
+                  </Section>
+                ) : (
                   <ProjectRow
                     key={project.id}
                     project={project}
