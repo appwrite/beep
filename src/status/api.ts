@@ -4,19 +4,17 @@ import { demo } from '@/appwrite/client';
 
 export const statusPage = 'https://appwrite.online';
 
-export type Incident = { id: string; title: string; startedAt: string; active: boolean };
+export type Incident = { id: string; title: string; startedAt: string };
 
 export type CloudStatus = { state: string; incidents: Incident[] };
 
 type Resource = { id?: unknown; type?: unknown; attributes?: Record<string, unknown> };
 
-const week = 7 * 86_400_000;
-
 /**
  * The status page's public JSON, which the console reads too but which has no documented contract: anything
- * missing or unexpected reads as no information, never as a crash.
+ * missing or unexpected reads as no information, never as a crash. Only ongoing incidents are kept.
  */
-export function readStatus(body: unknown, now: number = Date.now()): CloudStatus | null {
+export function readStatus(body: unknown): CloudStatus | null {
   const root = body as { data?: Resource; included?: unknown } | null;
   const state = root?.data?.attributes?.aggregate_state;
   if (typeof state !== 'string') {
@@ -26,13 +24,15 @@ export function readStatus(body: unknown, now: number = Date.now()): CloudStatus
   const incidents: Incident[] = [];
   for (const entry of included) {
     const fields = entry.attributes;
-    if (entry.type !== 'status_report' || typeof fields?.title !== 'string' || typeof fields.starts_at !== 'string') {
+    if (
+      entry.type !== 'status_report' ||
+      fields?.aggregate_state === 'resolved' ||
+      typeof fields?.title !== 'string' ||
+      typeof fields.starts_at !== 'string'
+    ) {
       continue;
     }
-    const active = fields.aggregate_state !== 'resolved';
-    if (active || now - new Date(fields.starts_at).getTime() < week) {
-      incidents.push({ id: String(entry.id), title: fields.title, startedAt: fields.starts_at, active });
-    }
+    incidents.push({ id: String(entry.id), title: fields.title, startedAt: fields.starts_at });
   }
   incidents.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   return { state, incidents };
@@ -40,11 +40,29 @@ export function readStatus(body: unknown, now: number = Date.now()): CloudStatus
 
 export async function loadStatus(): Promise<CloudStatus | null> {
   if (demo) {
-    const startedAt = new Date(Date.now() - 2 * 86_400_000).toISOString();
-    return {
-      state: 'operational',
-      incidents: [{ id: 'sites', title: 'Static sites returned 500 errors', startedAt, active: false }],
-    };
+    return readStatus({
+      data: { attributes: { aggregate_state: 'degraded' } },
+      included: [
+        {
+          id: 'realtime',
+          type: 'status_report',
+          attributes: {
+            title: 'Delayed Realtime events',
+            starts_at: new Date(Date.now() - 1_800_000).toISOString(),
+            aggregate_state: 'investigating',
+          },
+        },
+        {
+          id: 'sites',
+          type: 'status_report',
+          attributes: {
+            title: 'Static sites returned 500 errors',
+            starts_at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+            aggregate_state: 'resolved',
+          },
+        },
+      ],
+    });
   }
   const response = await fetch(`${statusPage}/index.json`);
   return readStatus(await response.json());

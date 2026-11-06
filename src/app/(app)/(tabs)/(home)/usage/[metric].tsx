@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
-import { Freshness } from '@/components/freshness';
 import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { fonts, space } from '@/theme/tokens';
@@ -42,7 +41,6 @@ export default function UsageDetail() {
         </Text>
       </View>
       <UsageChart points={metric.points} format={format} onSelect={setSelected} />
-      <Freshness at={usage.dataUpdatedAt} />
     </ScrollView>
   );
 }

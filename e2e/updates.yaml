@@ -1,4 +1,4 @@
-# Demo mode: Cloud status and the changelog, and an entry's article.
+# Demo mode: an ongoing incident without the resolved one, the changelog, and an entry's article.
 appId: io.appwrite.beep
 name: Updates
 ---
@@ -10,7 +10,8 @@ name: Updates
 - extendedWaitUntil:
     visible: .*Set up APNs.*
     timeout: 10000
-- assertVisible: .*Static sites returned 500 errors.*
+- assertVisible: .*Delayed Realtime events.*
+- assertNotVisible: .*Static sites returned 500 errors.*
 - tapOn: .*Set up APNs.*
 - scrollUntilVisible:
     element: .*Read on appwrite\.io
