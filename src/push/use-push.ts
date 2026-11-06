@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
+import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
 import { readPush } from '@/push/payload';
 
@@ -11,9 +12,11 @@ function open(notification: Notifications.Notification) {
   if (push === null) {
     return;
   }
-  // Back to the alerts list first, so an alert tapped while Settings is open doesn't open inside that sheet.
-  router.dismissTo('/');
-  router.push({
+  // Out of any open sheet first, so an alert tapped while Settings is open doesn't open inside it.
+  if (router.canDismiss()) {
+    router.dismissAll();
+  }
+  router.navigate({
     pathname: '/alerts/[id]',
     params: { id: push.alertId, organizationId: push.organizationId, url: push.url, token: push.unsubscribeToken },
   });
@@ -43,8 +46,14 @@ export function usePush() {
       }
     });
 
+    // A push means the alert list has moved on, whichever screen is showing.
+    const received = Notifications.addNotificationReceivedListener(() => {
+      queryClient.invalidateQueries({ queryKey: ['alerts'] });
+    });
+
     return () => {
       rotation.remove();
+      received.remove();
       taps.remove();
     };
   }, []);

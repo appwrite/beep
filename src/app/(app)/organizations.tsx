@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { useOrganization } from '@/alerts/organization';
+import { useOrganization } from '@/organizations/context';
 import { Row, Section } from '@/components/section';
 import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -16,7 +16,7 @@ export default function Organizations() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={styles.content}>
-      <Section footer="Alerts and filters follow the organization you pick.">
+      <Section footer="Home, projects and alerts follow the organization you pick.">
         {organizations.map((entry) => (
           <Row
             key={entry.$id}

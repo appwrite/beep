@@ -8,6 +8,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { SessionProvider, useSession } from '@/auth/session';
+import { forgetQueries, QueryProvider } from '@/query/provider';
 import { palettes, pink } from '@/theme/tokens';
 import { useHeader } from '@/theme/use-header';
 
@@ -15,9 +16,11 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <Navigator />
-    </SessionProvider>
+    <QueryProvider>
+      <SessionProvider>
+        <Navigator />
+      </SessionProvider>
+    </QueryProvider>
   );
 }
 
@@ -42,6 +45,13 @@ function Navigator() {
   useEffect(() => {
     if (status !== 'loading') {
       SplashScreen.hideAsync();
+    }
+  }, [status]);
+
+  // Covers an expired session as well as signing out.
+  useEffect(() => {
+    if (status === 'signedOut') {
+      forgetQueries();
     }
   }, [status]);
 

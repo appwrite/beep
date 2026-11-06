@@ -1,0 +1,177 @@
+import { type ProjectScope, call, demo } from '@/appwrite/client';
+import type { Unit } from '@/usage/format';
+import { climb, wave } from '@/usage/mock';
+import { change, fill, headline, type Interval, type Point, type RangeId, ranges } from '@/usage/series';
+
+/** The console's project overview tabs. Bandwidth and compute each add up two of the API's metrics. */
+export const projectMetrics = [
+  {
+    id: 'bandwidth',
+    label: 'Bandwidth',
+    unit: 'bytes',
+    sources: ['network.inbound', 'network.outbound'],
+    gauge: false,
+  },
+  { id: 'requests', label: 'Requests', unit: 'count', sources: ['network.requests'], gauge: false },
+  { id: 'storage', label: 'Storage', unit: 'bytes', sources: ['storage'], gauge: true },
+  { id: 'executions', label: 'Executions', unit: 'count', sources: ['executions'], gauge: false },
+  {
+    id: 'compute',
+    label: 'Compute',
+    unit: 'gbHours',
+    sources: ['executions.mbSeconds', 'builds.mbSeconds'],
+    gauge: false,
+  },
+] as const satisfies readonly { id: string; label: string; unit: Unit; sources: readonly string[]; gauge: boolean }[];
+
+export type MetricId = (typeof projectMetrics)[number]['id'];
+
+export type MetricUsage = { points: Point[]; value: number; change: number | null };
+
+export type ProjectUsage = Record<MetricId, MetricUsage>;
+
+type Page = { metrics: { metric: string; points: { time: string; value: number | string }[] }[] };
+
+/** Asks in time order, because the API defaults to newest first and cuts off at `limit`. */
+async function read(
+  route: 'events' | 'gauges',
+  project: ProjectScope,
+  metrics: readonly string[],
+  from: number,
+  to: number,
+  interval: Interval | '15m',
+): Promise<Record<string, Point[]>> {
+  const page = await call<Page>(
+    'get',
+    `/usage/${route}`,
+    {
+      metrics,
+      interval,
+      startAt: new Date(from).toISOString(),
+      endAt: new Date(to).toISOString(),
+      orderBy: 'time',
+      orderDir: 'asc',
+      limit: 5000,
+    },
+    project,
+  );
+  const series: Record<string, Point[]> = {};
+  for (const { metric, points } of page.metrics) {
+    series[metric] = points.map((point) => ({ time: new Date(point.time).getTime(), value: Number(point.value) }));
+  }
+  return series;
+}
+
+function sample(project: ProjectScope, source: string, from: number, to: number, step: number): Point[] {
+  const seed = [...project.id].reduce((total, letter) => total + letter.charCodeAt(0), source.length);
+  const scales: Record<string, number> = {
+    'network.inbound': 40_000_000,
+    'network.outbound': 220_000_000,
+    'network.requests': 18_000,
+    storage: 86_000_000_000,
+    executions: 2_400,
+    'executions.mbSeconds': 1_400_000,
+    'builds.mbSeconds': 240_000,
+  };
+  const scale = (scales[source] ?? 1000) * (step > 3_600_000 ? 24 : 1);
+  return source === 'storage'
+    ? climb(seed, from, to, step, scales.storage)
+    : wave(seed, from, to, step, scale * (1 + (seed % 5) / 4));
+}
+
+export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId): Promise<ProjectUsage> {
+  const range = ranges[rangeId];
+  const to = Date.now();
+  const start = to - range.span;
+  const from = range.comparable ? start - range.span : start;
+  const step = range.interval === '1h' ? 3_600_000 : 86_400_000;
+  const events = projectMetrics.filter((metric) => !metric.gauge).flatMap((metric) => metric.sources);
+  const gauges = projectMetrics.filter((metric) => metric.gauge).flatMap((metric) => metric.sources);
+  const series: Record<string, Point[]> = demo
+    ? Object.fromEntries([...events, ...gauges].map((source) => [source, sample(project, source, from, to, step)]))
+    : Object.assign(
+        {},
+        ...(await Promise.all([
+          read('events', project, events, from, to, range.interval),
+          read('gauges', project, gauges, from, to, range.interval),
+        ])),
+      );
+
+  const usage = {} as ProjectUsage;
+  for (const metric of projectMetrics) {
+    const raw = metric.sources.flatMap((source) => series[source] ?? []);
+    const points = fill(raw, from, to, range.interval, metric.gauge);
+    const boundary = Math.floor(start / step) * step;
+    const current = points.filter((point) => point.time >= boundary);
+    const earlier = points.filter((point) => point.time < boundary);
+    usage[metric.id] = {
+      points: current,
+      value: headline(current, metric.gauge),
+      change:
+        range.comparable && earlier.length > 0
+          ? change(headline(earlier, metric.gauge), headline(current, metric.gauge))
+          : null,
+    };
+  }
+  return usage;
+}
+
+/** The last 24 hours of requests, one point an hour, for a project's row. */
+export async function loadRequests(project: ProjectScope): Promise<Point[]> {
+  const to = Date.now();
+  const from = to - ranges['24h'].span;
+  const source = 'network.requests';
+  const raw = demo
+    ? sample(project, source, from, to, 3_600_000)
+    : ((await read('events', project, [source], from, to, '1h'))[source] ?? []);
+  return fill(raw, from, to, '1h', false);
+}
+
+export type Resources = { label: string; count: number }[];
+
+const resourceMetrics = [
+  { metric: 'databases', label: 'Databases' },
+  { metric: 'functions', label: 'Functions' },
+  { metric: 'sites', label: 'Sites' },
+  { metric: 'buckets', label: 'Buckets' },
+  { metric: 'users', label: 'Users' },
+  { metric: 'topics', label: 'Topics' },
+];
+
+/** What the project holds: each count's latest gauge reading. */
+export async function loadResources(project: ProjectScope): Promise<Resources> {
+  if (demo) {
+    return resourceMetrics.map(({ label }, index) => ({ label, count: [3, 12, 2, 5, 18_420, 4][index] }));
+  }
+  const to = Date.now();
+  const series = await read(
+    'gauges',
+    project,
+    resourceMetrics.map(({ metric }) => metric),
+    to - 2 * 86_400_000,
+    to,
+    '1d',
+  );
+  return resourceMetrics.map(({ metric, label }) => ({ label, count: series[metric]?.at(-1)?.value ?? 0 }));
+}
+
+/** Gauges report a level; everything else counts events. */
+const gaugeSources = new Set(['storage', 'files.storage', 'databases.storage', 'realtime.connections', 'users.mau']);
+
+/** Readings around an alert, from six hours before it fired to six hours after it resolved, or now. */
+export async function loadAlertHistory(
+  project: ProjectScope,
+  metric: string,
+  startedAt: string,
+  resolvedAt: string | null,
+): Promise<Point[]> {
+  const hours = 6 * 3_600_000;
+  const now = Date.now();
+  const from = new Date(startedAt).getTime() - hours;
+  const to = Math.min(now, resolvedAt === null ? now : new Date(resolvedAt).getTime() + hours);
+  const gauge = gaugeSources.has(metric);
+  const raw = demo
+    ? sample(project, metric, from, to, 3_600_000)
+    : ((await read(gauge ? 'gauges' : 'events', project, [metric], from, to, '1h'))[metric] ?? []);
+  return fill(raw, from, to, '1h', gauge);
+}

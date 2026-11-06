@@ -121,8 +121,3 @@ export const mockBudgetAlerts: Alert[] = [
     resolvedAt: minutes(60 * 6),
   }),
 ];
-
-export const mockOrganizations = [
-  { $id: 'acme', name: 'Acme Inc' },
-  { $id: 'personal', name: 'Personal projects' },
-];

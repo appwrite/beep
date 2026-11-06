@@ -1,0 +1,17 @@
+import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
+
+import { useHeader } from '@/theme/use-header';
+
+/** Opening a detail from a push or link still has the list to go back to. */
+export const unstable_settings = { anchor: 'index' };
+
+export default function HomeLayout() {
+  const header = useHeader();
+  return (
+    <Stack screenOptions={header}>
+      <Stack.Screen name="index" options={{ title: 'Home', headerLargeTitle: Platform.OS === 'ios' }} />
+      <Stack.Screen name="usage/[metric]" options={{ title: 'Usage' }} />
+    </Stack>
+  );
+}

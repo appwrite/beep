@@ -3,12 +3,21 @@ appId: io.appwrite.beep
 name: Alerts
 ---
 - runFlow: helpers/launch.yaml
-- assertVisible: 3 firing
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts
+- extendedWaitUntil:
+    visible: 3 firing
+    timeout: 10000
 - assertVisible: Egress spike.*
 - assertVisible: Function executions.*
 - tapOn: Egress spike.*
-- assertVisible: .*Open in console
 - assertVisible: 6\.2 GB
+- scrollUntilVisible:
+    element: .*Open in console
+    direction: DOWN
+    centerElement: true
 - assertNotVisible: Fired for
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*

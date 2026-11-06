@@ -1,4 +1,5 @@
-import { listOrganizations, muteMonitor } from '@/alerts/api';
+import { muteMonitor } from '@/alerts/api';
+import { listOrganizations } from '@/organizations/api';
 import { loadPrefs, savePrefs } from '@/settings/prefs';
 
 import { fakeServer } from '../support/server';

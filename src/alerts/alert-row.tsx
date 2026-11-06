@@ -6,7 +6,7 @@ import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-export function AlertRow({ alert, onPress }: { alert: Alert; onPress: () => void }) {
+export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPress: () => void; inset?: boolean }) {
   const palette = usePalette();
   const firing = alert.status === 'firing';
   const where = isBudget(alert) ? 'Organization budget' : alert.projectName || projectOf(alert);
@@ -20,6 +20,7 @@ export function AlertRow({ alert, onPress }: { alert: Alert; onPress: () => void
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
+        inset && styles.inset,
         {
           backgroundColor: pressed ? palette.background.secondary : palette.background.primary,
           borderColor: firing && alert.critical ? palette.border.error : palette.border.neutral,
@@ -66,8 +67,10 @@ export function AlertRow({ alert, onPress }: { alert: Alert; onPress: () => void
 }
 
 const styles = StyleSheet.create({
-  card: {
+  inset: {
     marginHorizontal: space.l,
+  },
+  card: {
     padding: space.l,
     gap: space.xs,
     borderRadius: radius.l,

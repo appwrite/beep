@@ -1,26 +1,27 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
-import { listAlerts } from '@/alerts/api';
 import { AlertRow } from '@/alerts/alert-row';
-import type { Alert } from '@/alerts/model';
-import { useOrganization } from '@/alerts/organization';
+import { alertsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
 import { Chip } from '@/components/chip';
+import { useOrganization } from '@/organizations/context';
+import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 export default function Alerts() {
   const palette = usePalette();
   const { organization, error: organizationError, loaded, reload } = useOrganization();
-  const [alerts, setAlerts] = useState<Alert[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>(everything);
 
   const organizationId = organization?.$id ?? null;
+  const query = useQuery(alertsQuery(organizationId));
+  const alerts = query.data ?? null;
+  const error = query.error?.message ?? null;
 
   // A filter belongs to one organization's alerts; switching organizations clears it.
   const [filtered, setFiltered] = useState(organizationId);
@@ -29,27 +30,9 @@ export default function Alerts() {
     setFilter(everything);
   }
 
-  const load = useCallback(
-    (id: string) =>
-      listAlerts(id).then(
-        (list) => {
-          setAlerts(list);
-          setError(null);
-        },
-        (caught: unknown) => setError(caught instanceof Error ? caught.message : String(caught)),
-      ),
-    [],
-  );
-
-  useEffect(() => {
-    if (organizationId !== null) {
-      load(organizationId);
-    }
-  }, [organizationId, load]);
-
   async function refresh() {
     setRefreshing(true);
-    await (organizationId === null ? reload() : load(organizationId));
+    await (organizationId === null ? reload() : query.refetch());
     setRefreshing(false);
   }
 
@@ -57,10 +40,13 @@ export default function Alerts() {
   const scopes = useMemo(() => projects(alerts ?? []), [alerts]);
   const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
 
+  const summary = alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`;
+
   const toggleScope = (scope: string) => setFilter({ ...filter, scope: filter.scope === scope ? 'all' : scope });
 
   return (
     <>
+      <ScreenToolbar />
       <SectionList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
@@ -71,25 +57,9 @@ export default function Alerts() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            {Platform.OS === 'android' ? (
-              // Android has no toolbar menu, so the organization is picked from here.
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Organization: ${organization?.name ?? ''}`}
-                onPress={() => router.push('/organizations')}
-                style={styles.organization}>
-                <Text style={[styles.organizationName, { color: palette.foreground.primary }]}>
-                  {organization?.name ?? ' '}
-                </Text>
-                <SymbolView name={{ android: 'arrow_drop_down' }} size={22} tintColor={palette.foreground.primary} />
-                <Text style={[styles.summary, styles.inline, { color: palette.foreground.secondary }]}>
-                  {alerts === null ? '' : firing === 0 ? 'All clear' : `${firing} firing`}
-                </Text>
-              </Pressable>
-            ) : (
-              <Text style={[styles.summary, { color: palette.foreground.secondary }]}>
-                {alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`}
-              </Text>
+            <OrganizationPicker summary={summary} />
+            {Platform.OS !== 'android' && (
+              <Text style={[styles.summary, { color: palette.foreground.secondary }]}>{summary}</Text>
             )}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               <Chip
@@ -160,21 +130,6 @@ const styles = StyleSheet.create({
   summary: {
     fontSize: 15,
     paddingHorizontal: space.l,
-  },
-  organization: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: space.l,
-    paddingTop: space.s,
-  },
-  organizationName: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 20,
-  },
-  inline: {
-    marginLeft: 'auto',
-    paddingHorizontal: 0,
   },
   chips: {
     gap: space.s,

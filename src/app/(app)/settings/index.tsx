@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { listAlerts } from '@/alerts/api';
-import { useOrganization } from '@/alerts/organization';
+import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
