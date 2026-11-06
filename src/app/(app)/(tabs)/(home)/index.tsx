@@ -8,7 +8,6 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
-import { Freshness } from '@/components/freshness';
 import { Label } from '@/components/label';
 import { Row, Section } from '@/components/section';
 import { projectOf } from '@/alerts/model';
@@ -269,8 +268,6 @@ export default function Home() {
           )}
         </>
       )}
-
-      <Freshness at={usage.dataUpdatedAt} />
     </ScrollView>
   );
 }

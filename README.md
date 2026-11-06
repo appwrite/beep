@@ -20,7 +20,7 @@
 
 Beep is for reading and triage. Everything else stays in the console.
 
-- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had, with its age shown, while it fetches.
+- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had while it fetches.
 - **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
 - **Alerts**: pick an organization to see what's firing, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.

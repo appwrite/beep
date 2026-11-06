@@ -12,7 +12,6 @@ import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
-import { Freshness } from '@/components/freshness';
 import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { projectsQuery, regionName } from '@/projects/api';
@@ -180,7 +179,6 @@ export default function ProjectDetail() {
         icon={{ ios: 'safari', android: 'open_in_new' }}
         onPress={() => WebBrowser.openBrowserAsync(`${consoleUrl}/project-${project?.region ?? ''}-${id}`)}
       />
-      <Freshness at={usage.dataUpdatedAt} />
     </ScrollView>
   );
 }
