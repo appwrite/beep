@@ -53,7 +53,7 @@ export default function Home() {
 
   const firing = (alerts.data ?? []).filter((alert) => alert.status === 'firing');
   const critical = firing.filter((alert) => alert.critical).length;
-  const incident = status.data?.incidents.find((entry) => entry.active);
+  const incident = status.data?.incidents[0];
 
   const latest = updates.data?.[0];
 

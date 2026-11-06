@@ -52,17 +52,12 @@ export default function Updates() {
               {incidents.map((incident) => (
                 <Card
                   key={incident.id}
-                  label={`${incident.active ? 'Ongoing' : 'Resolved'}: ${incident.title}`}
+                  label={`Ongoing: ${incident.title}`}
                   onPress={() => WebBrowser.openBrowserAsync(statusPage)}>
                   <View style={styles.meta}>
-                    <View
-                      style={[
-                        styles.dot,
-                        { backgroundColor: incident.active ? palette.foreground.warning : palette.foreground.success },
-                      ]}
-                    />
+                    <View style={[styles.dot, { backgroundColor: palette.foreground.warning }]} />
                     <Text style={[styles.date, { color: palette.foreground.tertiary }]}>
-                      {incident.active ? 'Ongoing' : 'Resolved'} · {formatDateTime(incident.startedAt)}
+                      Ongoing · {formatDateTime(incident.startedAt)}
                     </Text>
                   </View>
                   <Text style={[styles.incident, { color: palette.foreground.primary }]}>{incident.title}</Text>

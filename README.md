@@ -26,7 +26,7 @@ Beep is for reading and triage. Everything else stays in the console.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
-- **Updates**: the Appwrite changelog in native articles, with new entries marked, and any Cloud incidents from the past week.
+- **Updates**: the Appwrite changelog in native articles, with new entries marked, and any ongoing Cloud incidents.
 - **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
