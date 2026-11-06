@@ -63,7 +63,6 @@ const light = {
   },
   chart: {
     line: '#2A78D6',
-    caution: '#FE7C43',
     fill: 'rgba(42, 120, 214, 0.16)',
     grid: neutral[50],
     label: neutral[600],
@@ -107,7 +106,6 @@ const dark: Palette = {
   },
   chart: {
     line: '#3987E5',
-    caution: '#FE7C43',
     fill: 'rgba(57, 135, 229, 0.2)',
     grid: neutral[800],
     label: neutral[400],

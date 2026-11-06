@@ -42,12 +42,6 @@ export function formatUnit(unit: Unit, value: number): string {
   }
 }
 
-const money = new Intl.NumberFormat('en', { style: 'currency', currency: 'USD' });
-
-export function dollars(value: number): string {
-  return money.format(value);
-}
-
 /** `+12%` or `−4%`, in words for VoiceOver through `describeChange`. */
 export function formatChange(change: number): string {
   const percent = Math.round(change * 100);

@@ -5,8 +5,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { spendQuery } from '@/billing/api';
-import { SpendCard } from '@/billing/spend-card';
 import { alertsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
 import { Freshness } from '@/components/freshness';
@@ -22,7 +20,7 @@ import { bytes, compact } from '@/usage/format';
 import { MetricCard } from '@/usage/metric-card';
 import { organizationUsageQuery } from '@/usage/queries';
 
-/** Is anything wrong, and what is it costing: in that order. */
+/** Is anything wrong, and how is usage going: in that order. */
 export default function Home() {
   const palette = usePalette();
   const client = useQueryClient();
@@ -31,7 +29,6 @@ export default function Home() {
 
   const alerts = useQuery(alertsQuery(organizationId));
   const status = useQuery(statusQuery);
-  const spend = useQuery(spendQuery(organization));
   const usage = useQuery(organizationUsageQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
 
@@ -114,10 +111,8 @@ export default function Home() {
         </Text>
       </Card>
 
-      {spend.data != null && organization !== null && <SpendCard spend={spend.data} organization={organization} />}
-
       <View style={styles.block}>
-        <Label inset>This billing cycle</Label>
+        <Label inset>Usage this cycle</Label>
         <View style={styles.grid}>
           {usage.data === undefined && !usage.isError ? (
             <>

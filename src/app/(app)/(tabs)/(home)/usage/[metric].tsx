@@ -13,7 +13,7 @@ import { bytes, compact } from '@/usage/format';
 import { organizationUsageQuery } from '@/usage/queries';
 import type { Point } from '@/usage/series';
 
-/** One organization metric over the billing cycle. */
+/** One organization metric over the current cycle. */
 export default function UsageDetail() {
   const palette = usePalette();
   const { metric: id } = useLocalSearchParams<{ metric: string }>();
@@ -34,7 +34,7 @@ export default function UsageDetail() {
       contentContainerStyle={styles.content}>
       <Stack.Title>{metric.label}</Stack.Title>
       <View style={styles.hero}>
-        <Label>{selected === null ? 'This billing cycle' : formatPointTime(metric.points, selected.time)}</Label>
+        <Label>{selected === null ? 'This cycle' : formatPointTime(metric.points, selected.time)}</Label>
         <Text style={[styles.value, { color: palette.foreground.primary }]}>
           {format(selected?.value ?? metric.total)}
         </Text>

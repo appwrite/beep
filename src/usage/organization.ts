@@ -3,7 +3,7 @@ import type { Unit } from '@/usage/format';
 import { wave } from '@/usage/mock';
 import type { Point } from '@/usage/series';
 
-/** One project's share of the billing cycle. */
+/** One project's share of the current cycle. */
 export type ProjectShare = { projectId: string; bandwidth: number; executions: number; storage: number };
 
 export type OrganizationMetric = {
@@ -65,7 +65,7 @@ function demoUsage(): OrganizationUsage {
 }
 
 /**
- * The current billing cycle. The route asks every project's region, so it's slow on a large organization,
+ * The organization's current cycle. The route asks every project's region, so it's slow on a large organization,
  * and a region that fails just leaves that project out of the totals.
  */
 export async function loadOrganizationUsage(organizationId: string): Promise<OrganizationUsage> {

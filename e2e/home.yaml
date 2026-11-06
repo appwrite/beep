@@ -1,4 +1,4 @@
-# Demo mode: what's wrong, what it costs, and how usage is going.
+# Demo mode: what's wrong, and how usage is going.
 appId: io.appwrite.beep
 name: Home
 ---
@@ -7,7 +7,6 @@ name: Home
     visible: 3 firing.*
     timeout: 10000
 - assertVisible: .*All systems operational
-- assertVisible: .*\$118\.42.*
 - assertVisible: .*Bandwidth.*
 - scrollUntilVisible:
     element: storefront-prod.*

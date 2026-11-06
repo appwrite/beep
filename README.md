@@ -1,6 +1,6 @@
 # Appwrite Beep
 
-Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your console account to see at a glance whether anything is wrong, what your organization is spending, and how each project is doing. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: plans, budgets and monitors stay in the console.
+Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your console account to see at a glance whether anything is wrong and how each project is doing. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
 
 **Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
@@ -82,7 +82,7 @@ Screenshots follow your GitHub theme and use the sample data from [demo mode](#d
 ## What it does
 
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
-- **Home**: what's firing, Appwrite Cloud's status, spend against budget for people who can see billing, usage this billing cycle, and the top projects. It opens on the last data it had, with its age shown, while it fetches.
+- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, and the top projects. It opens on the last data it had, with its age shown, while it fetches.
 - **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
 - **Alerts**: pick an organization to see what's firing, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.
@@ -105,20 +105,19 @@ flowchart LR
   U --> W
 ```
 
-| Piece         | How                                                                                                                                         |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                        |
-| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                     |
-| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`  |
-| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                 |
-| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                           |
-| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                             |
-| Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                            |
-| Spend         | `GET /v1/organizations/:organizationId/aggregations/:aggregationId` and `/credits/available`. Only owners and billing members can read them |
-| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`   |
-| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                                |
-| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                        |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                    |
+| Piece         | How                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                       |
+| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                    |
+| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }` |
+| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                |
+| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                          |
+| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                            |
+| Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                           |
+| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`  |
+| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
+| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
 
 ## Run
 
@@ -219,7 +218,6 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | `src/organizations` | The organization list, picker and selection                            |
 | `src/projects`      | The project list and regions                                           |
 | `src/usage`         | Organization and project usage, series and number formats              |
-| `src/billing`       | Spend for people who can read billing                                  |
 | `src/status`        | Appwrite Cloud's status page                                           |
 | `src/charts`        | The sparkline and the scrubbable chart, on Skia                        |
 | `src/query`         | The query cache and its persistence                                    |
