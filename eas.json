@@ -17,10 +17,7 @@
     "testflight": {
       "distribution": "store",
       "autoIncrement": true,
-      "environment": "preview",
-      "env": {
-        "EXPO_PUBLIC_CLOUD_ORIGIN": "https://cloud.staging.appwrite.io"
-      }
+      "environment": "production"
     },
     "production": {
       "autoIncrement": true
