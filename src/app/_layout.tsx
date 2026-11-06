@@ -1,6 +1,7 @@
 import '@/appwrite/client';
 import '@/push/device';
 
+import { useIsRestoring } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -26,6 +27,9 @@ export default function RootLayout() {
 
 function Navigator() {
   const { status } = useSession();
+  // The splash stays until the saved answers are back, so the app opens on data rather than on blanks.
+  const restoring = useIsRestoring();
+  const ready = status !== 'loading' && !restoring;
   const header = useHeader();
   const { contentStyle } = useHeader({ sides: true });
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -44,10 +48,10 @@ function Navigator() {
   };
 
   useEffect(() => {
-    if (status !== 'loading') {
+    if (ready) {
       SplashScreen.hideAsync();
     }
-  }, [status]);
+  }, [ready]);
 
   // Covers an expired session as well as signing out.
   useEffect(() => {
@@ -56,7 +60,7 @@ function Navigator() {
     }
   }, [status]);
 
-  if (status === 'loading') {
+  if (!ready) {
     return null;
   }
 

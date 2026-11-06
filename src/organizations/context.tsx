@@ -30,9 +30,14 @@ export function useOrganization(): State {
 export function OrganizationProvider({ children }: { children: ReactNode }) {
   const query = useQuery({ queryKey: ['organizations'], queryFn: listOrganizations });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Picking before this would load the first organization, then swap every screen to the stored one.
+  const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    SecureStore.getItemAsync(organizationKey).then((stored) => setSelectedId((current) => current ?? stored));
+    SecureStore.getItemAsync(organizationKey)
+      .then((stored) => setSelectedId((current) => current ?? stored))
+      .catch(() => {})
+      .finally(() => setRestored(true));
   }, []);
 
   const select = useCallback((organizationId: string) => {
@@ -42,8 +47,10 @@ export function OrganizationProvider({ children }: { children: ReactNode }) {
 
   const { data, error, refetch } = query;
   const organizations = useMemo(() => data ?? [], [data]);
-  const organization = organizations.find((entry) => entry.$id === selectedId) ?? organizations[0] ?? null;
-  const loaded = data !== undefined;
+  const organization = restored
+    ? (organizations.find((entry) => entry.$id === selectedId) ?? organizations[0] ?? null)
+    : null;
+  const loaded = data !== undefined && restored;
 
   const value = useMemo(
     () => ({ organizations, organization, error, loaded, select, reload: refetch }),

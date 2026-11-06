@@ -11,19 +11,27 @@ import type { OrganizationMetric } from '@/usage/organization';
 import type { Point } from '@/usage/series';
 
 /** One metric's chart on a card, for screens with room to show it without a tap. */
-export function TrendCard({ metric, height }: { metric: OrganizationMetric; height: number }) {
+export function TrendCard({ metric, height }: { metric?: OrganizationMetric; height: number }) {
   const palette = usePalette();
   const [selected, setSelected] = useState<Point | null>(null);
-  const format = (value: number) => formatUnit(metric.unit, value);
+  const format = (value: number) => (metric === undefined ? '' : formatUnit(metric.unit, value));
   return (
     <Card style={styles.card}>
       <Label>
-        {metric.label} · {selected === null ? 'this cycle' : formatPointTime(metric.points, selected.time)}
+        {metric?.label ?? 'Bandwidth'} ·{' '}
+        {selected === null ? 'this cycle' : formatPointTime(metric?.points ?? [], selected.time)}
       </Label>
       <Text style={[styles.value, { color: palette.foreground.primary }]}>
-        {format(selected?.value ?? metric.total)}
+        {metric === undefined ? ' ' : format(selected?.value ?? metric.total)}
       </Text>
-      <UsageChart points={metric.points} format={format} onSelect={setSelected} height={height} compact />
+      <UsageChart
+        points={metric?.points ?? []}
+        format={format}
+        onSelect={setSelected}
+        height={height}
+        compact
+        loading={metric === undefined}
+      />
     </Card>
   );
 }

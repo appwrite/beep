@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
-import { listAlerts } from '@/alerts/api';
+import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
@@ -36,7 +37,6 @@ export default function Settings() {
   const { organizations, organization } = useOrganization();
   const { prefs, update } = usePrefs();
   const [permission, setPermission] = useState<Permission | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
   const [critical, setCritical] = useState<Critical | null>(null);
 
   useEffect(() => {
@@ -50,15 +50,9 @@ export default function Settings() {
     return () => subscription.remove();
   }, []);
 
-  useEffect(() => {
-    if (organization === null) {
-      return;
-    }
-    listAlerts(organization.$id).then(
-      (alerts) => setProjects(projectsOf(alerts)),
-      () => setProjects([]),
-    );
-  }, [organization]);
+  // The tabs keep this loaded, so the section is there on opening and doesn't push Account down.
+  const alerts = useQuery(alertsQuery(organization?.$id ?? null));
+  const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? []), [alerts.data]);
 
   // Muted projects stay listed even when they have no recent alerts, so they can be unmuted.
   const listed = useMemo(() => {
@@ -99,7 +93,7 @@ export default function Settings() {
         <Row
           title="Notifications"
           value={permission === null ? '' : permissionLabels[permission]}
-          onPress={permission === 'granted' ? undefined : notifications}
+          onPress={permission === null || permission === 'granted' ? undefined : notifications}
         />
         <Row
           title="Critical alerts"

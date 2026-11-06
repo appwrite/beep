@@ -32,7 +32,7 @@ export default function Mfa() {
   const palette = usePalette();
   const layout = useLayout();
   const { challenge, verify, signOut } = useSession();
-  const [factors, setFactors] = useState<AuthenticationFactor[]>([]);
+  const [factors, setFactors] = useState<AuthenticationFactor[] | null>(null);
   const [factor, setFactor] = useState<AuthenticationFactor | null>(null);
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -60,7 +60,10 @@ export default function Mfa() {
           start(available[0]);
         }
       })
-      .catch((error: Error) => Alert.alert('Couldn’t load your sign-in methods', error.message));
+      .catch((error: Error) => {
+        setFactors([]);
+        Alert.alert('Couldn’t load your sign-in methods', error.message);
+      });
   }, [start]);
 
   async function submit() {
@@ -77,7 +80,7 @@ export default function Mfa() {
     }
   }
 
-  const others = factors.filter((other) => other !== factor);
+  const others = (factors ?? []).filter((other) => other !== factor);
 
   return (
     <ScrollView
@@ -100,12 +103,14 @@ export default function Mfa() {
         onSubmitEditing={submit}
       />
       <Button title="Verify" loading={busy} disabled={challengeId === null || code.trim() === ''} onPress={submit} />
-      <View style={styles.others}>
-        {others.map((other) => (
-          <Button key={other} title={label(other)} variant="secondary" onPress={() => start(other)} />
-        ))}
-        <Button title="Use another account" variant="secondary" onPress={signOut} />
-      </View>
+      {factors !== null && (
+        <View style={styles.others}>
+          {others.map((other) => (
+            <Button key={other} title={label(other)} variant="secondary" onPress={() => start(other)} />
+          ))}
+          <Button title="Use another account" variant="secondary" onPress={signOut} />
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -133,6 +138,8 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: 17,
     lineHeight: 24,
+    // Two lines, the longest hint, so the field doesn't move when "Loading…" is replaced.
+    minHeight: 48,
   },
   others: {
     marginTop: space.l,

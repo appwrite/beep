@@ -13,6 +13,8 @@ import { usePalette } from '@/theme/use-palette';
 
 const axisFont = require('@/assets/fonts/SourceCodePro-Regular.ttf');
 
+const toggleHeight = 44;
+
 const hourly = new Intl.DateTimeFormat('en', { hour: 'numeric' });
 const daily = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
 const detailed = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -25,6 +27,8 @@ type Props = {
   height?: number;
   /** Leaves out the table, where the same numbers are a tap away on the detail screen. */
   compact?: boolean;
+  /** Holds the chart's space with nothing in it, until the points arrive. */
+  loading?: boolean;
 };
 
 /** `Nov 5` for daily buckets, `Nov 5, 2:00 PM` for hourly ones. */
@@ -38,7 +42,7 @@ export function formatPointTime(points: Point[], time: number): string {
  * page still scrolls under a quick swipe. For VoiceOver and TalkBack it's an adjustable element, and the
  * same numbers are available as a table.
  */
-export function UsageChart({ points, format, onSelect, height = 220, compact = false }: Props) {
+export function UsageChart({ points, format, onSelect, height = 220, compact = false, loading = false }: Props) {
   const palette = usePalette();
   const font = useFont(axisFont, 11);
   const { state, isActive } = useChartPressState({ x: 0, y: { value: 0 } });
@@ -84,7 +88,13 @@ export function UsageChart({ points, format, onSelect, height = 220, compact = f
   const selected = points[position];
 
   if (points.length < 2) {
-    return <Text style={[styles.none, { color: palette.foreground.tertiary }]}>Not enough data yet.</Text>;
+    return (
+      <View style={[styles.none, { height: compact ? height : height + space.s + toggleHeight }]}>
+        {!loading && (
+          <Text style={[styles.noneLabel, { color: palette.foreground.tertiary }]}>Not enough data yet.</Text>
+        )}
+      </View>
+    );
   }
 
   return (
@@ -101,40 +111,44 @@ export function UsageChart({ points, format, onSelect, height = 220, compact = f
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName === 'increment' ? 1 : -1)}
         style={{ height }}>
-        <CartesianChart
-          data={points}
-          xKey="time"
-          yKeys={['value']}
-          domain={{ y: [0, top] }}
-          domainPadding={{ top: 8 }}
-          chartPressState={state}
-          chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
-          xAxis={{
-            font,
-            tickCount: 4,
-            labelColor: palette.chart.label,
-            lineWidth: 0,
-            formatXLabel: (time) => (span > 2 * 86_400_000 ? daily.format(Number(time)) : hourly.format(Number(time))),
-          }}
-          yAxis={[
-            {
+        {/* Without its font the chart draws no axes, and its plot jumps when they appear. */}
+        {font !== null && (
+          <CartesianChart
+            data={points}
+            xKey="time"
+            yKeys={['value']}
+            domain={{ y: [0, top] }}
+            domainPadding={{ top: 8 }}
+            chartPressState={state}
+            chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
+            xAxis={{
               font,
-              tickCount: 3,
+              tickCount: 4,
               labelColor: palette.chart.label,
-              lineColor: palette.chart.grid,
-              formatYLabel: (value) => format(Number(value)),
-            },
-          ]}>
-          {({ points: plotted, chartBounds }) => (
-            <>
-              <Area points={plotted.value} y0={chartBounds.bottom} color={palette.chart.fill} curveType="monotoneX" />
-              <Line points={plotted.value} color={palette.chart.line} strokeWidth={2} curveType="monotoneX" />
-              {isActive && (
-                <Circle cx={state.x.position} cy={state.y.value.position} r={5} color={palette.chart.line} />
-              )}
-            </>
-          )}
-        </CartesianChart>
+              lineWidth: 0,
+              formatXLabel: (time) =>
+                span > 2 * 86_400_000 ? daily.format(Number(time)) : hourly.format(Number(time)),
+            }}
+            yAxis={[
+              {
+                font,
+                tickCount: 3,
+                labelColor: palette.chart.label,
+                lineColor: palette.chart.grid,
+                formatYLabel: (value) => format(Number(value)),
+              },
+            ]}>
+            {({ points: plotted, chartBounds }) => (
+              <>
+                <Area points={plotted.value} y0={chartBounds.bottom} color={palette.chart.fill} curveType="monotoneX" />
+                <Line points={plotted.value} color={palette.chart.line} strokeWidth={2} curveType="monotoneX" />
+                {isActive && (
+                  <Circle cx={state.x.position} cy={state.y.value.position} r={5} color={palette.chart.line} />
+                )}
+              </>
+            )}
+          </CartesianChart>
+        )}
       </View>
       {!compact && (
         <Pressable accessibilityRole="button" onPress={() => setTable(!table)} style={styles.toggle}>
@@ -167,13 +181,15 @@ const styles = StyleSheet.create({
     gap: space.s,
   },
   none: {
+    justifyContent: 'center',
+  },
+  noneLabel: {
     fontSize: 14,
     textAlign: 'center',
-    paddingVertical: space.xxl,
   },
   toggle: {
     alignSelf: 'flex-end',
-    minHeight: 44,
+    minHeight: toggleHeight,
     justifyContent: 'center',
   },
   toggleLabel: {

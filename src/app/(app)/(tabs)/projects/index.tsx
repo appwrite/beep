@@ -32,7 +32,9 @@ export default function Projects() {
 
   const message =
     projects.error?.message ??
-    (projects.data === undefined && !loaded ? 'Loading projects…' : 'No projects in this organization yet.');
+    (projects.data === undefined && (!loaded || organizationId !== null)
+      ? 'Loading projects…'
+      : 'No projects in this organization yet.');
 
   return (
     <>

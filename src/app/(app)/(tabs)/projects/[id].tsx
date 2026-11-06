@@ -19,7 +19,7 @@ import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { compact, describeChange, formatChange, formatUnit } from '@/usage/format';
-import { type MetricId, projectMetrics } from '@/usage/project';
+import { type MetricId, projectMetrics, resourceLabels } from '@/usage/project';
 import { projectUsageQuery, resourcesQuery } from '@/usage/queries';
 import { type Point, type RangeId, rangeIds, ranges } from '@/usage/series';
 
@@ -51,6 +51,9 @@ export default function ProjectDetail() {
   const current = usage.data?.[metric.id];
   const projectAlerts = (alerts.data ?? []).filter((alert) => projectOf(alert) === id).slice(0, 5);
   const format = (value: number) => formatUnit(metric.unit, value);
+  const problem =
+    usage.error?.message ??
+    (project === null && projects.data !== undefined ? 'Project not found in this organization.' : null);
 
   return (
     <ScrollView
@@ -123,24 +126,26 @@ export default function ProjectDetail() {
         </Text>
       </View>
 
-      {current !== undefined ? (
-        <UsageChart points={current.points} format={format} onSelect={setSelected} />
+      {problem !== null && current === undefined ? (
+        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
       ) : (
-        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
-          {usage.error?.message ??
-            (project === null && projects.data !== undefined
-              ? 'Project not found in this organization.'
-              : 'Loading usage…')}
-        </Text>
+        <UsageChart
+          points={current?.points ?? []}
+          format={format}
+          onSelect={setSelected}
+          loading={current === undefined}
+        />
       )}
 
-      {resources.data !== undefined && (
+      {!resources.isError && (
         <View style={styles.block}>
           <Label inset>In this project</Label>
           <View style={styles.resources}>
-            {resources.data.map((entry) => (
+            {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
               <Card key={entry.label} style={[styles.resource, layout.wide && styles.resourceWide]}>
-                <Text style={[styles.count, { color: palette.foreground.primary }]}>{compact(entry.count)}</Text>
+                <Text style={[styles.count, { color: palette.foreground.primary }]}>
+                  {entry.count === null ? ' ' : compact(entry.count)}
+                </Text>
                 <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
               </Card>
             ))}
@@ -169,11 +174,9 @@ export default function ProjectDetail() {
         </View>
       )}
 
-      {project !== null && (
-        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
-          {regionName(project.region)} · {project.id}
-        </Text>
-      )}
+      <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
+        {project === null ? ' ' : `${regionName(project.region)} · ${project.id}`}
+      </Text>
       <Button
         title="Open in console"
         icon={{ ios: 'safari', android: 'open_in_new' }}
