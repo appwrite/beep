@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "main": "index.js",
   "dependencies": {
+    "@tanstack/query-async-storage-persister": "^5.106.1",
+    "@tanstack/react-query": "^5.106.1",
+    "@tanstack/react-query-persist-client": "^5.106.1",
     "expo": "~58.0.23",
     "expo-constants": "~58.0.14",
     "expo-dev-client": "~58.0.18",
@@ -17,6 +20,7 @@
     "expo-router": "~58.0.30",
     "expo-secure-store": "~58.0.2",
     "expo-splash-screen": "~58.0.13",
+    "expo-sqlite": "~58.0.15",
     "expo-status-bar": "~58.0.4",
     "expo-symbols": "~58.0.4",
     "expo-system-ui": "~58.0.7",
@@ -28,8 +32,10 @@
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
+    "react-native-skia": "2.15.2",
     "react-native-url-polyfill": "^4.0.0",
-    "react-native-worklets": "0.13.0"
+    "react-native-worklets": "0.13.0",
+    "victory-native": "43.0.1"
   },
   "devDependencies": {
     "@testing-library/react-native": "^14.1.0",

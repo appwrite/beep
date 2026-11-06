@@ -9,7 +9,7 @@ appId: io.appwrite.beep
     commands:
       - longPressOn: Open
 - extendedWaitUntil:
-    visible: Alerts|Continue with GitHub|Toggle performance monitor
+    visible: Home|Continue with GitHub|Toggle performance monitor
     timeout: 300000
 # Development builds open the dev menu just after the first screen renders.
 - extendedWaitUntil:

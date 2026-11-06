@@ -1,4 +1,5 @@
 import { type Alert, isBudget } from '@/alerts/model';
+import { bytes, compact, trim } from '@/usage/format';
 
 type Unit = 'bytes' | 'count' | 'percent' | 'gbHours';
 
@@ -57,37 +58,6 @@ const comparators: Record<Alert['comparator'], string> = {
 
 export function comparatorSymbol(alert: Alert): string {
   return comparators[alert.comparator] ?? '>';
-}
-
-/** Decimal bytes, as the console shows usage. */
-function bytes(value: number): string {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
-  let amount = value;
-  let index = 0;
-  while (Math.abs(amount) >= 1000 && index < units.length - 1) {
-    amount /= 1000;
-    index++;
-  }
-  return `${trim(amount)} ${units[index]}`;
-}
-
-function trim(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(Math.abs(value) >= 100 ? 0 : 1).replace(/\.0$/, '');
-}
-
-/** `124.3K`, `2.6M`; Hermes has no compact notation in Intl. */
-function compact(value: number): string {
-  const steps: [number, string][] = [
-    [1e9, 'B'],
-    [1e6, 'M'],
-    [1e3, 'K'],
-  ];
-  for (const [size, suffix] of steps) {
-    if (Math.abs(value) >= size) {
-      return `${trim(value / size)}${suffix}`;
-    }
-  }
-  return trim(value);
 }
 
 /** A reading in its metric's unit: `6.2 GB`, `12.4K executions`, `102%`. */

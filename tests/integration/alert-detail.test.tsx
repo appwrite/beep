@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-import AlertDetail from '@/app/(app)/alerts/[id]';
+import AlertDetail from '@/app/(app)/(tabs)/alerts/[id]';
 
 import { alert } from '../support/alert';
 import { fakeServer } from '../support/server';
@@ -11,7 +11,10 @@ jest.mock('expo-router', () => {
   return { Stack: { Title }, useLocalSearchParams: jest.fn() };
 });
 
-jest.mock('@/alerts/organization', () => ({
+// The chart draws on Skia and Reanimated, which need the native app.
+jest.mock('@/alerts/history', () => ({ AlertHistory: () => null }));
+
+jest.mock('@/organizations/context', () => ({
   useOrganization: () => ({ organization: { $id: 'acme', name: 'Acme Inc' } }),
 }));
 

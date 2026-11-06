@@ -1,0 +1,56 @@
+export type Point = { time: number; value: number };
+
+export type RangeId = '24h' | '7d' | '30d';
+
+export type Interval = '1h' | '1d';
+
+const hour = 3_600_000;
+const day = 24 * hour;
+
+/**
+ * The ranges a chart offers. Usage history stops at 30 days on Free, Pro and Scale, so the 30-day range has
+ * no earlier period to compare against.
+ */
+export const ranges: Record<RangeId, { label: string; span: number; interval: Interval; comparable: boolean }> = {
+  '24h': { label: '24h', span: day, interval: '1h', comparable: true },
+  '7d': { label: '7d', span: 7 * day, interval: '1h', comparable: true },
+  '30d': { label: '30d', span: 30 * day, interval: '1d', comparable: false },
+};
+
+export const rangeIds = Object.keys(ranges) as RangeId[];
+
+const steps: Record<Interval, number> = { '1h': hour, '1d': day };
+
+/** The API leaves empty buckets out: a counter's are zero, and a gauge keeps its last reading. */
+export function fill(points: Point[], from: number, to: number, interval: Interval, gauge: boolean): Point[] {
+  const step = steps[interval];
+  const values = new Map<number, number>();
+  for (const point of points) {
+    const bucket = Math.floor(point.time / step) * step;
+    values.set(bucket, gauge ? point.value : (values.get(bucket) ?? 0) + point.value);
+  }
+  const first = Math.floor(from / step) * step;
+  const earliest = gauge ? [...values].sort((a, b) => a[0] - b[0])[0]?.[1] : undefined;
+  let previous = earliest ?? 0;
+  const filled: Point[] = [];
+  for (let time = first; time <= to; time += step) {
+    const value = values.get(time) ?? (gauge ? previous : 0);
+    previous = value;
+    filled.push({ time, value });
+  }
+  return filled;
+}
+
+export function sum(points: Point[]): number {
+  return points.reduce((total, point) => total + point.value, 0);
+}
+
+/** A counter's headline is its total for the range; a gauge's is where it stands now. */
+export function headline(points: Point[], gauge: boolean): number {
+  return gauge ? (points[points.length - 1]?.value ?? 0) : sum(points);
+}
+
+/** The change as a fraction. Null when there's nothing to compare with, so a jump from zero isn't an infinite percent. */
+export function change(previous: number, current: number): number | null {
+  return previous === 0 ? null : (current - previous) / previous;
+}

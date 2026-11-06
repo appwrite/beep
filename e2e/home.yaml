@@ -1,0 +1,19 @@
+# Demo mode: what's wrong, what it costs, and how usage is going.
+appId: io.appwrite.beep
+name: Home
+---
+- runFlow: helpers/launch.yaml
+- extendedWaitUntil:
+    visible: 3 firing.*
+    timeout: 10000
+- assertVisible: .*All systems operational
+- assertVisible: .*\$118\.42.*
+- assertVisible: .*Bandwidth.*
+- scrollUntilVisible:
+    element: storefront-prod.*
+    direction: DOWN
+    centerElement: true
+- tapOn: storefront-prod.*
+- extendedWaitUntil:
+    visible: .*previous 24h
+    timeout: 10000

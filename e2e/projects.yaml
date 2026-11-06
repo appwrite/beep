@@ -1,0 +1,23 @@
+# Demo mode: a project's usage, across ranges and as a table.
+appId: io.appwrite.beep
+name: Projects
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://projects
+- extendedWaitUntil:
+    visible: checkout-api.*
+    timeout: 10000
+- tapOn: checkout-api.*
+- extendedWaitUntil:
+    visible: .*previous 24h
+    timeout: 10000
+# Usage history stops at 30 days, so that range has nothing earlier to compare with.
+- tapOn: 30d
+- extendedWaitUntil:
+    notVisible: .*previous.*
+    timeout: 5000
+- tapOn: View as table
+- assertVisible: Newest first|NEWEST FIRST

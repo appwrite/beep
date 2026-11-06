@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query';
+import { NativeTabs } from 'expo-router/native-tabs';
+
+import { alertsQuery } from '@/alerts/queries';
+import { useOrganization } from '@/organizations/context';
+import { palettes, pink } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
+
+/** Firing alerts are the only thing that badges the tab bar: anything noisier would teach people to ignore it. */
+export default function TabsLayout() {
+  const palette = usePalette();
+  const { organization } = useOrganization();
+  const { data } = useQuery(alertsQuery(organization?.$id ?? null));
+  const firing = (data ?? []).filter((alert) => alert.status === 'firing').length;
+  return (
+    <NativeTabs
+      labelVisibilityMode="labeled"
+      tintColor={pink[500]}
+      badgeBackgroundColor={palettes.light.background.error}
+      backgroundColor={palette.background.primary}>
+      <NativeTabs.Trigger name="(home)">
+        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="projects">
+        <NativeTabs.Trigger.Label>Projects</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'square.stack.3d.up', selected: 'square.stack.3d.up.fill' }}
+          md="layers"
+        />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="alerts">
+        <NativeTabs.Trigger.Label>Alerts</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'bell', selected: 'bell.fill' }} md="notifications" />
+        {firing > 0 && <NativeTabs.Trigger.Badge>{String(firing)}</NativeTabs.Trigger.Badge>}
+      </NativeTabs.Trigger>
+    </NativeTabs>
+  );
+}

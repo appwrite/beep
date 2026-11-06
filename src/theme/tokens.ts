@@ -35,6 +35,7 @@ const light = {
     secondary: neutral[40],
     tertiary: neutral[50],
     accent: pink[500],
+    critical: pink[600],
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.12)',
     successWeak: 'rgba(16, 185, 129, 0.16)',
@@ -44,7 +45,7 @@ const light = {
   foreground: {
     primary: neutral[800],
     secondary: neutral[700],
-    tertiary: neutral[400],
+    tertiary: neutral[600],
     weak: neutral[200],
     accent: pink[500],
     onAccent: neutral[0],
@@ -60,6 +61,13 @@ const light = {
   overlay: {
     pressed: 'rgba(25, 25, 28, 0.04)',
   },
+  chart: {
+    line: '#2A78D6',
+    caution: '#FE7C43',
+    fill: 'rgba(42, 120, 214, 0.16)',
+    grid: neutral[50],
+    label: neutral[600],
+  },
 };
 
 export type Palette = typeof light;
@@ -71,6 +79,7 @@ const dark: Palette = {
     secondary: neutral[800],
     tertiary: neutral[800],
     accent: pink[500],
+    critical: pink[600],
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.16)',
     successWeak: 'rgba(16, 185, 129, 0.12)',
@@ -80,7 +89,7 @@ const dark: Palette = {
   foreground: {
     primary: neutral[50],
     secondary: neutral[250],
-    tertiary: neutral[500],
+    tertiary: neutral[400],
     weak: neutral[600],
     accent: pink[500],
     onAccent: neutral[0],
@@ -95,6 +104,13 @@ const dark: Palette = {
   },
   overlay: {
     pressed: 'rgba(255, 255, 255, 0.08)',
+  },
+  chart: {
+    line: '#3987E5',
+    caution: '#FE7C43',
+    fill: 'rgba(57, 135, 229, 0.2)',
+    grid: neutral[800],
+    label: neutral[400],
   },
 };
 

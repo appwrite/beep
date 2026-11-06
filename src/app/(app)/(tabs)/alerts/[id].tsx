@@ -1,12 +1,13 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getAlert, muteMonitor } from '@/alerts/api';
 import { comparatorSymbol, formatDateTime, formatDuration, formatValue, metricLabel, ratio } from '@/alerts/format';
+import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
-import { useOrganization } from '@/alerts/organization';
+import { useOrganization } from '@/organizations/context';
 import { consoleUrl } from '@/appwrite/client';
 import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
@@ -121,6 +122,8 @@ export default function AlertDetail() {
         </View>
       </View>
 
+      {project !== '' && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
+
       <Section title="Details">
         <Row title="Location" value={location} />
         {!budget && project !== '' && <Row title="Project ID" value={project} />}
@@ -133,6 +136,13 @@ export default function AlertDetail() {
       </Section>
 
       <View style={styles.actions}>
+        {project !== '' && (
+          <Button
+            title="View project"
+            icon={{ ios: 'square.stack.3d.up', android: 'layers' }}
+            onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project } })}
+          />
+        )}
         <Button
           title="Open in console"
           icon={{ ios: 'safari', android: 'open_in_new' }}

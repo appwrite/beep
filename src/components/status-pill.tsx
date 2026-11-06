@@ -11,7 +11,7 @@ export function StatusPill({ status }: { status: Status }) {
   const tone = {
     firing: { background: palette.background.errorWeak, foreground: palette.foreground.error, label: 'Firing' },
     resolved: { background: palette.background.successWeak, foreground: palette.foreground.success, label: 'Resolved' },
-    critical: { background: palette.background.accent, foreground: palette.foreground.onAccent, label: 'Critical' },
+    critical: { background: palette.background.critical, foreground: palette.foreground.onAccent, label: 'Critical' },
     budget: { background: palette.background.warningWeak, foreground: palette.foreground.warning, label: 'Budget' },
   }[status];
   return (
