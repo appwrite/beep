@@ -5,17 +5,19 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useOrganization } from '@/organizations/context';
 import { Row, Section } from '@/components/section';
 import { space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 /** Android's organization picker; iOS picks from a toolbar menu. */
 export default function Organizations() {
   const palette = usePalette();
+  const layout = useLayout();
   const { organizations, organization, select } = useOrganization();
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       <Section footer="Home, projects and alerts follow the organization you pick.">
         {organizations.map((entry) => (
           <Row

@@ -13,6 +13,7 @@ import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 type Params = {
@@ -25,6 +26,7 @@ type Params = {
 
 export default function AlertDetail() {
   const palette = usePalette();
+  const layout = useLayout();
   const params = useLocalSearchParams<Params>();
   const { organization } = useOrganization();
   const organizationId = params.organizationId || organization?.$id || '';
@@ -84,7 +86,7 @@ export default function AlertDetail() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       <Stack.Title>{firing ? 'Firing' : 'Resolved'}</Stack.Title>
       <View style={styles.hero}>
         <View style={styles.pills}>

@@ -7,6 +7,7 @@ import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 const hints: Record<AuthenticationFactor, string> = {
@@ -29,6 +30,7 @@ function preferred(factors: Models.MfaFactors): AuthenticationFactor[] {
 
 export default function Mfa() {
   const palette = usePalette();
+  const layout = useLayout();
   const { challenge, verify, signOut } = useSession();
   const [factors, setFactors] = useState<AuthenticationFactor[]>([]);
   const [factor, setFactor] = useState<AuthenticationFactor | null>(null);
@@ -81,7 +83,7 @@ export default function Mfa() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, layout.reading]}
       style={{ backgroundColor: palette.background.default }}>
       <Text style={[styles.hint, { color: palette.foreground.secondary }]}>
         {factor === null ? 'Loading…' : hints[factor]}

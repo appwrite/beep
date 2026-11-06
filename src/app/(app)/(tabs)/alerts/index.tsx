@@ -10,10 +10,12 @@ import { Chip } from '@/components/chip';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { fonts, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 export default function Alerts() {
   const palette = usePalette();
+  const layout = useLayout();
   const { organization, error: organizationError, loaded, reload } = useOrganization();
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>(everything);
@@ -50,7 +52,7 @@ export default function Alerts() {
       <SectionList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, layout.reading]}
         sections={shown}
         keyExtractor={(alert) => alert.$id}
         stickySectionHeadersEnabled={false}
