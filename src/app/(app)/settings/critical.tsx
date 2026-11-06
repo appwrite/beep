@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
 import { type Critical, getCritical, openSettings, requestCritical, sendTest } from '@/critical/permission';
 import { fonts, pink, radius, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 const android = Platform.OS === 'android';
@@ -48,6 +49,7 @@ const steps = android
 
 export default function CriticalSetup() {
   const palette = usePalette();
+  const layout = useLayout();
   const [critical, setCritical] = useState<Critical | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -80,7 +82,7 @@ export default function CriticalSetup() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       <View style={styles.hero}>
         <View style={[styles.badge, { backgroundColor: palette.background.errorWeak }]}>
           <SymbolView

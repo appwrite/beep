@@ -13,6 +13,7 @@ import { getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { deviceName, systemName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 const permissionLabels: Record<Permission, string> = {
@@ -30,6 +31,7 @@ const criticalLabels: Record<Critical, string> = {
 
 export default function Settings() {
   const palette = usePalette();
+  const layout = useLayout();
   const { user, signOut } = useSession();
   const { organizations, organization } = useOrganization();
   const { prefs, update } = usePrefs();
@@ -86,7 +88,7 @@ export default function Settings() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       <Section
         title={`This ${deviceName}`}
         footer={

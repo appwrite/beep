@@ -22,6 +22,9 @@ const samples: Project[] = [
   { id: 'storefront-prod', name: 'storefront-prod', region: 'fra' },
   { id: 'checkout-api', name: 'checkout-api', region: 'nyc' },
   { id: 'media-uploads', name: 'media-uploads', region: 'sgp' },
+  { id: 'marketing-site', name: 'marketing-site', region: 'sfo' },
+  { id: 'analytics-pipeline', name: 'analytics-pipeline', region: 'tor' },
+  { id: 'mobile-backend', name: 'mobile-backend', region: 'syd' },
 ];
 
 type Reply = { projects: { $id: string; name: string; region: string }[] };

@@ -19,12 +19,14 @@ import { Button } from '@/components/button';
 import { Logo } from '@/components/logo';
 import { TextField } from '@/components/text-field';
 import { fonts, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 type Pending = 'email' | OAuthProvider.Github | OAuthProvider.Google | null;
 
 export default function SignIn() {
   const palette = usePalette();
+  const layout = useLayout();
   const dark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const { signIn, signInWithOAuth } = useSession();
@@ -50,18 +52,24 @@ export default function SignIn() {
   const disabled = pending !== null;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: palette.background.default }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={[
+        styles.screen,
+        { paddingLeft: insets.left, paddingRight: insets.right, backgroundColor: palette.background.default },
+      ]}>
       <View pointerEvents="none" style={styles.light} />
       <ScrollView
         contentContainerStyle={[
           styles.content,
           { paddingTop: insets.top + 72, paddingBottom: insets.bottom + space.xl },
+          layout.reading,
         ]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <Logo height={32} />
           <Text style={[styles.tagline, { color: palette.foreground.secondary }]}>
-            Usage and budget alerts from Appwrite Cloud, the moment they fire.
+            Your Appwrite Cloud projects, alerts and updates, wherever you are.
           </Text>
         </View>
 

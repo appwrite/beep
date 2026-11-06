@@ -22,6 +22,9 @@ type Props = {
   format: (value: number) => string;
   /** The value under the finger, or null when nothing is held. */
   onSelect: (point: Point | null) => void;
+  height?: number;
+  /** Leaves out the table, where the same numbers are a tap away on the detail screen. */
+  compact?: boolean;
 };
 
 /** `Nov 5` for daily buckets, `Nov 5, 2:00 PM` for hourly ones. */
@@ -35,7 +38,7 @@ export function formatPointTime(points: Point[], time: number): string {
  * page still scrolls under a quick swipe. For VoiceOver and TalkBack it's an adjustable element, and the
  * same numbers are available as a table.
  */
-export function UsageChart({ points, format, onSelect }: Props) {
+export function UsageChart({ points, format, onSelect, height = 220, compact = false }: Props) {
   const palette = usePalette();
   const font = useFont(axisFont, 11);
   const { state, isActive } = useChartPressState({ x: 0, y: { value: 0 } });
@@ -97,7 +100,7 @@ export function UsageChart({ points, format, onSelect }: Props) {
         }}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName === 'increment' ? 1 : -1)}
-        style={styles.chart}>
+        style={{ height }}>
         <CartesianChart
           data={points}
           xKey="time"
@@ -133,11 +136,13 @@ export function UsageChart({ points, format, onSelect }: Props) {
           )}
         </CartesianChart>
       </View>
-      <Pressable accessibilityRole="button" onPress={() => setTable(!table)} style={styles.toggle}>
-        <Text style={[styles.toggleLabel, { color: palette.foreground.secondary }]}>
-          {table ? 'Hide table' : 'View as table'}
-        </Text>
-      </Pressable>
+      {!compact && (
+        <Pressable accessibilityRole="button" onPress={() => setTable(!table)} style={styles.toggle}>
+          <Text style={[styles.toggleLabel, { color: palette.foreground.secondary }]}>
+            {table ? 'Hide table' : 'View as table'}
+          </Text>
+        </Pressable>
+      )}
       {table && (
         <View style={styles.table}>
           <Label>Newest first</Label>
@@ -165,9 +170,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     paddingVertical: space.xxl,
-  },
-  chart: {
-    height: 220,
   },
   toggle: {
     alignSelf: 'flex-end',

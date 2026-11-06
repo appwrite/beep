@@ -27,6 +27,7 @@ export default function RootLayout() {
 function Navigator() {
   const { status } = useSession();
   const header = useHeader();
+  const { contentStyle } = useHeader({ sides: true });
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const palette = palettes[scheme];
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -67,7 +68,7 @@ function Navigator() {
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'mfa'}>
-          <Stack.Screen name="mfa" options={{ title: 'Verify it’s you', headerLargeTitle: true }} />
+          <Stack.Screen name="mfa" options={{ title: 'Verify it’s you', headerLargeTitle: true, contentStyle }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'signedIn'}>
           <Stack.Screen name="(app)" options={{ headerShown: false }} />

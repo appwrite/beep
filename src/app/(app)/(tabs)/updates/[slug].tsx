@@ -7,11 +7,13 @@ import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { Button } from '@/components/button';
 import { fonts, radius, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { formatUpdateDate, updatesQuery } from '@/updates/api';
 
 export default function UpdateDetail() {
   const palette = usePalette();
+  const layout = useLayout();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const updates = useQuery(updatesQuery);
   const update = updates.data?.find((entry) => entry.slug === slug);
@@ -27,7 +29,7 @@ export default function UpdateDetail() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       {update.cover !== null && (
         <Image source={update.cover} style={styles.cover} contentFit="cover" transition={150} />
       )}
@@ -59,6 +61,23 @@ export default function UpdateDetail() {
             fontSize: 13,
             borderRadius: radius.m,
             padding: space.m,
+            syntaxColors: Object.fromEntries(
+              [
+                'keyword',
+                'operator',
+                'string',
+                'number',
+                'constant',
+                'function',
+                'type',
+                'variable',
+                'property',
+                'tag',
+                'attribute',
+                'embedded',
+                'punctuation',
+              ].map((token) => [token, palette.foreground.primary]),
+            ),
           },
         }}
       />

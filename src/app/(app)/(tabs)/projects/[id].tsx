@@ -17,6 +17,7 @@ import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { projectsQuery, regionName } from '@/projects/api';
 import { fonts, radius, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { compact, describeChange, formatChange, formatUnit } from '@/usage/format';
 import { type MetricId, projectMetrics } from '@/usage/project';
@@ -25,6 +26,7 @@ import { type Point, type RangeId, rangeIds, ranges } from '@/usage/series';
 
 export default function ProjectDetail() {
   const palette = usePalette();
+  const layout = useLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { organization } = useOrganization();
   const organizationId = organization?.$id ?? null;
@@ -55,7 +57,7 @@ export default function ProjectDetail() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, layout.dashboard]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <Stack.Title>{project?.name ?? 'Project'}</Stack.Title>
 
@@ -68,7 +70,7 @@ export default function ProjectDetail() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.metrics}
+        contentContainerStyle={[styles.metrics, layout.wide && styles.metricsWide]}
         style={styles.rail}>
         {projectMetrics.map((entry) => {
           const reading = usage.data?.[entry.id];
@@ -82,6 +84,7 @@ export default function ProjectDetail() {
               onPress={() => setMetricId(entry.id)}
               style={[
                 styles.metric,
+                layout.wide && styles.metricWide,
                 {
                   backgroundColor: palette.background.primary,
                   borderColor: active ? palette.chart.line : palette.border.neutral,
@@ -137,7 +140,7 @@ export default function ProjectDetail() {
           <Label inset>In this project</Label>
           <View style={styles.resources}>
             {resources.data.map((entry) => (
-              <Card key={entry.label} style={styles.resource}>
+              <Card key={entry.label} style={[styles.resource, layout.wide && styles.resourceWide]}>
                 <Text style={[styles.count, { color: palette.foreground.primary }]}>{compact(entry.count)}</Text>
                 <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
               </Card>
@@ -200,6 +203,12 @@ const styles = StyleSheet.create({
     gap: space.s,
     paddingHorizontal: space.l,
   },
+  metricsWide: {
+    flexGrow: 1,
+  },
+  metricWide: {
+    flex: 1,
+  },
   metric: {
     padding: space.m,
     gap: space.xxs,
@@ -242,6 +251,9 @@ const styles = StyleSheet.create({
     flexBasis: '30%',
     padding: space.m,
     gap: 2,
+  },
+  resourceWide: {
+    flexBasis: '15%',
   },
   count: {
     fontFamily: fonts.brand,

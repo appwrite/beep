@@ -8,6 +8,7 @@ import { Freshness } from '@/components/freshness';
 import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { fonts, space } from '@/theme/tokens';
+import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { bytes, compact } from '@/usage/format';
 import { organizationUsageQuery } from '@/usage/queries';
@@ -16,6 +17,7 @@ import type { Point } from '@/usage/series';
 /** One organization metric over the current cycle. */
 export default function UsageDetail() {
   const palette = usePalette();
+  const layout = useLayout();
   const { metric: id } = useLocalSearchParams<{ metric: string }>();
   const { organization } = useOrganization();
   const usage = useQuery(organizationUsageQuery(organization?.$id ?? null));
@@ -31,7 +33,7 @@ export default function UsageDetail() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, layout.reading]}>
       <Stack.Title>{metric.label}</Stack.Title>
       <View style={styles.hero}>
         <Label>{selected === null ? 'This cycle' : formatPointTime(metric.points, selected.time)}</Label>

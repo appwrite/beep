@@ -1,6 +1,6 @@
 # Appwrite Beep
 
-Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your console account to see at a glance whether anything is wrong, how each project is doing, and what's new in Appwrite. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
+Beep is the Appwrite Cloud companion for iPhone, iPad and Android. Sign in with your console account to see at a glance whether anything is wrong, how each project is doing, and what's new in Appwrite. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
 
 **Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
@@ -72,6 +72,46 @@ Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your c
   </tr>
 </table>
 
+**iPad**
+
+<table>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-home-dark.png"><img src="docs/screenshots/ipad-home-light.png" alt="Home on iPad" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-projects-dark.png"><img src="docs/screenshots/ipad-projects-light.png" alt="Projects on iPad" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-project-dark.png"><img src="docs/screenshots/ipad-project-light.png" alt="Project on iPad" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-alert-dark.png"><img src="docs/screenshots/ipad-alert-light.png" alt="Alert on iPad" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-update-dark.png"><img src="docs/screenshots/ipad-update-light.png" alt="Update on iPad" width="200"></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">Projects</td>
+    <td align="center">Project</td>
+    <td align="center">Alert</td>
+    <td align="center">Update</td>
+  </tr>
+</table>
+
+**iPhone Duo**
+
+<table>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-home-dark.png"><img src="docs/screenshots/duo-home-light.png" alt="Home on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-projects-dark.png"><img src="docs/screenshots/duo-projects-light.png" alt="Projects on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-project-dark.png"><img src="docs/screenshots/duo-project-light.png" alt="Project on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-alert-dark.png"><img src="docs/screenshots/duo-alert-light.png" alt="Alert on iPhone Duo, open" width="200"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-update-dark.png"><img src="docs/screenshots/duo-update-light.png" alt="Update on iPhone Duo, open" width="200"></picture></td>
+    <td><img src="docs/screenshots/duo-closed-home-light.png" alt="Home on iPhone Duo, closed" width="140"></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">Projects</td>
+    <td align="center">Project</td>
+    <td align="center">Alert</td>
+    <td align="center">Update</td>
+    <td align="center">Home, closed</td>
+  </tr>
+</table>
+
 **Pushes**
 
 <table>
@@ -89,6 +129,7 @@ Screenshots follow your GitHub theme and use the sample data from [demo mode](#d
 
 ## What it does
 
+- **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had, with its age shown, while it fetches.
 - **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
