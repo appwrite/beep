@@ -61,6 +61,23 @@ export default function UpdateDetail() {
             fontSize: 13,
             borderRadius: radius.m,
             padding: space.m,
+            syntaxColors: Object.fromEntries(
+              [
+                'keyword',
+                'operator',
+                'string',
+                'number',
+                'constant',
+                'function',
+                'type',
+                'variable',
+                'property',
+                'tag',
+                'attribute',
+                'embedded',
+                'punctuation',
+              ].map((token) => [token, palette.foreground.primary]),
+            ),
           },
         }}
       />

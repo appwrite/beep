@@ -141,6 +141,7 @@ export default function AlertDetail() {
         {project !== '' && (
           <Button
             title="View project"
+            variant="secondary"
             icon={{ ios: 'square.stack.3d.up', android: 'layers' }}
             onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project } })}
           />
