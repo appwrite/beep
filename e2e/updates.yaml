@@ -1,0 +1,18 @@
+# Demo mode: Cloud status and the changelog, and an entry's article.
+appId: io.appwrite.beep
+name: Updates
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://updates
+- extendedWaitUntil:
+    visible: .*Set up APNs.*
+    timeout: 10000
+- assertVisible: .*Static sites returned 500 errors.*
+- tapOn: .*Set up APNs.*
+- scrollUntilVisible:
+    element: .*Read on appwrite\.io
+    direction: DOWN
+    centerElement: true

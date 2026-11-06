@@ -1,6 +1,6 @@
 # Appwrite Beep
 
-Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your console account to see at a glance whether anything is wrong and how each project is doing. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
+Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your console account to see at a glance whether anything is wrong, how each project is doing, and what's new in Appwrite. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
 
 **Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
@@ -25,11 +25,15 @@ Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your c
   </tr>
   <tr>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-alert-dark.png"><img src="docs/screenshots/ios-alert-light.png" alt="Alert on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-updates-dark.png"><img src="docs/screenshots/ios-updates-light.png" alt="Updates on iOS" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-update-dark.png"><img src="docs/screenshots/ios-update-light.png" alt="Update on iOS" width="160"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-settings-dark.png"><img src="docs/screenshots/ios-settings-light.png" alt="Settings on iOS" width="160"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-critical-dark.png"><img src="docs/screenshots/ios-critical-light.png" alt="Critical alerts on iOS" width="160"></picture></td>
   </tr>
   <tr>
     <td align="center">Alert</td>
+    <td align="center">Updates</td>
+    <td align="center">Update</td>
     <td align="center">Settings</td>
     <td align="center">Critical alerts</td>
   </tr>
@@ -54,11 +58,15 @@ Beep is the Appwrite Cloud companion for iPhone and Android. Sign in with your c
   </tr>
   <tr>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-alert-dark.png"><img src="docs/screenshots/android-alert-light.png" alt="Alert on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-updates-dark.png"><img src="docs/screenshots/android-updates-light.png" alt="Updates on Android" width="160"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-update-dark.png"><img src="docs/screenshots/android-update-light.png" alt="Update on Android" width="160"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-settings-dark.png"><img src="docs/screenshots/android-settings-light.png" alt="Settings on Android" width="160"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-critical-dark.png"><img src="docs/screenshots/android-critical-light.png" alt="Critical alerts on Android" width="160"></picture></td>
   </tr>
   <tr>
     <td align="center">Alert</td>
+    <td align="center">Updates</td>
+    <td align="center">Update</td>
     <td align="center">Settings</td>
     <td align="center">Critical alerts</td>
   </tr>
@@ -82,10 +90,11 @@ Screenshots follow your GitHub theme and use the sample data from [demo mode](#d
 ## What it does
 
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
-- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, and the top projects. It opens on the last data it had, with its age shown, while it fetches.
+- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had, with its age shown, while it fetches.
 - **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
 - **Alerts**: pick an organization to see what's firing, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.
+- **Updates**: the Appwrite changelog in native articles, with new entries marked, and any Cloud incidents from the past week.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
@@ -115,6 +124,7 @@ flowchart LR
 | Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                            |
 | Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                           |
 | Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`  |
+| Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                             |
 | Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
 | Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
 | Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
@@ -219,6 +229,7 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | `src/projects`      | The project list and regions                                           |
 | `src/usage`         | Organization and project usage, series and number formats              |
 | `src/status`        | Appwrite Cloud's status page                                           |
+| `src/updates`       | The changelog feed and which entries are new                           |
 | `src/charts`        | The sparkline and the scrubbable chart, on Skia                        |
 | `src/query`         | The query cache and its persistence                                    |
 | `src/settings`      | `prefs.beep`: muted organizations and projects, resolved pushes        |

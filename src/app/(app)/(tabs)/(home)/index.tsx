@@ -16,11 +16,13 @@ import { projectsQuery, regionName } from '@/projects/api';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { formatUpdateDate, updatesQuery } from '@/updates/api';
+import { useUnread } from '@/updates/seen';
 import { bytes, compact } from '@/usage/format';
 import { MetricCard } from '@/usage/metric-card';
 import { organizationUsageQuery } from '@/usage/queries';
 
-/** Is anything wrong, and how is usage going: in that order. */
+/** Is anything wrong, how is usage going, and what's new: in that order. */
 export default function Home() {
   const palette = usePalette();
   const client = useQueryClient();
@@ -31,6 +33,8 @@ export default function Home() {
   const status = useQuery(statusQuery);
   const usage = useQuery(organizationUsageQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
+  const updates = useQuery(updatesQuery);
+  const { isUnread } = useUnread();
 
   const [refreshing, setRefreshing] = useState(false);
   async function refresh() {
@@ -42,6 +46,8 @@ export default function Home() {
   const firing = (alerts.data ?? []).filter((alert) => alert.status === 'firing');
   const critical = firing.filter((alert) => alert.critical).length;
   const incident = status.data?.incidents.find((entry) => entry.active);
+
+  const latest = updates.data?.[0];
 
   const names = new Map((projects.data ?? []).map((project) => [project.id, project]));
   const top = [...(usage.data?.projects ?? [])].sort((a, b) => b.bandwidth - a.bandwidth).slice(0, 3);
@@ -168,6 +174,27 @@ export default function Home() {
         </Section>
       )}
 
+      {latest !== undefined && (
+        <View style={styles.block}>
+          <Label inset>Latest from Appwrite</Label>
+          <Card
+            label={latest.title}
+            onPress={() => router.navigate({ pathname: '/updates/[slug]', params: { slug: latest.slug } })}>
+            <Text
+              style={[
+                styles.date,
+                { color: isUnread(latest) ? palette.foreground.accent : palette.foreground.tertiary },
+              ]}>
+              {isUnread(latest) ? 'New · ' : ''}
+              {formatUpdateDate(latest.date)}
+            </Text>
+            <Text style={[styles.updateTitle, { color: palette.foreground.primary }]} numberOfLines={2}>
+              {latest.title}
+            </Text>
+          </Card>
+        </View>
+      )}
+
       <Freshness at={usage.dataUpdatedAt} />
     </ScrollView>
   );
@@ -227,6 +254,15 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     gap: space.m,
+  },
+  date: {
+    fontFamily: fonts.mono,
+    fontSize: 12,
+  },
+  updateTitle: {
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 18,
   },
   note: {
     fontSize: 13,
