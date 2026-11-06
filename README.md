@@ -1,143 +1,34 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png">
+  <img src="docs/banner-light.png" alt="Beep on an iPhone lock screen, an iPad, an open iPhone Duo and an Android phone, showing firing alerts and usage">
+</picture>
+
 # Appwrite Beep
 
-Beep is the Appwrite Cloud companion for iPhone, iPad and Android. Sign in with your console account to see at a glance whether anything is wrong, how each project is doing, and what's new in Appwrite. The usage and budget monitors your team sets up reach your phone as push notifications, and monitors marked critical ring through silent mode and Do Not Disturb. Beep is for reading and triage: everything else stays in the console.
+**The Appwrite Cloud companion for iPhone, iPad and Android.** See whether anything is wrong, how each project is doing and what's new in Appwrite, and get pushed when a monitor fires. Critical monitors ring through silent mode and Do Not Disturb.
 
-**Status:** not released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
+[![CI](https://github.com/appwrite/beep/actions/workflows/ci.yml/badge.svg)](https://github.com/appwrite/beep/actions/workflows/ci.yml)
+[![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-19191C?logo=expo&logoColor=white)](https://docs.expo.dev/versions/v58.0.0/)
+[![MIT license](https://img.shields.io/badge/license-MIT-FD366E)](LICENSE)
 
-## Screens
+[What it does](#what-it-does) · [Run](#run) · [How it works](#how-it-works) · [Critical alerts](#critical-alerts) · [Tests and CI](#tests-and-ci) · [Releases](#releases)
 
-**iPhone**
-
-<table>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-sign-in-dark.png"><img src="docs/screenshots/ios-sign-in-light.png" alt="Sign in on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-home-dark.png"><img src="docs/screenshots/ios-home-light.png" alt="Home on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-projects-dark.png"><img src="docs/screenshots/ios-projects-light.png" alt="Projects on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-project-dark.png"><img src="docs/screenshots/ios-project-light.png" alt="Project on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-alerts-dark.png"><img src="docs/screenshots/ios-alerts-light.png" alt="Alerts on iOS" width="160"></picture></td>
-  </tr>
-  <tr>
-    <td align="center">Sign in</td>
-    <td align="center">Home</td>
-    <td align="center">Projects</td>
-    <td align="center">Project</td>
-    <td align="center">Alerts</td>
-  </tr>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-alert-dark.png"><img src="docs/screenshots/ios-alert-light.png" alt="Alert on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-updates-dark.png"><img src="docs/screenshots/ios-updates-light.png" alt="Updates on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-update-dark.png"><img src="docs/screenshots/ios-update-light.png" alt="Update on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-settings-dark.png"><img src="docs/screenshots/ios-settings-light.png" alt="Settings on iOS" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ios-critical-dark.png"><img src="docs/screenshots/ios-critical-light.png" alt="Critical alerts on iOS" width="160"></picture></td>
-  </tr>
-  <tr>
-    <td align="center">Alert</td>
-    <td align="center">Updates</td>
-    <td align="center">Update</td>
-    <td align="center">Settings</td>
-    <td align="center">Critical alerts</td>
-  </tr>
-</table>
-
-**Android**
-
-<table>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-sign-in-dark.png"><img src="docs/screenshots/android-sign-in-light.png" alt="Sign in on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-home-dark.png"><img src="docs/screenshots/android-home-light.png" alt="Home on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-projects-dark.png"><img src="docs/screenshots/android-projects-light.png" alt="Projects on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-project-dark.png"><img src="docs/screenshots/android-project-light.png" alt="Project on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-alerts-dark.png"><img src="docs/screenshots/android-alerts-light.png" alt="Alerts on Android" width="160"></picture></td>
-  </tr>
-  <tr>
-    <td align="center">Sign in</td>
-    <td align="center">Home</td>
-    <td align="center">Projects</td>
-    <td align="center">Project</td>
-    <td align="center">Alerts</td>
-  </tr>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-alert-dark.png"><img src="docs/screenshots/android-alert-light.png" alt="Alert on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-updates-dark.png"><img src="docs/screenshots/android-updates-light.png" alt="Updates on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-update-dark.png"><img src="docs/screenshots/android-update-light.png" alt="Update on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-settings-dark.png"><img src="docs/screenshots/android-settings-light.png" alt="Settings on Android" width="160"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/android-critical-dark.png"><img src="docs/screenshots/android-critical-light.png" alt="Critical alerts on Android" width="160"></picture></td>
-  </tr>
-  <tr>
-    <td align="center">Alert</td>
-    <td align="center">Updates</td>
-    <td align="center">Update</td>
-    <td align="center">Settings</td>
-    <td align="center">Critical alerts</td>
-  </tr>
-</table>
-
-**iPad**
-
-<table>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-home-dark.png"><img src="docs/screenshots/ipad-home-light.png" alt="Home on iPad" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-projects-dark.png"><img src="docs/screenshots/ipad-projects-light.png" alt="Projects on iPad" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-project-dark.png"><img src="docs/screenshots/ipad-project-light.png" alt="Project on iPad" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-alert-dark.png"><img src="docs/screenshots/ipad-alert-light.png" alt="Alert on iPad" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ipad-update-dark.png"><img src="docs/screenshots/ipad-update-light.png" alt="Update on iPad" width="200"></picture></td>
-  </tr>
-  <tr>
-    <td align="center">Home</td>
-    <td align="center">Projects</td>
-    <td align="center">Project</td>
-    <td align="center">Alert</td>
-    <td align="center">Update</td>
-  </tr>
-</table>
-
-**iPhone Duo**
-
-<table>
-  <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-home-dark.png"><img src="docs/screenshots/duo-home-light.png" alt="Home on iPhone Duo, open" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-projects-dark.png"><img src="docs/screenshots/duo-projects-light.png" alt="Projects on iPhone Duo, open" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-project-dark.png"><img src="docs/screenshots/duo-project-light.png" alt="Project on iPhone Duo, open" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-alert-dark.png"><img src="docs/screenshots/duo-alert-light.png" alt="Alert on iPhone Duo, open" width="200"></picture></td>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/duo-update-dark.png"><img src="docs/screenshots/duo-update-light.png" alt="Update on iPhone Duo, open" width="200"></picture></td>
-    <td><img src="docs/screenshots/duo-closed-home-light.png" alt="Home on iPhone Duo, closed" width="140"></td>
-  </tr>
-  <tr>
-    <td align="center">Home</td>
-    <td align="center">Projects</td>
-    <td align="center">Project</td>
-    <td align="center">Alert</td>
-    <td align="center">Update</td>
-    <td align="center">Home, closed</td>
-  </tr>
-</table>
-
-**Pushes**
-
-<table>
-  <tr>
-    <td><img src="docs/screenshots/push-critical.png" alt="A critical push as a banner" width="240"></td>
-    <td><img src="docs/screenshots/push-lock-screen.png" alt="Critical and normal pushes on the lock screen" width="240"></td>
-  </tr>
-  <tr>
-    <td align="center">A critical push</td>
-    <td align="center">On the lock screen</td>
-  </tr>
-</table>
-
-Screenshots follow your GitHub theme and use the sample data from [demo mode](#demo-mode).
+> [!NOTE]
+> Beep isn't released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production still needs the app's origins and FCM key. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
 
 ## What it does
 
-- **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
-- **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
+Beep is for reading and triage. Everything else stays in the console.
+
 - **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had, with its age shown, while it fetches.
 - **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
 - **Alerts**: pick an organization to see what's firing, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. An alert opened from a push also offers **Mute this monitor**.
-- **Updates**: the Appwrite changelog in native articles, with new entries marked, and any Cloud incidents from the past week.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
+- **Updates**: the Appwrite changelog in native articles, with new entries marked, and any Cloud incidents from the past week.
+- **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
+- **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
 
 ## How it works
@@ -155,6 +46,9 @@ flowchart LR
   U --> W
 ```
 
+<details>
+<summary>Every piece and the route behind it</summary>
+
 | Piece         | How                                                                                                                                        |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                       |
@@ -169,6 +63,8 @@ flowchart LR
 | Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
 | Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
 | Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
+
+</details>
 
 ## Run
 
@@ -189,7 +85,7 @@ npm start         # Metro for the dev client
 
 ### Demo mode
 
-Production rejects the app until `_APP_CONSOLE_SCHEMA` includes `appwrite-ios`, `appwrite-android` and `appwrite-callback-console`. Demo mode needs no server:
+Production rejects the app until `_APP_CONSOLE_SCHEMA` includes `appwrite-ios`, `appwrite-android` and `appwrite-callback-console`. Demo mode needs no server, and it's where the banner's sample data comes from:
 
 ```sh
 EXPO_PUBLIC_DEMO=1 npm start
@@ -259,6 +155,9 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 
 ## Layout
 
+<details>
+<summary>Where things live</summary>
+
 | Path                | What                                                                   |
 | ------------------- | ---------------------------------------------------------------------- |
 | `src/app`           | Expo Router screens                                                    |
@@ -281,4 +180,6 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | `pushes`            | Simulated push payloads                                                |
 | `tests`             | Unit and integration tests                                             |
 | `e2e`               | Maestro flows                                                          |
-| `docs`              | README screenshots                                                     |
+| `docs`              | The README banner, its source and screenshots                          |
+
+</details>
