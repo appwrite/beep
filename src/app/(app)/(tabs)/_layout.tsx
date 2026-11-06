@@ -34,6 +34,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'bell', selected: 'bell.fill' }} md="notifications" />
         {firing > 0 && <NativeTabs.Trigger.Badge>{String(firing)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="updates">
+        <NativeTabs.Trigger.Label>Updates</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'sparkles', selected: 'sparkles' }} md="campaign" />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
