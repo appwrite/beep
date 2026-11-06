@@ -174,7 +174,13 @@ export default function Home() {
               <Label inset>Firing now</Label>
               {firing.length === 0 ? (
                 <Card>
-                  <Text style={[styles.note, { color: palette.foreground.secondary }]}>Nothing is firing.</Text>
+                  <Text style={[styles.note, { color: palette.foreground.secondary }]}>
+                    {alerts.isError
+                      ? 'Couldn’t load alerts. Pull to retry.'
+                      : alerts.data === undefined
+                        ? 'Loading alerts…'
+                        : 'Nothing is firing.'}
+                  </Text>
                 </Card>
               ) : (
                 firing.slice(0, 3).map((alert) => (
