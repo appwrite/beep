@@ -1,4 +1,4 @@
-import { muteMonitor } from '@/alerts/api';
+import { countMonitors, muteMonitor } from '@/alerts/api';
 import { listOrganizations } from '@/organizations/api';
 import { loadPrefs, savePrefs } from '@/settings/prefs';
 
@@ -31,6 +31,18 @@ describe('mute', () => {
         body: { token: 'push-token', scope: 'monitor' },
       }),
     ]);
+  });
+});
+
+describe('monitors', () => {
+  it('counts them from the organization’s monitors, asking for a single row', async () => {
+    const calls = fakeServer((call) =>
+      call.path === '/organizations/acme/monitors' ? { body: { total: 4, monitors: [{ $id: 'budget' }] } } : undefined,
+    );
+
+    await expect(countMonitors('acme')).resolves.toBe(4);
+    expect(calls).toEqual([expect.objectContaining({ method: 'GET', path: '/organizations/acme/monitors' })]);
+    expect(decodeURIComponent(calls[0].search)).toContain('"method":"limit","values":[1]');
   });
 });
 

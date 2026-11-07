@@ -19,10 +19,11 @@ type CardProps = {
   firing?: number;
   label?: string;
   id?: string;
+  loading?: boolean;
 };
 
 /** The same shape loading as loaded, so a row doesn't move anything when its data arrives. */
-export function ProjectCard({ name, detail, values = [], firing = 0, label, id }: CardProps) {
+export function ProjectCard({ name, detail, values = [], firing = 0, label, id, loading }: CardProps) {
   const palette = usePalette();
   return (
     <Card
@@ -37,7 +38,7 @@ export function ProjectCard({ name, detail, values = [], firing = 0, label, id }
       <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>
         {detail}
       </Text>
-      <Sparkline values={values} height={32} />
+      <Sparkline values={values} height={32} loading={loading} />
     </Card>
   );
 }

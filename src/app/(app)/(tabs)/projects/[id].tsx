@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
 import { projectOf } from '@/alerts/model';
@@ -35,6 +35,7 @@ export default function ProjectDetail() {
   const [range, setRange] = useState<RangeId>('24h');
   const [metricId, setMetricId] = useState<MetricId>('requests');
   const [selected, setSelected] = useState<Point | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const usage = useQuery(projectUsageQuery(project, range));
   const resources = useQuery(resourcesQuery(project));
@@ -57,6 +58,7 @@ export default function ProjectDetail() {
 
   return (
     <ScrollView
+      ref={scroll}
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={[styles.content, layout.dashboard]}
@@ -134,6 +136,7 @@ export default function ProjectDetail() {
           format={format}
           onSelect={setSelected}
           loading={current === undefined}
+          onTable={(offset) => scroll.current?.scrollTo({ y: offset - space.l, animated: true })}
         />
       )}
 

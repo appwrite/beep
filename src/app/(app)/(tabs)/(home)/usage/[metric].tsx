@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Label } from '@/components/label';
@@ -21,6 +21,7 @@ export default function UsageDetail() {
   const { organization } = useOrganization();
   const usage = useQuery(organizationUsageQuery(organization?.$id ?? null));
   const [selected, setSelected] = useState<Point | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const metric = usage.data?.metrics.find((entry) => entry.id === id);
   if (metric === undefined) {
@@ -30,6 +31,7 @@ export default function UsageDetail() {
 
   return (
     <ScrollView
+      ref={scroll}
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={[styles.content, layout.reading]}>
@@ -40,7 +42,15 @@ export default function UsageDetail() {
           {format(selected?.value ?? metric.total)}
         </Text>
       </View>
-      <UsageChart points={metric.points} format={format} onSelect={setSelected} />
+      <UsageChart
+        points={metric.points}
+        format={format}
+        onSelect={setSelected}
+        empty={
+          metric.points.length === 1 ? 'This billing cycle started today. The chart fills in tomorrow.' : undefined
+        }
+        onTable={(offset) => scroll.current?.scrollTo({ y: offset - space.l, animated: true })}
+      />
     </ScrollView>
   );
 }

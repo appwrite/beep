@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
@@ -20,6 +21,21 @@ export default function Projects() {
   const projects = useQuery(projectsQuery(organizationId));
   const alerts = useQuery(alertsQuery(organizationId));
   const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState('');
+  // Searching only helps once the list runs past the screen, and it stays once shown so filtering can't hide it.
+  const [tall, setTall] = useState(false);
+  const [height, setHeight] = useState(0);
+  const [content, setContent] = useState(0);
+  const [scoped, setScoped] = useState(organizationId);
+  if (scoped !== organizationId) {
+    setScoped(organizationId);
+    setTall(false);
+    setContent(0);
+    setSearch('');
+  }
+  if (!tall && height > 0 && content > height) {
+    setTall(true);
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -30,8 +46,14 @@ export default function Projects() {
   const firing = (id: string) =>
     (alerts.data ?? []).filter((alert) => alert.status === 'firing' && projectOf(alert) === id).length;
 
+  const term = search.trim().toLowerCase();
+  const shown = (projects.data ?? []).filter(
+    (project) => term === '' || project.name.toLowerCase().includes(term) || project.id.toLowerCase().includes(term),
+  );
+
   const message =
     projects.error?.message ??
+    (term !== '' && projects.data !== undefined ? `No projects match “${search.trim()}”.` : null) ??
     (projects.data === undefined && (!loaded || organizationId !== null)
       ? 'Loading projects…'
       : 'No projects in this organization yet.');
@@ -39,6 +61,15 @@ export default function Projects() {
   return (
     <>
       <ScreenToolbar />
+      {tall && (
+        <Stack.SearchBar
+          placeholder="Search projects"
+          hideWhenScrolling={false}
+          autoCapitalize="none"
+          onChangeText={(event) => setSearch(event.nativeEvent.text)}
+          onCancelButtonPress={() => setSearch('')}
+        />
+      )}
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
@@ -47,7 +78,9 @@ export default function Projects() {
         key={layout.wide ? 'grid' : 'list'}
         numColumns={layout.wide ? 2 : 1}
         columnWrapperStyle={layout.wide ? styles.columns : undefined}
-        data={projects.data ?? []}
+        data={shown}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+        onContentSizeChange={(_, size) => setContent(size)}
         keyExtractor={(project) => project.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={<OrganizationPicker />}

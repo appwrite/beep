@@ -13,10 +13,11 @@ type Props = {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   sparkline?: number;
+  loading?: boolean;
 };
 
 /** A headline number with its trend. */
-export function MetricCard({ label, value, values, onPress, style, sparkline }: Props) {
+export function MetricCard({ label, value, values, onPress, style, sparkline, loading }: Props) {
   const palette = usePalette();
   return (
     <Card style={[styles.card, style]} label={`${label}: ${value}`} onPress={onPress}>
@@ -29,7 +30,7 @@ export function MetricCard({ label, value, values, onPress, style, sparkline }: 
         {value}
       </Text>
       {/* Blank until there's a trend, so the card keeps its height. */}
-      <Sparkline values={values ?? []} height={sparkline} />
+      <Sparkline values={values ?? []} height={sparkline} loading={loading} />
     </Card>
   );
 }

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
-import { alertsQuery } from '@/alerts/queries';
+import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
 import { Chip } from '@/components/chip';
 import { useOrganization } from '@/organizations/context';
@@ -23,6 +23,7 @@ export default function Alerts() {
   const organizationId = organization?.$id ?? null;
   const query = useQuery(alertsQuery(organizationId));
   const alerts = query.data ?? null;
+  const monitors = useQuery(monitorsQuery(organizationId));
   const error = query.error?.message ?? null;
 
   // A filter belongs to one organization's alerts; switching organizations clears it.
@@ -42,7 +43,14 @@ export default function Alerts() {
   const scopes = useMemo(() => projects(alerts ?? []), [alerts]);
   const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
 
-  const summary = alerts === null ? ' ' : firing === 0 ? 'All clear' : `${firing} firing`;
+  const summary =
+    alerts === null || (firing === 0 && monitors.isLoading)
+      ? ' '
+      : firing > 0
+        ? `${firing} firing`
+        : monitors.data === 0
+          ? 'No alerts set yet'
+          : 'All clear';
 
   const toggleScope = (scope: string) => setFilter({ ...filter, scope: filter.scope === scope ? 'all' : scope });
 
