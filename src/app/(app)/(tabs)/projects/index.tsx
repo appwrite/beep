@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
@@ -33,7 +35,11 @@ export default function Projects() {
     setContent(0);
     setSearch('');
   }
-  if (!tall && height > 0 && content > height) {
+  // iOS runs the list under the large title and the tab bar, so only the space between them is on screen.
+  const header = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const visible = Platform.OS === 'ios' ? height - header - insets.bottom : height;
+  if (!tall && visible > 0 && content > visible) {
     setTall(true);
   }
 

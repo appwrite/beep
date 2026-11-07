@@ -1,4 +1,6 @@
-import { type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { useEffect } from 'react';
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Sparkline } from '@/charts/sparkline';
 import { Card } from '@/components/card';
@@ -19,16 +21,22 @@ type Props = {
 /** A headline number with its trend. */
 export function MetricCard({ label, value, values, onPress, style, sparkline, loading }: Props) {
   const palette = usePalette();
+  // The number fades in as the trend sweeps in below it.
+  const shown = useSharedValue(loading ? 0 : 1);
+  useEffect(() => {
+    shown.value = loading ? 0 : withTiming(1, { duration: 400 });
+  }, [loading, shown]);
+  const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
   return (
     <Card style={[styles.card, style]} label={`${label}: ${value}`} onPress={onPress}>
       <Label>{label}</Label>
-      <Text
-        style={[styles.value, { color: palette.foreground.primary }]}
+      <Animated.Text
+        style={[styles.value, { color: palette.foreground.primary }, fade]}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}>
         {value}
-      </Text>
+      </Animated.Text>
       {/* Blank until there's a trend, so the card keeps its height. */}
       <Sparkline values={values ?? []} height={sparkline} loading={loading} />
     </Card>

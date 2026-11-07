@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -15,18 +15,19 @@ type Props = {
 export function Card({ children, onPress, label, style }: Props) {
   const palette = usePalette();
   const surface = { backgroundColor: palette.background.primary, borderColor: palette.border.neutral };
-  if (onPress === undefined) {
-    return <View style={[styles.card, surface, style]}>{children}</View>;
-  }
+  const pressable = onPress !== undefined;
+  // Always a Pressable, inert without onPress, so a card that becomes tappable once its data arrives keeps
+  // its children mounted and their animations running.
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+      accessible={pressable}
+      accessibilityRole={pressable ? 'button' : undefined}
+      accessibilityLabel={pressable ? label : undefined}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
         surface,
-        pressed && { backgroundColor: palette.background.secondary },
+        pressed && pressable && { backgroundColor: palette.background.secondary },
         style,
       ]}>
       {children}

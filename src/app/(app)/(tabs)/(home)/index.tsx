@@ -71,7 +71,7 @@ export default function Home() {
   const tile = { flexBasis: layout.wide ? '22%' : '45%' } as const;
   const card = (metric: OrganizationMetric) => (
     <MetricCard
-      key={metric.id}
+      key={metric.label}
       label={metric.label}
       value={metric.unit === 'bytes' ? bytes(metric.total) : compact(metric.total)}
       values={metric.points.map((point) => point.value)}
@@ -162,24 +162,22 @@ export default function Home() {
       <View style={styles.block}>
         <Label inset>Usage this cycle</Label>
         <View style={styles.grid}>
-          {usage.data === undefined ? (
-            usageLabels.map((label) => (
+          {/* One card per slot throughout, so each heartbeat hands off to its own numbers. */}
+          {usageLabels.map((label) => {
+            const metric = usage.data?.metrics.find((entry) => entry.label === label);
+            return metric === undefined ? (
               <MetricCard
                 key={label}
                 label={label}
-                value=" "
+                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
                 style={tile}
                 sparkline={sparkline}
                 loading={usageLoading}
               />
-            ))
-          ) : (
-            <>
-              {usage.data.metrics.slice(0, 2).map(card)}
-              <MetricCard label="Storage" value={bytes(usage.data.storage)} style={tile} sparkline={sparkline} />
-              {usage.data.metrics.slice(2).map(card)}
-            </>
-          )}
+            ) : (
+              card(metric)
+            );
+          })}
         </View>
         {usage.isError && usage.data === undefined && (
           <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
