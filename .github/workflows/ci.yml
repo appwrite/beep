@@ -22,7 +22,7 @@ env:
 jobs:
   checks:
     name: Format, lint, types
-    runs-on: ubuntu-24.04
+    runs-on: gcrunner=${{ github.run_id }}-checks/runner=standard
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,7 +38,7 @@ jobs:
 
   unit:
     name: Unit tests
-    runs-on: ubuntu-24.04
+    runs-on: gcrunner=${{ github.run_id }}-unit/runner=standard
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,7 +51,7 @@ jobs:
 
   integration:
     name: Integration tests
-    runs-on: ubuntu-24.04
+    runs-on: gcrunner=${{ github.run_id }}-integration/runner=standard
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,7 +65,8 @@ jobs:
   e2e-android:
     name: End-to-end (Android)
     needs: [checks, unit, integration]
-    runs-on: ubuntu-24.04
+    # On RunsOn: the emulator needs KVM and gcrunner has no nested virtualization.
+    runs-on: runs-on=${{ github.run_id }}/family=c8i+m8i/cpu=8/nested-virt/image=ubuntu24-full-x64/volume=80gb
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +78,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # The RunsOn image doesn't include the Android SDK.
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          # The action's default also asks for 'tools', which the SDK repository no longer offers.
+          packages: platform-tools
       # A development build loads its JavaScript from Metro, so the app only needs rebuilding when native inputs change.
       - id: build
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -91,12 +97,6 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-${{ runner.os }}-
-      # The emulator needs more free space than a stock runner has, even without building the app.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
-          sudo docker image prune --all --force > /dev/null
-          df -h /
       - name: Let the emulator use KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
