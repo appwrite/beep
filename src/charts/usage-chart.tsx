@@ -1,14 +1,15 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useAnimatedReaction } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut, useAnimatedReaction } from 'react-native-reanimated';
 import { Circle, useFont } from 'react-native-skia';
 import { Area, CartesianChart, Line, useChartPressState } from 'victory-native';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { Sparkline } from '@/charts/sparkline';
 import { Label } from '@/components/label';
 import type { Point } from '@/usage/series';
-import { fonts, space } from '@/theme/tokens';
+import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const axisFont = require('@/assets/fonts/SourceCodePro-Regular.ttf');
@@ -27,8 +28,12 @@ type Props = {
   height?: number;
   /** Leaves out the table, where the same numbers are a tap away on the detail screen. */
   compact?: boolean;
-  /** Holds the chart's space with nothing in it, until the points arrive. */
+  /** Holds the chart's space with a heartbeat in it, until the points arrive. */
   loading?: boolean;
+  /** What to say when there are too few points for a line. */
+  empty?: string;
+  /** Where the table starts in the chart's parent once it opens, so a screen can scroll it into view. */
+  onTable?: (offset: number) => void;
 };
 
 /** `Nov 5` for daily buckets, `Nov 5, 2:00 PM` for hourly ones. */
@@ -42,12 +47,22 @@ export function formatPointTime(points: Point[], time: number): string {
  * page still scrolls under a quick swipe. For VoiceOver and TalkBack it's an adjustable element, and the
  * same numbers are available as a table.
  */
-export function UsageChart({ points, format, onSelect, height = 220, compact = false, loading = false }: Props) {
+export function UsageChart({
+  points,
+  format,
+  onSelect,
+  height = 220,
+  compact = false,
+  loading = false,
+  empty = 'Not enough data yet.',
+  onTable,
+}: Props) {
   const palette = usePalette();
   const font = useFont(axisFont, 11);
   const { state, isActive } = useChartPressState({ x: 0, y: { value: 0 } });
   const [spoken, setSpoken] = useState(points.length - 1);
   const [table, setTable] = useState(false);
+  const offset = useRef(0);
 
   const span = points.length > 1 ? points[points.length - 1].time - points[0].time : 0;
   const top = Math.max(...points.map((point) => point.value), 1);
@@ -90,15 +105,17 @@ export function UsageChart({ points, format, onSelect, height = 220, compact = f
   if (points.length < 2) {
     return (
       <View style={[styles.none, { height: compact ? height : height + space.s + toggleHeight }]}>
-        {!loading && (
-          <Text style={[styles.noneLabel, { color: palette.foreground.tertiary }]}>Not enough data yet.</Text>
+        {loading ? (
+          <Sparkline values={[]} height={Math.min(height, 96)} loading />
+        ) : (
+          <Text style={[styles.noneLabel, { color: palette.foreground.tertiary }]}>{empty}</Text>
         )}
       </View>
     );
   }
 
   return (
-    <View style={styles.block}>
+    <View style={styles.block} onLayout={(event) => (offset.current = event.nativeEvent.layout.y)}>
       <View
         accessible
         accessibilityRole="adjustable"
@@ -119,6 +136,8 @@ export function UsageChart({ points, format, onSelect, height = 220, compact = f
             yKeys={['value']}
             domain={{ y: [0, top] }}
             domainPadding={{ top: 8 }}
+            // Matches the labels' gutter on the left, so the plot sits in the middle of the screen.
+            padding={{ right: font.getTextWidth(format(top)) + 4 }}
             chartPressState={state}
             chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
             xAxis={{
@@ -158,19 +177,37 @@ export function UsageChart({ points, format, onSelect, height = 220, compact = f
         </Pressable>
       )}
       {table && (
-        <View style={styles.table}>
-          <Label>Newest first</Label>
-          {[...points].reverse().map((point) => (
-            <View key={point.time} style={styles.row} accessible>
-              <Text style={[styles.cell, { color: palette.foreground.secondary }]}>
+        <Animated.View
+          entering={FadeInDown.duration(240)}
+          exiting={FadeOut.duration(120)}
+          onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
+          style={[styles.table, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
+          <View style={[styles.row, styles.head, { borderColor: palette.border.neutral }]}>
+            <Label>{span > 2 * 86_400_000 ? 'Day' : 'Hour'}</Label>
+            <Label>Newest first</Label>
+          </View>
+          {[...points].reverse().map((point, index) => (
+            <View
+              key={point.time}
+              style={[styles.row, index > 0 && styles.divided, { borderColor: palette.border.neutral }]}
+              accessible>
+              <Text style={[styles.time, { color: palette.foreground.secondary }]}>
                 {formatPointTime(points, point.time)}
               </Text>
-              <Text style={[styles.cell, styles.number, { color: palette.foreground.primary }]}>
-                {format(point.value)}
-              </Text>
+              <View style={styles.bar}>
+                <View
+                  style={{
+                    width: `${(point.value / top) * 100}%`,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: palette.chart.line,
+                  }}
+                />
+              </View>
+              <Text style={[styles.value, { color: palette.foreground.primary }]}>{format(point.value)}</Text>
             </View>
           ))}
-        </View>
+        </Animated.View>
       )}
     </View>
   );
@@ -197,17 +234,36 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   table: {
-    gap: space.xs,
+    borderRadius: radius.l,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+  },
+  head: {
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 2,
+    alignItems: 'center',
+    gap: space.m,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
   },
-  cell: {
-    fontSize: 14,
+  divided: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  number: {
+  time: {
+    width: 92,
+    fontSize: 15,
+  },
+  bar: {
+    flex: 1,
+  },
+  value: {
+    minWidth: 72,
+    textAlign: 'right',
     fontFamily: fonts.mono,
+    fontSize: 14,
   },
 });
