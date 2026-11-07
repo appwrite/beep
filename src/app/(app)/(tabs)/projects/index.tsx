@@ -30,6 +30,7 @@ export default function Projects() {
   if (scoped !== organizationId) {
     setScoped(organizationId);
     setTall(false);
+    setContent(0);
     setSearch('');
   }
   if (!tall && height > 0 && content > height) {

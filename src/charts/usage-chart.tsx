@@ -65,6 +65,7 @@ export function UsageChart({
   const offset = useRef(0);
 
   const span = points.length > 1 ? points[points.length - 1].time - points[0].time : 0;
+  const step = points.length > 1 ? points[1].time - points[0].time : 0;
   const top = Math.max(...points.map((point) => point.value), 1);
   const last = Math.max(points.length - 1, 0);
   const position = Math.min(spoken, last);
@@ -183,7 +184,7 @@ export function UsageChart({
           onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
           style={[styles.table, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
           <View style={[styles.row, styles.head, { borderColor: palette.border.neutral }]}>
-            <Label>{span > 2 * 86_400_000 ? 'Day' : 'Hour'}</Label>
+            <Label>{step >= 86_400_000 ? 'Day' : 'Hour'}</Label>
             <Label>Newest first</Label>
           </View>
           {[...points].reverse().map((point, index) => (
