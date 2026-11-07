@@ -1,0 +1,6 @@
+runners:
+  standard:
+    family: c3d
+    cpu: 4+8
+    ram: 16+32
+    disk: 80gb
