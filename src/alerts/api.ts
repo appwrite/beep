@@ -22,6 +22,17 @@ export async function listAlerts(organizationId: string): Promise<Alert[]> {
   return [...alerts, ...mockProjectAlerts].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
 }
 
+/** How many monitors the organization has, so an empty history can tell "nothing set" from "nothing fired". */
+export async function countMonitors(organizationId: string): Promise<number> {
+  if (demo) {
+    return mockBudgetAlerts.length;
+  }
+  const reply = await call<{ total: number }>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
+    queries: [Query.limit(1)],
+  });
+  return reply.total;
+}
+
 export async function getAlert(organizationId: string, alertId: string): Promise<Alert> {
   const sample = [...mockProjectAlerts, ...(demo ? mockBudgetAlerts : [])].find((alert) => alert.$id === alertId);
   if (__DEV__ && sample !== undefined) {

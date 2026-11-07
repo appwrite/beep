@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
-import { alertsQuery } from '@/alerts/queries';
+import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
 import { Label } from '@/components/label';
 import { Row, Section } from '@/components/section';
@@ -41,6 +41,7 @@ export default function Home() {
   const organizationId = organization?.$id ?? null;
 
   const alerts = useQuery(alertsQuery(organizationId));
+  const monitors = useQuery(monitorsQuery(organizationId));
   const status = useQuery(statusQuery);
   const usage = useQuery(organizationUsageQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
@@ -56,6 +57,9 @@ export default function Home() {
 
   const firing = (alerts.data ?? []).filter((alert) => alert.status === 'firing');
   const critical = firing.filter((alert) => alert.critical).length;
+  // Nothing has fired either way; only the monitor count tells whether anything is watching.
+  const unset = firing.length === 0 && monitors.data === 0;
+  const quiet = unset ? 'No alerts set yet' : 'All clear';
   const incident = status.data?.incidents[0];
 
   const names = new Map((projects.data ?? []).map((project) => [project.id, project]));
@@ -100,23 +104,33 @@ export default function Home() {
       <View style={layout.wide ? styles.row : styles.stack}>
         <Card
           style={layout.wide && styles.side}
-          label={
-            firing.length === 0 ? 'All clear' : `${firing.length} firing${critical > 0 ? `, ${critical} critical` : ''}`
-          }
+          label={firing.length === 0 ? quiet : `${firing.length} firing${critical > 0 ? `, ${critical} critical` : ''}`}
           onPress={() => router.navigate('/alerts')}>
           <Label>Alerts</Label>
           <View style={styles.health}>
             <SymbolView
               name={
-                firing.length === 0
-                  ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                  : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
+                unset
+                  ? { ios: 'bell.slash', android: 'notifications_off' }
+                  : firing.length === 0
+                    ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                    : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
               }
               size={24}
-              tintColor={firing.length === 0 ? palette.foreground.success : palette.foreground.error}
+              tintColor={
+                unset
+                  ? palette.foreground.tertiary
+                  : firing.length === 0
+                    ? palette.foreground.success
+                    : palette.foreground.error
+              }
             />
             <Text style={[styles.healthTitle, { color: palette.foreground.primary }]}>
-              {alerts.data === undefined ? ' ' : firing.length === 0 ? 'All clear' : `${firing.length} firing`}
+              {alerts.data === undefined || (firing.length === 0 && monitors.isLoading)
+                ? ' '
+                : firing.length === 0
+                  ? quiet
+                  : `${firing.length} firing`}
             </Text>
             {critical > 0 && (
               <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{critical} critical</Text>
@@ -150,7 +164,14 @@ export default function Home() {
         <View style={styles.grid}>
           {usage.data === undefined ? (
             usageLabels.map((label) => (
-              <MetricCard key={label} label={label} value=" " style={tile} sparkline={sparkline} />
+              <MetricCard
+                key={label}
+                label={label}
+                value=" "
+                style={tile}
+                sparkline={sparkline}
+                loading={usageLoading}
+              />
             ))
           ) : (
             <>
@@ -203,7 +224,7 @@ export default function Home() {
           <View style={styles.row}>
             <View style={[styles.side, styles.stack]}>
               <Label inset>Top projects</Label>
-              {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " />)}
+              {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
               {top.map((share) => {
                 const project = names.get(share.projectId);
                 return project === undefined ? (
