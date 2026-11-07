@@ -1,4 +1,4 @@
-# Demo mode: a project's usage, across ranges and as a table.
+# Demo mode: searching projects, then a project's usage across ranges and as a table.
 appId: io.appwrite.beep
 name: Projects
 ---
@@ -10,6 +10,16 @@ name: Projects
 - extendedWaitUntil:
     visible: checkout-api.*
     timeout: 10000
+# The demo list runs past the screen, so it offers a search. Android puts it behind a header button.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Search projects
+      - inputText: checkout
+      - extendedWaitUntil:
+          notVisible: storefront-prod.*
+          timeout: 5000
 - tapOn: checkout-api.*
 - extendedWaitUntil:
     visible: .*previous 24h
