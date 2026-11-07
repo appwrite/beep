@@ -101,16 +101,20 @@ export default function CriticalSetup() {
         </Text>
       </View>
 
-      <Section title={android ? 'This phone' : 'This iPhone'} footer={state?.detail}>
-        <Row title="Critical alerts" value={state?.label ?? ''} />
-      </Section>
+      {state !== null && (
+        <Section title={android ? 'This phone' : 'This iPhone'} footer={state.detail}>
+          <Row title="Critical alerts" value={state.label} />
+        </Section>
+      )}
 
-      <Section title="How it works">
-        <Row title="1. Mark monitors critical" subtitle="In the console, on a usage monitor or a budget threshold" />
-        {steps.map((step) => (
-          <Row key={step.title} title={step.title} subtitle={step.subtitle} />
-        ))}
-      </Section>
+      {state !== null && (
+        <Section title="How it works">
+          <Row title="1. Mark monitors critical" subtitle="In the console, on a usage monitor or a budget threshold" />
+          {steps.map((step) => (
+            <Row key={step.title} title={step.title} subtitle={step.subtitle} />
+          ))}
+        </Section>
+      )}
 
       <View style={styles.actions}>
         {critical === 'available' && (

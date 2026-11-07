@@ -1,14 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { formatValue } from '@/alerts/format';
 import type { Alert } from '@/alerts/model';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Label } from '@/components/label';
 import { projectsQuery } from '@/projects/api';
-import { fonts, space } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
+import { space } from '@/theme/tokens';
 import { loadAlertHistory } from '@/usage/project';
 import type { Point } from '@/usage/series';
 
@@ -25,7 +24,6 @@ export function AlertHistory({
   project: string;
   organizationId: string;
 }) {
-  const palette = usePalette();
   const projects = useQuery(projectsQuery(organizationId));
   const project = projects.data?.find((entry) => entry.id === projectId);
   const [selected, setSelected] = useState<Point | null>(null);
@@ -37,18 +35,25 @@ export function AlertHistory({
     staleTime: 5 * 60_000,
   });
 
-  const points = history.data;
-  if (points === undefined || points.length < 2) {
+  if (history.isError || projects.isError || (projects.data !== undefined && project === undefined)) {
     return null;
   }
+  const points = history.data ?? [];
 
   return (
     <View style={styles.block}>
-      <Label inset>{selected === null ? 'Around this alert, per hour' : formatPointTime(points, selected.time)}</Label>
-      {selected !== null && (
-        <Text style={[styles.value, { color: palette.foreground.primary }]}>{formatValue(alert, selected.value)}</Text>
-      )}
-      <UsageChart points={points} format={(value) => formatValue(alert, value)} onSelect={setSelected} />
+      {/* The reading shares the label's line, so the chart doesn't move under the finger. */}
+      <Label inset>
+        {selected === null
+          ? 'Around this alert, per hour'
+          : `${formatPointTime(points, selected.time)} · ${formatValue(alert, selected.value)}`}
+      </Label>
+      <UsageChart
+        points={points}
+        format={(value) => formatValue(alert, value)}
+        onSelect={setSelected}
+        loading={history.data === undefined}
+      />
     </View>
   );
 }
@@ -56,11 +61,5 @@ export function AlertHistory({
 const styles = StyleSheet.create({
   block: {
     gap: space.s,
-  },
-  value: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 24,
-    paddingHorizontal: space.l,
   },
 });

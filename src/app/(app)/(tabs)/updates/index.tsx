@@ -34,6 +34,8 @@ export default function Updates() {
   }
 
   const incidents = status.data?.incidents ?? [];
+  // Incidents sit above the list, so it waits for them rather than being pushed down by them.
+  const waiting = status.data === undefined && status.fetchStatus === 'fetching';
 
   return (
     <>
@@ -42,7 +44,7 @@ export default function Updates() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
         contentContainerStyle={[styles.list, layout.reading]}
-        data={updates.data ?? []}
+        data={waiting ? [] : (updates.data ?? [])}
         keyExtractor={(update) => update.slug}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
@@ -69,7 +71,7 @@ export default function Updates() {
         }
         ListEmptyComponent={
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
-            {updates.error === null ? 'Loading updates…' : 'Couldn’t load the changelog. Pull to retry.'}
+            {updates.error === null || waiting ? 'Loading updates…' : 'Couldn’t load the changelog. Pull to retry.'}
           </Text>
         }
         renderItem={({ item }) => <UpdateRow update={item} unread={isUnread(item)} />}

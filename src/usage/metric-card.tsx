@@ -28,7 +28,8 @@ export function MetricCard({ label, value, values, onPress, style, sparkline }: 
         minimumFontScale={0.7}>
         {value}
       </Text>
-      {values !== undefined && values.length > 1 && <Sparkline values={values} height={sparkline} />}
+      {/* Blank until there's a trend, so the card keeps its height. */}
+      <Sparkline values={values ?? []} height={sparkline} />
     </Card>
   );
 }

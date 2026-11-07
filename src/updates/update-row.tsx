@@ -30,6 +30,23 @@ export function UpdateRow({ update, unread }: { update: Update; unread: boolean 
   );
 }
 
+/** Holds an entry's place on Home while the changelog loads. */
+export function UpdatePlaceholder() {
+  const palette = usePalette();
+  return (
+    <Card>
+      <View style={[styles.cover, { backgroundColor: palette.background.secondary }]} />
+      <Text style={styles.date}> </Text>
+      <Text style={styles.title} numberOfLines={2}>
+        {' \n '}
+      </Text>
+      <Text style={styles.description} numberOfLines={2}>
+        {' \n '}
+      </Text>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
   cover: {
     width: '100%',

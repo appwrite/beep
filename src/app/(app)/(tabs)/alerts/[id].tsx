@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { getAlert, muteMonitor } from '@/alerts/api';
 import { comparatorSymbol, formatDateTime, formatDuration, formatValue, metricLabel, ratio } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
 import { consoleUrl } from '@/appwrite/client';
 import { Button } from '@/components/button';
@@ -30,7 +32,13 @@ export default function AlertDetail() {
   const params = useLocalSearchParams<Params>();
   const { organization } = useOrganization();
   const organizationId = params.organizationId || organization?.$id || '';
-  const [alert, setAlert] = useState<Alert | null>(null);
+  const client = useQueryClient();
+  // The list usually has it already, so the screen opens filled in and the read below only refreshes it.
+  const [alert, setAlert] = useState<Alert | null>(
+    () =>
+      client.getQueryData(alertsQuery(organizationId || null).queryKey)?.find((entry) => entry.$id === params.id) ??
+      null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [muting, setMuting] = useState(false);
   const [muted, setMuted] = useState(false);

@@ -14,19 +14,23 @@ import { projectOf } from '@/alerts/model';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery, regionName } from '@/projects/api';
-import { ProjectRow } from '@/projects/project-row';
+import { ProjectCard, ProjectRow } from '@/projects/project-row';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
-import { formatUpdateDate, updatesQuery } from '@/updates/api';
+import { updatesQuery } from '@/updates/api';
 import { useUnread } from '@/updates/seen';
-import { UpdateRow } from '@/updates/update-row';
+import { UpdatePlaceholder, UpdateRow } from '@/updates/update-row';
 import { bytes, compact } from '@/usage/format';
 import { MetricCard } from '@/usage/metric-card';
 import type { OrganizationMetric } from '@/usage/organization';
 import { organizationUsageQuery } from '@/usage/queries';
 import { TrendCard } from '@/usage/trend-card';
+
+/** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
+const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'New users'];
+const projectSlots = ['first', 'second', 'third'];
 
 /** Is anything wrong, how is usage going, and what's new: in that order. */
 export default function Home() {
@@ -54,11 +58,12 @@ export default function Home() {
   const critical = firing.filter((alert) => alert.critical).length;
   const incident = status.data?.incidents[0];
 
-  const latest = updates.data?.[0];
-
   const names = new Map((projects.data ?? []).map((project) => [project.id, project]));
   const top = [...(usage.data?.projects ?? [])].sort((a, b) => b.bandwidth - a.bandwidth).slice(0, 3);
 
+  const usageLoading = usage.data === undefined && !usage.isError;
+  const updatesLoading = updates.data === undefined && !updates.isError;
+  const sparkline = layout.wide ? 64 : undefined;
   const tile = { flexBasis: layout.wide ? '22%' : '45%' } as const;
   const card = (metric: OrganizationMetric) => (
     <MetricCard
@@ -67,7 +72,7 @@ export default function Home() {
       value={metric.unit === 'bytes' ? bytes(metric.total) : compact(metric.total)}
       values={metric.points.map((point) => point.value)}
       style={tile}
-      sparkline={layout.wide ? 64 : undefined}
+      sparkline={sparkline}
       onPress={() => router.push({ pathname: '/usage/[metric]', params: { metric: metric.id } })}
     />
   );
@@ -143,17 +148,14 @@ export default function Home() {
       <View style={styles.block}>
         <Label inset>Usage this cycle</Label>
         <View style={styles.grid}>
-          {usage.data === undefined && !usage.isError ? (
-            <>
-              <MetricCard label="Bandwidth" value=" " style={tile} />
-              <MetricCard label="Executions" value=" " style={tile} />
-            </>
+          {usage.data === undefined ? (
+            usageLabels.map((label) => (
+              <MetricCard key={label} label={label} value=" " style={tile} sparkline={sparkline} />
+            ))
           ) : (
-            usage.data?.metrics.slice(0, 2).map(card)
-          )}
-          {usage.data !== undefined && (
             <>
-              <MetricCard label="Storage" value={bytes(usage.data.storage)} style={tile} />
+              {usage.data.metrics.slice(0, 2).map(card)}
+              <MetricCard label="Storage" value={bytes(usage.data.storage)} style={tile} sparkline={sparkline} />
               {usage.data.metrics.slice(2).map(card)}
             </>
           )}
@@ -167,7 +169,7 @@ export default function Home() {
         <>
           <View style={styles.row}>
             <View style={styles.main}>
-              {usage.data?.metrics[0] !== undefined && <TrendCard metric={usage.data.metrics[0]} height={360} />}
+              <TrendCard metric={usage.data?.metrics[0]} height={360} />
             </View>
             <View style={[styles.side, styles.stack]}>
               <Label inset>Firing now</Label>
@@ -201,16 +203,16 @@ export default function Home() {
           <View style={styles.row}>
             <View style={[styles.side, styles.stack]}>
               <Label inset>Top projects</Label>
+              {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " />)}
               {top.map((share) => {
                 const project = names.get(share.projectId);
                 return project === undefined ? (
-                  <Section key={share.projectId}>
-                    <Row
-                      title={share.projectId}
-                      subtitle={`${bytes(share.bandwidth)} bandwidth`}
-                      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
-                    />
-                  </Section>
+                  <ProjectCard
+                    key={share.projectId}
+                    id={share.projectId}
+                    name={share.projectId}
+                    detail={`${bytes(share.bandwidth)} bandwidth`}
+                  />
                 ) : (
                   <ProjectRow
                     key={project.id}
@@ -222,6 +224,7 @@ export default function Home() {
             </View>
             <View style={[styles.side, styles.stack]}>
               <Label inset>Latest from Appwrite</Label>
+              {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
               {(updates.data ?? []).slice(0, 2).map((update) => (
                 <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
               ))}
@@ -230,8 +233,9 @@ export default function Home() {
         </>
       ) : (
         <>
-          {top.length > 0 && (
+          {(usageLoading || top.length > 0) && (
             <Section title="Top projects">
+              {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
               {top.map((share) => {
                 const project = names.get(share.projectId);
                 return (
@@ -246,24 +250,14 @@ export default function Home() {
             </Section>
           )}
 
-          {latest !== undefined && (
+          {(updatesLoading || updates.data?.[0] !== undefined) && (
             <View style={styles.block}>
               <Label inset>Latest from Appwrite</Label>
-              <Card
-                label={latest.title}
-                onPress={() => router.navigate({ pathname: '/updates/[slug]', params: { slug: latest.slug } })}>
-                <Text
-                  style={[
-                    styles.date,
-                    { color: isUnread(latest) ? palette.foreground.accent : palette.foreground.tertiary },
-                  ]}>
-                  {isUnread(latest) ? 'New · ' : ''}
-                  {formatUpdateDate(latest.date)}
-                </Text>
-                <Text style={[styles.updateTitle, { color: palette.foreground.primary }]} numberOfLines={2}>
-                  {latest.title}
-                </Text>
-              </Card>
+              {updates.data?.[0] === undefined ? (
+                <UpdatePlaceholder />
+              ) : (
+                <UpdateRow update={updates.data[0]} unread={isUnread(updates.data[0])} />
+              )}
             </View>
           )}
         </>
@@ -343,15 +337,6 @@ const styles = StyleSheet.create({
     flex: 2,
     flexBasis: 0,
     marginTop: space.l,
-  },
-  date: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
-  },
-  updateTitle: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 18,
   },
   note: {
     fontSize: 13,

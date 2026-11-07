@@ -138,6 +138,8 @@ const resourceMetrics = [
   { metric: 'topics', label: 'Topics' },
 ];
 
+export const resourceLabels = resourceMetrics.map(({ label }) => label);
+
 /** What the project holds: each count's latest gauge reading. */
 export async function loadResources(project: ProjectScope): Promise<Resources> {
   if (demo) {
