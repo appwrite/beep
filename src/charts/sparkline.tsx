@@ -3,13 +3,15 @@ import { View } from 'react-native';
 import {
   cancelAnimation,
   Easing,
+  type SharedValue,
   useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Canvas, Path, Skia } from 'react-native-skia';
+import { Canvas, Group, Path, Skia } from 'react-native-skia';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { usePalette } from '@/theme/use-palette';
 
@@ -27,6 +29,30 @@ const tail = 0.45;
 export function Sparkline({ values, height = 36, loading = false }: Props) {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
+  // Once the values arrive, the trend sweeps in from the left while the heartbeat fades, so loading hands off
+  // to the data instead of swapping for it. A sparkline that never loaded shows its trend at once.
+  const [settled, setSettled] = useState(!loading);
+  if (loading && settled) {
+    setSettled(false);
+  }
+  const sweep = useSharedValue(loading ? 0 : 1);
+
+  useEffect(() => {
+    if (loading) {
+      cancelAnimation(sweep);
+      sweep.value = 0;
+    } else if (!settled) {
+      // Reduced motion makes this instant.
+      sweep.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.cubic) }, (finished) => {
+        if (finished) {
+          scheduleOnRN(setSettled, true);
+        }
+      });
+    }
+  }, [loading, settled, sweep]);
+
+  const clip = useDerivedValue(() => Skia.XYWHRect(0, 0, width * sweep.value, height));
+  const fade = useDerivedValue(() => 1 - sweep.value);
 
   const { line, area } = useMemo(() => {
     if (width === 0 || values.length < 2) {
@@ -53,18 +79,24 @@ export function Sparkline({ values, height = 36, loading = false }: Props) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
-      {width > 0 && loading && <Heartbeat width={width} height={height} />}
-      {width > 0 && !loading && (
+      {width > 0 && (
         <Canvas style={{ width, height }}>
-          <Path path={area} color={palette.chart.fill} />
-          <Path
-            path={line}
-            style="stroke"
-            strokeWidth={1.5}
-            strokeJoin="round"
-            strokeCap="round"
-            color={palette.chart.line}
-          />
+          {!settled && (
+            <Group clip={clip} invertClip>
+              <Heartbeat width={width} height={height} opacity={fade} />
+            </Group>
+          )}
+          <Group clip={clip}>
+            <Path path={area} color={palette.chart.fill} />
+            <Path
+              path={line}
+              style="stroke"
+              strokeWidth={1.5}
+              strokeJoin="round"
+              strokeCap="round"
+              color={palette.chart.line}
+            />
+          </Group>
         </Canvas>
       )}
     </View>
@@ -72,7 +104,7 @@ export function Sparkline({ values, height = 36, loading = false }: Props) {
 }
 
 /** A monitor's trace: flat, two beats, swept left to right and fading out behind itself. */
-function Heartbeat({ width, height }: { width: number; height: number }) {
+function Heartbeat({ width, height, opacity }: { width: number; height: number; opacity: SharedValue<number> }) {
   const palette = usePalette();
   const reduced = useReducedMotion();
   const progress = useSharedValue(reduced ? tail : 0);
@@ -109,17 +141,16 @@ function Heartbeat({ width, height }: { width: number; height: number }) {
   const start = useDerivedValue(() => Math.max(progress.value - tail, 0));
 
   return (
-    <Canvas style={{ width, height }}>
-      <Path
-        path={path}
-        start={start}
-        end={end}
-        style="stroke"
-        strokeWidth={1.5}
-        strokeJoin="round"
-        strokeCap="round"
-        color={palette.chart.line}
-      />
-    </Canvas>
+    <Path
+      path={path}
+      start={start}
+      end={end}
+      opacity={opacity}
+      style="stroke"
+      strokeWidth={1.5}
+      strokeJoin="round"
+      strokeCap="round"
+      color={palette.chart.line}
+    />
   );
 }
