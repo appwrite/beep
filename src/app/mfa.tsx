@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AuthenticationFactor, type Models } from 'react-native-appwrite';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppwriteException, AuthenticationFactor, type Models } from 'react-native-appwrite';
 
 import { account } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
-import { space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
@@ -17,6 +17,9 @@ const hints: Record<AuthenticationFactor, string> = {
   [AuthenticationFactor.Recoverycode]: 'Enter one of the recovery codes you saved when you turned on MFA.',
   [AuthenticationFactor.Custom]: 'Enter your verification code.',
 };
+
+/** Authenticator, email and phone codes are six digits; recovery codes aren't. */
+const codeLength = 6;
 
 /** The second factor, in the order the console offers them. */
 function preferred(factors: Models.MfaFactors): AuthenticationFactor[] {
@@ -66,17 +69,26 @@ export default function Mfa() {
       });
   }, [start]);
 
-  async function submit() {
-    if (challengeId === null) {
+  async function submit(otp = code) {
+    if (challengeId === null || busy) {
       return;
     }
     setBusy(true);
     try {
-      await verify(challengeId, code.trim());
+      await verify(challengeId, otp.trim());
     } catch (error) {
-      Alert.alert('That code didn’t work', error instanceof Error ? error.message : String(error));
+      setCode('');
+      Alert.alert('That code didn’t work', explain(error));
     } finally {
       setBusy(false);
+    }
+  }
+
+  function change(text: string) {
+    setCode(text);
+    const otp = text.trim();
+    if (factor !== AuthenticationFactor.Recoverycode && otp.length === codeLength && /^\d+$/.test(otp)) {
+      submit(otp);
     }
   }
 
@@ -94,25 +106,45 @@ export default function Mfa() {
       <TextField
         label={factor === AuthenticationFactor.Recoverycode ? 'Recovery code' : 'Code'}
         value={code}
-        onChangeText={setCode}
+        onChangeText={change}
         autoFocus
         autoCapitalize="none"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         keyboardType={factor === AuthenticationFactor.Recoverycode ? 'default' : 'number-pad'}
-        onSubmitEditing={submit}
+        onSubmitEditing={() => submit()}
       />
-      <Button title="Verify" loading={busy} disabled={challengeId === null || code.trim() === ''} onPress={submit} />
+      <Button
+        title="Verify"
+        loading={busy}
+        disabled={challengeId === null || code.trim() === ''}
+        onPress={() => submit()}
+      />
       {factors !== null && (
         <View style={styles.others}>
           {others.map((other) => (
             <Button key={other} title={label(other)} variant="secondary" onPress={() => start(other)} />
           ))}
-          <Button title="Use another account" variant="secondary" onPress={signOut} />
         </View>
       )}
+      <View style={[styles.rule, { backgroundColor: palette.border.neutral }]} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint="Signs out, so you can sign in with a different account"
+        onPress={signOut}
+        style={({ pressed }) => [styles.leave, pressed && { backgroundColor: palette.overlay.pressed }]}>
+        <Text style={[styles.leaveTitle, { color: palette.foreground.error }]}>Use another account</Text>
+      </Pressable>
     </ScrollView>
   );
+}
+
+/** A wrong or expired code reads as one; anything else, such as no connection, keeps the server's words. */
+function explain(error: unknown): string {
+  if (error instanceof AppwriteException && (error.type === 'user_invalid_token' || error.code === 401)) {
+    return 'That code didn’t work. Check it and try again.';
+  }
+  return error instanceof Error ? error.message : String(error);
 }
 
 function label(factor: AuthenticationFactor): string {
@@ -144,5 +176,20 @@ const styles = StyleSheet.create({
   others: {
     marginTop: space.l,
     gap: space.m,
+  },
+  rule: {
+    height: StyleSheet.hairlineWidth,
+    marginTop: space.s,
+  },
+  leave: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.m,
+    borderCurve: 'continuous',
+  },
+  leaveTitle: {
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

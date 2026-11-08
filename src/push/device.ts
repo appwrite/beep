@@ -32,6 +32,14 @@ export async function getPermission(): Promise<Permission> {
   return status as Permission;
 }
 
+/** `askable`: the system prompt can still show. Android 13 and later report `denied` until the first ask. */
+export type Access = 'granted' | 'askable' | 'denied';
+
+export async function getAccess(): Promise<Access> {
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
+  return status === 'granted' ? 'granted' : canAskAgain ? 'askable' : 'denied';
+}
+
 /** Asks once for alerts, sounds and badges; the system answers from the stored choice after that. */
 export async function requestPermission(): Promise<Permission> {
   await createChannels();
@@ -77,12 +85,15 @@ async function save(token: string): Promise<void> {
   await SecureStore.setItemAsync(targetKey, target.$id);
 }
 
-/** Requests permission if needed, then registers this install. Returns whether pushes can show. */
-export async function registerDevice(): Promise<Permission> {
+/**
+ * Requests permission if needed and `ask` allows it, then registers this install. Returns whether pushes can show.
+ * Without `ask` it only registers an install that already has permission, so the prompt waits for an explanation.
+ */
+export async function registerDevice(ask = true): Promise<Permission> {
   await createChannels();
   // Not `undetermined`: Android 13 and later report `denied` until the first ask, so `canAskAgain` is what says it's open.
   const { status, canAskAgain } = await Notifications.getPermissionsAsync();
-  const permission = status !== 'granted' && canAskAgain ? await requestPermission() : (status as Permission);
+  const permission = ask && status !== 'granted' && canAskAgain ? await requestPermission() : (status as Permission);
   if (permission !== 'granted') {
     return permission;
   }
