@@ -12,7 +12,7 @@ import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
-import { getPermission, type Permission, registerDevice } from '@/push/device';
+import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { deviceName, systemName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
@@ -61,8 +61,9 @@ export default function Settings() {
     return [...projects, ...muted];
   }, [projects, prefs]);
 
-  function notifications() {
-    if (permission === 'denied') {
+  async function notifications() {
+    // Android 13 and later say `denied` until the first ask, so only a refusal that sticks goes to system settings.
+    if ((await getAccess()) === 'denied') {
       Linking.openSettings();
       return;
     }
