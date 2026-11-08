@@ -1,33 +1,13 @@
 name: Release
 
+# Pushing a version tag (or publishing a GitHub release, which creates one) ships that version:
+# iOS goes to TestFlight and the Android APK is attached to the release.
 on:
   push:
-    tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      platform:
-        description: Platform to build
-        type: choice
-        default: android
-        options: [android, ios, all]
-      profile:
-        description: EAS build profile
-        type: choice
-        default: preview
-        options: [preview, testflight, production]
-      submit:
-        description: Submit the build to the store (production only)
-        type: boolean
-        default: false
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
-
-env:
-  # A tag ships Android only until iOS has its Critical Alerts entitlement and APNs key.
-  PLATFORM: ${{ inputs.platform || 'android' }}
-  PROFILE: ${{ inputs.profile || 'production' }}
-  SUBMIT: ${{ github.event_name == 'push' || inputs.submit }}
 
 jobs:
   verify:
@@ -46,11 +26,36 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  release:
+    name: Create the release
+    runs-on: gcrunner=${{ github.run_id }}-release/runner=standard
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+
   build:
-    name: Build on EAS
-    needs: verify
-    runs-on: gcrunner=${{ github.run_id }}-build/runner=standard
-    timeout-minutes: 15
+    name: Build ${{ matrix.platform }}
+    needs: [verify, release]
+    runs-on: gcrunner=${{ github.run_id }}-${{ matrix.platform }}/runner=standard
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            profile: testflight
+          - platform: android
+            profile: preview
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -62,10 +67,24 @@ jobs:
           eas-version: 27.4.1
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - name: Start the build
+      # The tag is the version. EAS builds from the committed tree, so the stamp is committed locally (never pushed).
+      - name: Stamp the version
         run: |
-          args=(--platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait)
-          if [ "$SUBMIT" = 'true' ] && [ "$PROFILE" = 'production' ]; then
-            args+=(--auto-submit)
-          fi
-          eas build "${args[@]}"
+          npm version "$GITHUB_REF_NAME" --no-git-tag-version --allow-same-version
+          node -e 'const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json")); app.expo.version = process.argv[1]; fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");' "$GITHUB_REF_NAME"
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qam "chore: release $GITHUB_REF_NAME"
+      - name: Build on EAS
+        run: eas build --platform ${{ matrix.platform }} --profile ${{ matrix.profile }} --non-interactive --wait --json > build.json
+      - name: Submit to TestFlight
+        if: matrix.platform == 'ios'
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+        run: |
+          printf '%s\n' "$ASC_API_KEY" > asc.p8
+          eas submit --platform ios --profile testflight --id "$(jq -r '.[0].id' build.json)" --non-interactive
+      - name: Attach the APK
+        if: matrix.platform == 'android'
+        run: |
+          apk="beep-$GITHUB_REF_NAME.apk"
+          curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$apk"
+          gh release upload "$GITHUB_REF_NAME" "$apk" -R "$GITHUB_REPOSITORY" --clobber
