@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Storage } from 'expo-sqlite/kv-store';
 import * as WebBrowser from 'expo-web-browser';
-import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvider } from 'react-native-appwrite';
 
@@ -51,6 +51,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // The account shown is the saved copy, because the server couldn't be reached to confirm it.
   const [offline, setOffline] = useState(false);
+  // Moves on every sign-out, so a check that started before it can't sign the user back in.
+  const generation = useRef(0);
 
   const refresh = useCallback(async () => {
     if (demo) {
@@ -58,13 +60,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setStatus('signedIn');
       return;
     }
+    const started = generation.current;
     try {
       const current = await account.get();
+      if (generation.current !== started) {
+        return;
+      }
       setUser(current);
       setOffline(false);
       setStatus('signedIn');
-      await Storage.setItem(accountKey, JSON.stringify(current));
+      // Losing the saved copy only costs the next offline launch, so it mustn't undo this confirmation.
+      Storage.setItem(accountKey, JSON.stringify(current)).catch(() => undefined);
     } catch (error) {
+      if (generation.current !== started) {
+        return;
+      }
       // Only the server saying no ends the session; no connection or a server error keeps the saved account.
       if (error instanceof AppwriteException && error.code === 401) {
         setUser(null);
@@ -74,6 +84,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return;
       }
       const saved = await readAccount();
+      if (generation.current !== started) {
+        return;
+      }
       if (saved === null) {
         setUser(null);
         setStatus('signedOut');
@@ -157,6 +170,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    generation.current += 1;
     if (!demo) {
       // Deleting the session also removes this device's push targets on the server.
       await account.deleteSession({ sessionId: 'current' }).catch(() => undefined);
