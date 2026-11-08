@@ -53,11 +53,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [offline, setOffline] = useState(false);
   // Moves on every sign-out, so a check that started before it can't sign the user back in.
   const generation = useRef(0);
+  // No check starts while signing out, so none can save the account after it's been cleared.
+  const closing = useRef(false);
 
   const refresh = useCallback(async () => {
     if (demo) {
       setUser(demoUser);
       setStatus('signedIn');
+      return;
+    }
+    if (closing.current) {
       return;
     }
     const started = generation.current;
@@ -171,16 +176,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     generation.current += 1;
-    if (!demo) {
-      // Deleting the session also removes this device's push targets on the server.
-      await account.deleteSession({ sessionId: 'current' }).catch(() => undefined);
+    closing.current = true;
+    try {
+      if (!demo) {
+        // Deleting the session also removes this device's push targets on the server.
+        await account.deleteSession({ sessionId: 'current' }).catch(() => undefined);
+      }
+      client.setSession('');
+      await SecureStore.deleteItemAsync(sessionKey);
+      await Storage.removeItem(accountKey);
+      await forgetDevice();
+    } finally {
+      closing.current = false;
     }
-    client.setSession('');
-    await SecureStore.deleteItemAsync(sessionKey);
-    await Storage.removeItem(accountKey);
-    await forgetDevice();
-    // Again at the end, for a check the retry timer or the app coming back started while this ran.
-    generation.current += 1;
     setUser(null);
     setOffline(false);
     setStatus('signedOut');
