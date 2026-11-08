@@ -23,6 +23,14 @@
     }
   },
   "submit": {
+    "testflight": {
+      "ios": {
+        "ascAppId": "6831213827",
+        "ascApiKeyId": "L7MJCWU6ZL",
+        "ascApiKeyIssuerId": "7523e7a8-158d-4b24-93dd-ec2bb6632438",
+        "ascApiKeyPath": "./asc.p8"
+      }
+    },
     "production": {
       "android": {
         "track": "internal"
