@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
@@ -30,6 +30,7 @@ export default function UpdateDetail() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={[styles.content, layout.reading]}>
+      <Stack.Title>{update.title}</Stack.Title>
       {update.cover !== null && (
         <Image source={update.cover} style={styles.cover} contentFit="cover" transition={150} />
       )}

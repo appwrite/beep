@@ -4,6 +4,7 @@ import { Alert, AppState, Platform, ScrollView, StyleSheet, Text, View } from 'r
 
 import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
+import { labels } from '@/critical/labels';
 import { type Critical, getCritical, openSettings, requestCritical, sendTest } from '@/critical/permission';
 import { fonts, pink, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -11,30 +12,18 @@ import { usePalette } from '@/theme/use-palette';
 
 const android = Platform.OS === 'android';
 
-const states: Record<Critical, { label: string; detail: string }> = {
-  allowed: {
-    label: 'On',
-    detail: android
-      ? 'Critical monitors ring this phone like an alarm, on silent and in Do Not Disturb.'
-      : 'Critical monitors ring this iPhone on silent, in Do Not Disturb and in Sleep.',
-  },
-  available: {
-    label: 'Not set up',
-    detail: android
-      ? 'Critical monitors already ring on silent. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
-      : 'iOS asks once. Allow critical alerts so critical monitors can ring through silent mode and Focus.',
-  },
-  off: {
-    label: 'Off',
-    detail: android
-      ? 'Notifications or the Critical alerts channel are off for Beep. Turn them on in Android Settings.'
-      : 'Critical alerts are off for Beep. Turn them on in iOS Settings › Notifications › Beep.',
-  },
-  unavailable: {
-    label: 'Not available yet',
-    detail:
-      'This build can’t ring through silent mode yet. Critical monitors still reach you, as normal pushes that follow your silent switch and Focus.',
-  },
+const details: Record<Critical, string> = {
+  allowed: android
+    ? 'Critical monitors ring this phone like an alarm, on silent and in Do Not Disturb.'
+    : 'Critical monitors ring this iPhone on silent, in Do Not Disturb and in Sleep.',
+  available: android
+    ? 'Critical monitors already ring on silent. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
+    : 'iOS asks once. Allow critical alerts so critical monitors can ring through silent mode and Focus.',
+  off: android
+    ? 'Notifications or the Critical alerts channel are off for Beep. Turn them on in Android Settings.'
+    : 'Critical alerts are off for Beep. Turn them on in iOS Settings › Notifications › Beep.',
+  unavailable:
+    'This build can’t ring through silent mode yet. Critical monitors still reach you, as normal notifications that follow your silent switch and Focus.',
 };
 
 const steps = android
@@ -76,8 +65,6 @@ export default function CriticalSetup() {
     Alert.alert('Test on its way', 'Lock your phone or switch it to silent; the test rings in five seconds.');
   }
 
-  const state = critical === null ? null : states[critical];
-
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -96,18 +83,18 @@ export default function CriticalSetup() {
         </Text>
         <Text style={[styles.body, { color: palette.foreground.secondary }]}>
           {android
-            ? 'Monitors your team marks critical ring this phone like an alarm, even on silent and in Do Not Disturb. Everything else stays a normal push.'
-            : 'Monitors your team marks critical can ring this iPhone even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal push.'}
+            ? 'Monitors your team marks critical ring this phone like an alarm, even on silent and in Do Not Disturb. Everything else stays a normal notification.'
+            : 'Monitors your team marks critical can ring this iPhone even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal notification.'}
         </Text>
       </View>
 
-      {state !== null && (
-        <Section title={android ? 'This phone' : 'This iPhone'} footer={state.detail}>
-          <Row title="Critical alerts" value={state.label} />
+      {critical !== null && (
+        <Section title={android ? 'This phone' : 'This iPhone'} footer={details[critical]}>
+          <Row title="Critical alerts" value={labels[critical]} />
         </Section>
       )}
 
-      {state !== null && (
+      {critical !== null && (
         <Section title="How it works">
           <Row title="1. Mark monitors critical" subtitle="In the console, on a usage monitor or a budget threshold" />
           {steps.map((step) => (
@@ -117,6 +104,11 @@ export default function CriticalSetup() {
       )}
 
       <View style={styles.actions}>
+        {critical === 'available' && android && (
+          <Text style={[styles.hint, { color: palette.foreground.tertiary }]}>
+            Android opens the channel’s settings. Scroll down to “Override Do Not Disturb” and switch it on.
+          </Text>
+        )}
         {critical === 'available' && (
           <Button
             title={android ? 'Override Do Not Disturb' : 'Allow critical alerts'}
@@ -179,5 +171,10 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: space.m,
+  },
+  hint: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
   },
 });

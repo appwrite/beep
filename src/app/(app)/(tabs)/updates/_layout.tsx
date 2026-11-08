@@ -11,7 +11,7 @@ export default function UpdatesLayout() {
   return (
     <Stack screenOptions={header}>
       <Stack.Screen name="index" options={{ title: 'Updates', headerLargeTitle: Platform.OS === 'ios' }} />
-      <Stack.Screen name="[slug]" options={{ title: 'Update' }} />
+      <Stack.Screen name="[slug]" options={{ title: 'Changelog' }} />
     </Stack>
   );
 }

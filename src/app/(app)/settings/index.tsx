@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
@@ -9,6 +10,7 @@ import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
+import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
@@ -23,12 +25,10 @@ const permissionLabels: Record<Permission, string> = {
   undetermined: 'Not asked',
 };
 
-const criticalLabels: Record<Critical, string> = {
-  allowed: 'On',
-  available: 'Set up',
-  off: 'Off',
-  unavailable: 'Normal pushes',
-};
+const version =
+  Application.nativeBuildVersion === null
+    ? (Application.nativeApplicationVersion ?? '')
+    : `${Application.nativeApplicationVersion ?? ''} (${Application.nativeBuildVersion})`;
 
 export default function Settings() {
   const palette = usePalette();
@@ -103,11 +103,11 @@ export default function Settings() {
       </Section>
 
       <Section
-        title="Pushes"
+        title="Notifications"
         footer="These settings belong to your console account and apply on all your devices. Emails are unaffected.">
         <Row
           title="Resolved alerts"
-          subtitle="Get a push when an alert stops firing"
+          subtitle="Get a notification when an alert stops firing"
           accessory={
             <Toggle
               disabled={prefs === null}
@@ -118,14 +118,16 @@ export default function Settings() {
         />
       </Section>
 
-      <Section title="Organizations" footer="Muted organizations send no pushes, including budget alerts.">
+      <Section
+        title="Organizations"
+        footer="Send notifications for these organizations. Muted ones send none, including budget alerts.">
         {organizations.map((entry) => (
           <Row
             key={entry.$id}
             title={entry.name}
             accessory={
               <Toggle
-                accessibilityLabel={`Pushes from ${entry.name}`}
+                accessibilityLabel={`Notifications from ${entry.name}`}
                 disabled={prefs === null}
                 value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
                 onValueChange={(on) =>
@@ -143,14 +145,14 @@ export default function Settings() {
       {listed.length > 0 && (
         <Section
           title={organization === null ? 'Projects' : `Projects in ${organization.name}`}
-          footer="Projects with recent alerts. A muted project sends no pushes.">
+          footer="Projects with recent alerts. A muted project sends no notifications.">
           {listed.map((project) => (
             <Row
               key={project.id}
               title={project.name}
               accessory={
                 <Toggle
-                  accessibilityLabel={`Pushes from ${project.name}`}
+                  accessibilityLabel={`Notifications from ${project.name}`}
                   disabled={prefs === null}
                   value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}
                   onValueChange={(on) =>
@@ -169,6 +171,10 @@ export default function Settings() {
       <Section title="Account">
         <Row title={user?.name || 'Console account'} subtitle={user?.email} />
         <Row title="Sign out" destructive onPress={confirmSignOut} />
+      </Section>
+
+      <Section title="About">
+        <Row title="Version" value={version} />
       </Section>
     </ScrollView>
   );
