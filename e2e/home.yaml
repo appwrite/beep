@@ -8,6 +8,7 @@ name: Home
     timeout: 10000
 - assertVisible: .*Delayed Realtime events
 - assertVisible: .*Bandwidth.*
+- assertVisible: .*Users.*
 - scrollUntilVisible:
     element: storefront-prod.*
     direction: DOWN

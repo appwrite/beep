@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import type { ProjectScope } from '@/appwrite/client';
 import { loadOrganizationUsage } from '@/usage/organization';
@@ -17,8 +17,7 @@ export const organizationUsageQuery = (organizationId: string | null) =>
 export const projectUsageQuery = (project: ProjectScope | null, range: RangeId) =>
   queryOptions({
     queryKey: ['projectUsage', project?.id, range],
-    queryFn: () => loadProjectUsage(project as ProjectScope, range),
-    enabled: project !== null,
+    queryFn: project === null ? skipToken : () => loadProjectUsage(project, range),
     staleTime: 5 * 60_000,
   });
 
@@ -32,7 +31,6 @@ export const requestsQuery = (project: ProjectScope) =>
 export const resourcesQuery = (project: ProjectScope | null) =>
   queryOptions({
     queryKey: ['resources', project?.id],
-    queryFn: () => loadResources(project as ProjectScope),
-    enabled: project !== null,
+    queryFn: project === null ? skipToken : () => loadResources(project),
     staleTime: 15 * 60_000,
   });

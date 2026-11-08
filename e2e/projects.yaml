@@ -35,3 +35,22 @@ name: Projects
     element: Newest first|NEWEST FIRST
     direction: DOWN
     timeout: 10000
+# A project belongs to one organization, so switching away from it goes back to the new one's list.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://organizations
+- tapOn: Personal projects
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://projects
+- extendedWaitUntil:
+    visible: No projects in this organization yet.
+    timeout: 10000
+# The choice is remembered, so later flows get the demo organization back.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://organizations
+- tapOn: Acme Inc

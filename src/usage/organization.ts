@@ -25,7 +25,9 @@ type Day = { date: string; value: number | string };
 type Reply = {
   bandwidth: Day[];
   executions: Day[];
+  /** A day's count of every user the organization has, not the users added that day. */
   users: Day[];
+  usersTotal: number;
   storageTotal: number;
   projects: ProjectShare[];
 };
@@ -41,19 +43,26 @@ function total(points: Point[]): number {
   return points.reduce((sum, point) => sum + point.value, 0);
 }
 
-function metric(id: OrganizationMetric['id'], label: string, unit: Unit, points: Point[]): OrganizationMetric {
-  return { id, label, unit, points, total: total(points) };
+function metric(
+  id: OrganizationMetric['id'],
+  label: string,
+  unit: Unit,
+  points: Point[],
+  sum = total(points),
+): OrganizationMetric {
+  return { id, label, unit, points, total: sum };
 }
 
 function demoUsage(): OrganizationUsage {
   const day = 86_400_000;
   const to = Date.now();
   const from = to - 13 * day;
+  const users = wave(3, from, to, day, 12_800);
   return {
     metrics: [
       metric('bandwidth', 'Bandwidth', 'bytes', wave(1, from, to, day, 9_400_000_000)),
       metric('executions', 'Executions', 'count', wave(2, from, to, day, 142_000)),
-      metric('users', 'New users', 'count', wave(3, from, to, day, 640)),
+      metric('users', 'Users', 'count', users, users.at(-1)?.value ?? 0),
     ],
     storage: 214_000_000_000,
     projects: [
@@ -78,7 +87,7 @@ export async function loadOrganizationUsage(organizationId: string): Promise<Org
     metrics: [
       metric('bandwidth', 'Bandwidth', 'bytes', past(reply.bandwidth, now)),
       metric('executions', 'Executions', 'count', past(reply.executions, now)),
-      metric('users', 'New users', 'count', past(reply.users, now)),
+      metric('users', 'Users', 'count', past(reply.users, now), Number(reply.usersTotal)),
     ],
     storage: Number(reply.storageTotal),
     projects: reply.projects,

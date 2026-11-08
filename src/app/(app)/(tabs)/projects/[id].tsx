@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
@@ -31,6 +31,17 @@ export default function ProjectDetail() {
   const organizationId = organization?.$id ?? null;
   const projects = useQuery(projectsQuery(organizationId));
   const project = projects.data?.find((entry) => entry.id === id) ?? null;
+
+  // A project belongs to one organization, so switching to another goes back to that one's list.
+  const navigation = useNavigation();
+  const opened = useRef(organizationId);
+  useEffect(() => {
+    if (opened.current === null) {
+      opened.current = organizationId;
+    } else if (organizationId !== opened.current) {
+      navigation.dispatch({ type: 'POP_TO_TOP' });
+    }
+  }, [organizationId, navigation]);
 
   const [range, setRange] = useState<RangeId>('24h');
   const [metricId, setMetricId] = useState<MetricId>('requests');
