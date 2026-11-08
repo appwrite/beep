@@ -1,4 +1,4 @@
-import type { Alert } from '@/alerts/model';
+import type { Alert, Monitor } from '@/alerts/model';
 
 const minutes = (count: number) => new Date(Date.now() - count * 60_000).toISOString();
 
@@ -120,4 +120,88 @@ export const mockBudgetAlerts: Alert[] = [
     $createdAt: minutes(60 * 30),
     resolvedAt: minutes(60 * 6),
   }),
+];
+
+function monitor(
+  fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'type' | 'resourceType' | 'resourceId' | 'rules'>,
+): Monitor {
+  return {
+    $createdAt: minutes(60 * 24 * 30),
+    $updatedAt: minutes(5),
+    projectId: '',
+    window: 0,
+    cooldown: 300,
+    enabled: true,
+    notify: ['owner'],
+    critical: false,
+    status: 'ok',
+    value: null,
+    evaluatedAt: minutes(5),
+    alertId: '',
+    triggeredAt: null,
+    ...fields,
+  };
+}
+
+function budget(fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name'>, percent: number): Monitor {
+  return monitor({
+    type: 'budget',
+    resourceType: 'organization',
+    resourceId: 'acme',
+    rules: [JSON.stringify({ method: 'greaterThanEqual', attribute: 'billing.budgetUsed', values: [percent] })],
+    notify: ['owner', 'billing'],
+    value: 102.4,
+    ...fields,
+  });
+}
+
+function usage(
+  fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'projectId'>,
+  metric: string,
+  threshold: number,
+): Monitor {
+  return monitor({
+    type: 'usage',
+    resourceType: 'project',
+    resourceId: fields.projectId,
+    rules: [JSON.stringify({ method: 'greaterThan', attribute: metric, values: [threshold] })],
+    ...fields,
+  });
+}
+
+/** Monitors for demo mode: the budget ones Cloud creates from the budget settings, and some on demo projects. */
+export const mockMonitors: Monitor[] = [
+  budget(
+    {
+      $id: 'budget-100',
+      name: 'Budget cap reached',
+      critical: true,
+      status: 'firing',
+      alertId: '7b31d8a20f6c1',
+      triggeredAt: minutes(18),
+    },
+    100,
+  ),
+  budget({ $id: 'budget-90', name: 'Budget 90% used', enabled: false }, 90),
+  budget({ $id: 'budget-75', name: 'Budget 75% used', status: 'firing', triggeredAt: minutes(60 * 30) }, 75),
+  usage(
+    {
+      $id: 'egress-spike',
+      name: 'Egress spike',
+      projectId: 'storefront-prod',
+      window: 86_400,
+      critical: true,
+      status: 'firing',
+      value: 6_200_000_000,
+      alertId: '6a2f0c1e9b7d4',
+      triggeredAt: minutes(4),
+    },
+    'network.outbound',
+    5_000_000_000,
+  ),
+  usage(
+    { $id: 'storage-almost-full', name: 'Storage almost full', projectId: 'media-uploads', window: 3600 },
+    'storage',
+    150_000_000_000,
+  ),
 ];

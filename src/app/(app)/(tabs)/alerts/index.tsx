@@ -4,11 +4,14 @@ import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
+import { type Alert, isMonitor, type Monitor } from '@/alerts/model';
+import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
 import { Chip } from '@/components/chip';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
+import { projectsQuery } from '@/projects/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -24,6 +27,7 @@ export default function Alerts() {
   const query = useQuery(alertsQuery(organizationId));
   const alerts = query.data ?? null;
   const monitors = useQuery(monitorsQuery(organizationId));
+  const catalog = useQuery(projectsQuery(organizationId));
   const error = query.error?.message ?? null;
 
   // A filter belongs to one organization's alerts; switching organizations clears it.
@@ -35,20 +39,47 @@ export default function Alerts() {
 
   async function refresh() {
     setRefreshing(true);
-    await (organizationId === null ? reload() : query.refetch());
+    await (organizationId === null ? reload() : Promise.all([query.refetch(), monitors.refetch()]));
     setRefreshing(false);
   }
 
-  const shown = useMemo(() => sections((alerts ?? []).filter((alert) => matches(alert, filter))), [alerts, filter]);
-  const scopes = useMemo(() => projects(alerts ?? []), [alerts]);
+  // Alerts and monitors appear in the same pass, so the Watching section never pushes the history down.
+  const ready = alerts !== null && !monitors.isLoading;
+  const timeline = useMemo(
+    () => (ready ? sections((alerts ?? []).filter((alert) => matches(alert, filter))) : []),
+    [ready, alerts, filter],
+  );
+  const watching = useMemo(
+    () => (ready ? (monitors.data ?? []).filter((monitor) => matches(monitor, filter)) : []),
+    [ready, monitors.data, filter],
+  );
+  // Firing alerts come first; what's watched sits between them and the history.
+  const shown = useMemo((): { title: string; data: (Alert | Monitor)[] }[] => {
+    if (watching.length === 0) {
+      return timeline;
+    }
+    const at = timeline[0]?.title === 'Firing' ? 1 : 0;
+    return [...timeline.slice(0, at), { title: 'Watching', data: watching }, ...timeline.slice(at)];
+  }, [timeline, watching]);
+  const names = useMemo(
+    () => new Map((catalog.data ?? []).map((project) => [project.id, project.name])),
+    [catalog.data],
+  );
+  const scopes = useMemo(
+    () => projects([...(alerts ?? []), ...(monitors.data ?? [])], names),
+    [alerts, monitors.data, names],
+  );
   const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
+  const unset = monitors.data?.length === 0;
 
-  const summary =
-    alerts === null || (firing === 0 && monitors.isLoading)
-      ? ' '
-      : firing > 0
-        ? `${firing} firing`
-        : monitors.data === 0
+  // Without the monitors there's no telling "nothing set" from "nothing firing".
+  const summary = !ready
+    ? ' '
+    : firing > 0
+      ? `${firing} firing`
+      : monitors.isError
+        ? 'Couldn’t load monitors'
+        : unset
           ? 'No alerts set yet'
           : 'All clear';
 
@@ -62,7 +93,7 @@ export default function Alerts() {
         style={{ backgroundColor: palette.background.default }}
         contentContainerStyle={[styles.list, layout.reading]}
         sections={shown}
-        keyExtractor={(alert) => alert.$id}
+        keyExtractor={(item) => (isMonitor(item) ? `monitor-${item.$id}` : item.$id)}
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
@@ -100,28 +131,47 @@ export default function Alerts() {
           </Text>
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        renderItem={({ item }) => (
-          <AlertRow
-            alert={item}
-            onPress={() =>
-              router.push({
-                pathname: '/alerts/[id]',
-                params: { id: item.$id, organizationId: organization?.$id ?? '' },
-              })
-            }
-          />
-        )}
+        renderItem={({ item }) => {
+          const open = (id: string) =>
+            router.push({ pathname: '/alerts/[id]', params: { id, organizationId: organization?.$id ?? '' } });
+          if (isMonitor(item)) {
+            // A firing monitor leads to the alert it's firing for.
+            const alertId = item.enabled && item.status === 'firing' ? item.alertId : '';
+            return (
+              <MonitorRow
+                monitor={item}
+                project={names.get(item.projectId) ?? item.projectId}
+                onPress={alertId === '' ? undefined : () => open(alertId)}
+              />
+            );
+          }
+          return <AlertRow alert={item} onPress={() => open(item.$id)} />;
+        }}
+        ListFooterComponent={
+          monitors.isError && shown.length > 0 ? (
+            <Text style={[styles.quiet, { color: palette.foreground.tertiary }]}>
+              Couldn’t load monitors. Pull to retry.
+            </Text>
+          ) : watching.length > 0 && timeline.length === 0 ? (
+            <Text style={[styles.quiet, { color: palette.foreground.tertiary }]}>
+              {(alerts ?? []).length === 0 ? 'Nothing has fired yet.' : 'No alerts match.'}
+            </Text>
+          ) : undefined
+        }
       />
       {shown.length === 0 && (
         <View pointerEvents="none" style={styles.emptyContainer}>
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
             {organizationError?.message ??
               error ??
+              monitors.error?.message ??
               (loaded && organization === null
                 ? 'This account has no organizations yet. Create one in the console, then pull to refresh.'
-                : alerts === null
+                : !ready
                   ? 'Loading alerts…'
-                  : 'No alerts match. Monitors you’re notified on show up here.')}
+                  : unset && (alerts ?? []).length === 0
+                    ? 'No alerts set yet. Monitors you set in the console show up here.'
+                    : 'No alerts or monitors match.')}
           </Text>
         </View>
       )}
@@ -156,6 +206,11 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: space.m,
+  },
+  quiet: {
+    fontSize: 15,
+    paddingHorizontal: space.xl,
+    paddingTop: space.xl,
   },
   emptyContainer: {
     ...StyleSheet.absoluteFill,

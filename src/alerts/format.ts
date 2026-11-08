@@ -1,4 +1,4 @@
-import { type Alert, isBudget } from '@/alerts/model';
+import { type Alert, conditionOf, isBudget, type Monitor } from '@/alerts/model';
 import { bytes, compact, trim } from '@/usage/format';
 
 type Unit = 'bytes' | 'count' | 'percent' | 'gbHours';
@@ -36,17 +36,36 @@ const metrics: Record<string, Metric> = {
   'dedicatedDatabases.iopsWrite': { label: 'Write IOPS', unit: 'count', suffix: 'IOPS' },
 };
 
+/**
+ * Metrics Cloud compares by their latest sample rather than summed over the monitor's window
+ * (`app/config/alerts.php`, `kind: gauge`).
+ */
+const gauges = new Set([
+  'realtime.connections',
+  'users.mau',
+  'databases.storage',
+  'storage',
+  'files.storage',
+  'dedicatedDatabases.cpu',
+  'dedicatedDatabases.memory',
+  'dedicatedDatabases.storage',
+  'dedicatedDatabases.connections',
+]);
+
 const budget: Metric = { label: 'Budget used', unit: 'percent' };
 
-function metricOf(alert: Alert): Metric {
-  if (isBudget(alert)) {
+/** What an alert or a monitor measures. */
+type Measured = Pick<Alert, 'type' | 'resourceType' | 'metric'>;
+
+function metricOf(subject: Measured): Metric {
+  if (isBudget(subject)) {
     return budget;
   }
-  return metrics[alert.metric] ?? { label: alert.metric, unit: 'count' };
+  return metrics[subject.metric] ?? { label: subject.metric, unit: 'count' };
 }
 
-export function metricLabel(alert: Alert): string {
-  return metricOf(alert).label;
+export function metricLabel(subject: Measured): string {
+  return metricOf(subject).label;
 }
 
 const comparators: Record<Alert['comparator'], string> = {
@@ -56,13 +75,13 @@ const comparators: Record<Alert['comparator'], string> = {
   lessThanEqual: '≤',
 };
 
-export function comparatorSymbol(alert: Alert): string {
+export function comparatorSymbol(alert: Pick<Alert, 'comparator'>): string {
   return comparators[alert.comparator] ?? '>';
 }
 
 /** A reading in its metric's unit: `6.2 GB`, `12.4K executions`, `102%`. */
-export function formatValue(alert: Alert, value: number): string {
-  const metric = metricOf(alert);
+export function formatValue(subject: Measured, value: number): string {
+  const metric = metricOf(subject);
   switch (metric.unit) {
     case 'bytes':
       return bytes(value);
@@ -82,6 +101,46 @@ export function formatComparison(alert: Alert): string {
     return `peak ${formatValue(alert, alert.peak)} ${threshold}`;
   }
   return `${formatValue(alert, alert.value)} ${threshold}`;
+}
+
+const triggers: Record<Alert['comparator'], string> = {
+  greaterThan: 'fires above',
+  greaterThanEqual: 'fires at',
+  lessThan: 'fires below',
+  lessThanEqual: 'fires at or below',
+};
+
+/** `24 hours`, `7 days`, `30 minutes` */
+export function formatWindow(seconds: number): string {
+  const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+  if (seconds >= 172_800 && seconds % 86_400 === 0) {
+    return plural(seconds / 86_400, 'day');
+  }
+  if (seconds >= 3600 && seconds % 3600 === 0) {
+    return plural(seconds / 3600, 'hour');
+  }
+  return plural(Math.round(seconds / 60), 'minute');
+}
+
+/** What a monitor watches: `Outbound bandwidth over 24 hours`; gauges compare their latest sample, so no window. */
+export function formatWatched(monitor: Monitor): string {
+  const condition = conditionOf(monitor);
+  const label = metricLabel(condition);
+  if (isBudget(condition) || gauges.has(condition.metric) || monitor.window <= 0) {
+    return label;
+  }
+  return `${label} over ${formatWindow(monitor.window)}`;
+}
+
+/** `37% of budget used · fires at 75%`, `6.2 GB · fires above 8 GB`; just the threshold before a reading. */
+export function formatReading(monitor: Monitor): string {
+  const condition = conditionOf(monitor);
+  const threshold = `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
+  if (monitor.value === null) {
+    return threshold;
+  }
+  const value = formatValue(condition, monitor.value);
+  return `${isBudget(condition) ? `${value} of budget used` : value} · ${threshold}`;
 }
 
 /** How far past the threshold the reading went, from 0 to 1 and beyond, for the gauge. */

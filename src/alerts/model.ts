@@ -39,14 +39,92 @@ export type AlertList = {
   alerts: Alert[];
 };
 
-export function isBudget(alert: Alert): boolean {
-  return alert.type === 'budget' || alert.resourceType === 'organization';
+/**
+ * The console's `Monitor` model, as `GET /v1/organizations/:organizationId/monitors` returns it. Cloud creates
+ * the `budget` monitors from the organization's budget settings; `usage` monitors watch a project.
+ */
+export type Monitor = {
+  $id: string;
+  $createdAt: string;
+  $updatedAt: string;
+  name: string;
+  /** Empty for budget monitors. */
+  projectId: string;
+  /** Query strings that must all hold to fire: one compares the metric with the threshold, others scope it. */
+  rules: string[];
+  type: string;
+  resourceType: string;
+  resourceId: string;
+  /** Seconds a counter metric is summed over; gauges compare their latest value. */
+  window: number;
+  cooldown: number;
+  /** Whether the monitor is evaluated. */
+  enabled: boolean;
+  notify: string[];
+  critical: boolean;
+  status: 'ok' | 'firing';
+  /**
+   * The reading at the last evaluation in the metric's unit, percent of the budget used for budget monitors.
+   * Null before the first evaluation, or when it found no usage.
+   */
+  value: number | null;
+  evaluatedAt: string | null;
+  /** Set while the monitor fires. */
+  alertId: string;
+  triggeredAt: string | null;
+};
+
+export type MonitorList = {
+  total: number;
+  monitors: Monitor[];
+};
+
+/** What a monitor compares, in an alert's terms, so the alert formatting applies to it. */
+export type Condition = Pick<Alert, 'type' | 'resourceType' | 'metric' | 'comparator' | 'threshold'>;
+
+const comparators: Alert['comparator'][] = ['greaterThan', 'greaterThanEqual', 'lessThan', 'lessThanEqual'];
+
+type Rule = { method?: string; attribute?: string; values?: unknown[] };
+
+export function conditionOf(monitor: Monitor): Condition {
+  const condition: Condition = {
+    type: monitor.type,
+    resourceType: monitor.resourceType,
+    metric: '',
+    comparator: 'greaterThan',
+    threshold: 0,
+  };
+  for (const text of monitor.rules) {
+    let rule: Rule;
+    try {
+      rule = JSON.parse(text) as Rule;
+    } catch {
+      continue;
+    }
+    const comparator = comparators.find((method) => method === rule.method);
+    const threshold = rule.values?.[0];
+    if (comparator !== undefined && typeof threshold === 'number') {
+      return { ...condition, metric: rule.attribute ?? '', comparator, threshold };
+    }
+  }
+  return condition;
 }
 
-/** The project an alert belongs to; empty for budget alerts. */
-export function projectOf(alert: Alert): string {
-  if (isBudget(alert)) {
+export function isBudget(subject: Pick<Alert, 'type' | 'resourceType'>): boolean {
+  return subject.type === 'budget' || subject.resourceType === 'organization';
+}
+
+export function isMonitor(subject: Alert | Monitor): subject is Monitor {
+  return 'enabled' in subject;
+}
+
+/** The project an alert or monitor belongs to; empty for budget ones. */
+export function projectOf(subject: Alert | Monitor): string {
+  if (isBudget(subject)) {
     return '';
   }
-  return alert.projectId ?? (alert.resourceType === 'project' ? alert.resourceId : '');
+  if (isMonitor(subject)) {
+    return subject.projectId;
+  }
+  return subject.projectId ?? (subject.resourceType === 'project' ? subject.resourceId : '');
 }
