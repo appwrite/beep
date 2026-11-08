@@ -132,7 +132,7 @@ export function formatWatched(monitor: Monitor): string {
   return `${label} over ${formatWindow(monitor.window)}`;
 }
 
-/** `37% of budget used · fires at 75%`, `6.2 GB · fires above 8 GB`; just the threshold before a reading. */
+/** `37% used · fires at 75%`, `6.2 GB · fires above 8 GB`; just the threshold before a reading. */
 export function formatReading(monitor: Monitor): string {
   const condition = conditionOf(monitor);
   const threshold = `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
@@ -140,7 +140,7 @@ export function formatReading(monitor: Monitor): string {
     return threshold;
   }
   const value = formatValue(condition, monitor.value);
-  return `${isBudget(condition) ? `${value} of budget used` : value} · ${threshold}`;
+  return `${isBudget(condition) ? `${value} used` : value} · ${threshold}`;
 }
 
 /** How far past the threshold the reading went, from 0 to 1 and beyond, for the gauge. */

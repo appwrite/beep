@@ -70,7 +70,7 @@ export default function AlertDetail() {
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
 
   function confirmMute() {
-    Dialog.alert('Mute this monitor?', `You stop getting “${alert?.name}” alerts by push and email.`, [
+    Dialog.alert('Mute this monitor?', `You stop getting “${alert?.name}” alerts by notification and email.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Mute',

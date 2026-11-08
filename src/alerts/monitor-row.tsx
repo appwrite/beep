@@ -7,32 +7,38 @@ import { StatusPill } from '@/components/status-pill';
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-/** A monitor the organization has set: what it watches and how close the reading is to firing. */
+/**
+ * A monitor the organization has set: what it watches and how close the reading is to firing. Cloud names
+ * budget monitors after the threshold (`Budget cap reached`), which reads like something that already fired,
+ * so the row leads with the metric and the reading and keeps the name as a footnote.
+ */
 export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; project: string; onPress?: () => void }) {
   const palette = usePalette();
   const firing = monitor.enabled && monitor.status === 'firing';
-  const where = isBudget(monitor) ? 'Organization budget' : `${project} · ${formatWatched(monitor)}`;
+  const budget = isBudget(monitor);
+  const watched = budget ? 'Budget' : formatWatched(monitor);
+  const reading = monitor.enabled ? formatReading(monitor) : `Paused · ${formatReading({ ...monitor, value: null })}`;
 
   return (
     <Card
       onPress={onPress}
-      label={`${monitor.name}, firing`}
+      label={`${watched}, ${reading}, ${monitor.name}${firing ? ', firing' : ''}`}
       style={[styles.inset, firing && monitor.critical && { borderColor: palette.border.error }]}>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
-          {monitor.name}
+          {watched}
         </Text>
         <View style={styles.pills}>
           {firing && <StatusPill status="firing" />}
           {monitor.critical && <StatusPill status="critical" />}
         </View>
       </View>
-      <Text style={[styles.where, { color: palette.foreground.secondary }]} numberOfLines={1}>
-        {where}
-      </Text>
       <Text
         style={[styles.reading, { color: monitor.enabled ? palette.foreground.primary : palette.foreground.tertiary }]}>
-        {monitor.enabled ? formatReading(monitor) : `Paused · ${formatReading({ ...monitor, value: null })}`}
+        {reading}
+      </Text>
+      <Text style={[styles.where, { color: palette.foreground.tertiary }]} numberOfLines={1}>
+        {budget ? 'Organization' : project} · {monitor.name}
       </Text>
     </Card>
   );
@@ -59,7 +65,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   where: {
-    fontSize: 14,
+    fontSize: 13,
   },
   reading: {
     fontFamily: fonts.mono,

@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
-import { type Alert, isMonitor, type Monitor } from '@/alerts/model';
+import { type Alert, isBudget, isMonitor, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
+import { consoleUrl } from '@/appwrite/client';
+import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
@@ -71,6 +74,7 @@ export default function Alerts() {
   );
   const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
   const unset = monitors.data?.length === 0;
+  const narrowed = filter.firing || filter.critical || filter.scope !== 'all';
 
   // Without the monitors there's no telling "nothing set" from "nothing firing".
   const summary = !ready
@@ -114,6 +118,7 @@ export default function Alerts() {
                 onPress={() => setFilter({ ...filter, critical: !filter.critical })}
               />
               <Chip label="Budget" selected={filter.scope === 'budget'} onPress={() => toggleScope('budget')} />
+              {scopes.length > 0 && <View style={[styles.divider, { backgroundColor: palette.border.strong }]} />}
               {scopes.map((project) => (
                 <Chip
                   key={project.id}
@@ -135,13 +140,18 @@ export default function Alerts() {
           const open = (id: string) =>
             router.push({ pathname: '/alerts/[id]', params: { id, organizationId: organization?.$id ?? '' } });
           if (isMonitor(item)) {
-            // A firing monitor leads to the alert it's firing for.
+            // A firing monitor leads to the alert it's firing for; the rest to where the console shows the reading.
             const alertId = item.enabled && item.status === 'firing' ? item.alertId : '';
+            const page = isBudget(item) ? 'billing' : 'usage';
             return (
               <MonitorRow
                 monitor={item}
                 project={names.get(item.projectId) ?? item.projectId}
-                onPress={alertId === '' ? undefined : () => open(alertId)}
+                onPress={
+                  alertId === ''
+                    ? () => WebBrowser.openBrowserAsync(`${consoleUrl}/organization-${organizationId ?? ''}/${page}`)
+                    : () => open(alertId)
+                }
               />
             );
           }
@@ -160,7 +170,7 @@ export default function Alerts() {
         }
       />
       {shown.length === 0 && (
-        <View pointerEvents="none" style={styles.emptyContainer}>
+        <View pointerEvents="box-none" style={styles.emptyContainer}>
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
             {organizationError?.message ??
               error ??
@@ -173,6 +183,9 @@ export default function Alerts() {
                     ? 'No alerts set yet. Monitors you set in the console show up here.'
                     : 'No alerts or monitors match.')}
           </Text>
+          {ready && narrowed && (
+            <Button title="Clear filters" variant="secondary" onPress={() => setFilter(everything)} />
+          )}
         </View>
       )}
     </>
@@ -192,8 +205,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.l,
   },
   chips: {
+    alignItems: 'center',
     gap: space.s,
     paddingHorizontal: space.l,
+  },
+  divider: {
+    width: StyleSheet.hairlineWidth,
+    height: 20,
+    marginHorizontal: space.xs,
   },
   section: {
     fontFamily: fonts.mono,
