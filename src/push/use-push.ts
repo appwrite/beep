@@ -24,12 +24,12 @@ function open(notification: Notifications.Notification) {
 }
 
 /**
- * While signed in: registers this device for pushes, follows token rotation, and routes taps on a push
- * to its alert, including the tap that launched the app.
+ * While signed in: registers this device for pushes once it has permission (Home explains before asking),
+ * follows token rotation, and routes taps on a push to its alert, including the tap that launched the app.
  */
 export function usePush() {
   useEffect(() => {
-    registerDevice().catch((error: Error) => console.warn('Push registration failed:', error.message));
+    registerDevice(false).catch((error: Error) => console.warn('Push registration failed:', error.message));
 
     const rotation = Notifications.addPushTokenListener(({ data }) => {
       register(String(data)).catch((error: Error) => console.warn('Push token update failed:', error.message));

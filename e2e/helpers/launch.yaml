@@ -20,6 +20,12 @@ appId: io.appwrite.beep
     when:
       visible: Toggle performance monitor
     file: close-dev-menu.yaml
+# Home explains notifications before the system asks; the flows don't need them.
+- runFlow:
+    when:
+      visible: Not now
+    commands:
+      - tapOn: Not now
 - runFlow:
     when:
       visible: Allow

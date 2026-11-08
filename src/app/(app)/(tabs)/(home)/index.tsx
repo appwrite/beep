@@ -16,6 +16,7 @@ import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery, regionName } from '@/projects/api';
 import { ProjectCard, ProjectRow } from '@/projects/project-row';
+import { PermissionCard } from '@/push/permission-card';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -171,6 +172,8 @@ export default function Home() {
           </Text>
         </Card>
       </View>
+
+      <PermissionCard />
 
       <View style={styles.block}>
         <Label inset>Usage this cycle</Label>

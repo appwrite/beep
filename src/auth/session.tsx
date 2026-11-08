@@ -1,6 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
+import { Storage } from 'expo-sqlite/kv-store';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvider } from 'react-native-appwrite';
 
 import { account, client, demo } from '@/appwrite/client';
@@ -12,6 +14,12 @@ const sessionKey = 'session';
 
 /** The OAuth redirect lands on the console project's native callback scheme. */
 const callbackScheme = 'appwrite-callback-console://';
+
+/** Key of the last account the server confirmed, so the app opens signed in when it can't reach the server. */
+const accountKey = 'account';
+
+/** How often to try the server again while the account is the saved copy. */
+const retryDelay = 15_000;
 
 export type Status = 'loading' | 'signedOut' | 'mfa' | 'signedIn';
 
@@ -41,6 +49,8 @@ export function useSession(): Session {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<User | null>(null);
+  // The account shown is the saved copy, because the server couldn't be reached to confirm it.
+  const [offline, setOffline] = useState(false);
 
   const refresh = useCallback(async () => {
     if (demo) {
@@ -49,15 +59,44 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      setUser(await account.get());
+      const current = await account.get();
+      setUser(current);
+      setOffline(false);
       setStatus('signedIn');
+      await Storage.setItem(accountKey, JSON.stringify(current));
     } catch (error) {
-      setUser(null);
-      setStatus(
-        error instanceof AppwriteException && error.type === 'user_more_factors_required' ? 'mfa' : 'signedOut',
-      );
+      // Only the server saying no ends the session; no connection or a server error keeps the saved account.
+      if (error instanceof AppwriteException && error.code === 401) {
+        setUser(null);
+        setOffline(false);
+        setStatus(error.type === 'user_more_factors_required' ? 'mfa' : 'signedOut');
+        await Storage.removeItem(accountKey);
+        return;
+      }
+      const saved = await readAccount();
+      if (saved === null) {
+        setUser(null);
+        setStatus('signedOut');
+        return;
+      }
+      setUser(saved);
+      setOffline(true);
+      setStatus('signedIn');
     }
   }, []);
+
+  // Confirms the saved account once the server answers: on coming back to the app, and every so often.
+  useEffect(() => {
+    if (!offline) {
+      return;
+    }
+    const timer = setInterval(refresh, retryDelay);
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && refresh());
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [offline, refresh]);
 
   useEffect(() => {
     (async () => {
@@ -124,8 +163,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     client.setSession('');
     await SecureStore.deleteItemAsync(sessionKey);
+    await Storage.removeItem(accountKey);
     await forgetDevice();
     setUser(null);
+    setOffline(false);
     setStatus('signedOut');
   }, []);
 
@@ -135,6 +176,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   return <SessionContext value={value}>{children}</SessionContext>;
+}
+
+async function readAccount(): Promise<User | null> {
+  try {
+    const saved = await Storage.getItem(accountKey);
+    return saved === null ? null : (JSON.parse(saved) as User);
+  } catch {
+    return null;
+  }
 }
 
 /** The failure redirect carries the error as JSON with a `message`. */
