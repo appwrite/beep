@@ -1,12 +1,19 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, useAnimatedReaction } from 'react-native-reanimated';
-import { Circle, useFont } from 'react-native-skia';
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated';
+import { Canvas, Circle, Group, Skia, useFont } from 'react-native-skia';
 import { Area, CartesianChart, Line, useChartPressState } from 'victory-native';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Sparkline } from '@/charts/sparkline';
+import { useHandoff } from '@/charts/handoff';
+import { Heartbeat } from '@/charts/heartbeat';
 import { Label } from '@/components/label';
 import type { Point } from '@/usage/series';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -15,6 +22,12 @@ import { usePalette } from '@/theme/use-palette';
 const axisFont = require('@/assets/fonts/SourceCodePro-Regular.ttf');
 
 const toggleHeight = 44;
+
+/**
+ * The axis font is monospaced, so labels padded to one length take the same gutter whatever their numbers,
+ * and switching ranges doesn't resize the plot.
+ */
+const gutter = 7;
 
 const hourly = new Intl.DateTimeFormat('en', { hour: 'numeric' });
 const daily = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
@@ -63,6 +76,14 @@ export function UsageChart({
   const [spoken, setSpoken] = useState(points.length - 1);
   const [table, setTable] = useState(false);
   const offset = useRef(0);
+  const [width, setWidth] = useState(0);
+  // The heartbeat holds the chart's space, then the plot sweeps in over it from the left as it fades.
+  const { settled, sweep } = useHandoff(loading);
+  const clip = useDerivedValue(() => Skia.XYWHRect(0, 0, width * sweep.value, height));
+  const fade = useDerivedValue(() => 1 - sweep.value);
+  const axes = useAnimatedStyle(() => ({ opacity: Math.min(sweep.value * 2.5, 1) }));
+  const total = compact ? height : height + space.s + toggleHeight;
+  const beat = Math.min(height, 96);
 
   const span = points.length > 1 ? points[points.length - 1].time - points[0].time : 0;
   const step = points.length > 1 ? points[1].time - points[0].time : 0;
@@ -103,112 +124,132 @@ export function UsageChart({
 
   const selected = points[position];
 
-  if (points.length < 2) {
-    return (
-      <View style={[styles.none, { height: compact ? height : height + space.s + toggleHeight }]}>
-        {loading ? (
-          <Sparkline values={[]} height={Math.min(height, 96)} loading />
-        ) : (
-          <Text style={[styles.noneLabel, { color: palette.foreground.tertiary }]}>{empty}</Text>
-        )}
-      </View>
-    );
-  }
-
   return (
-    <View style={styles.block} onLayout={(event) => (offset.current = event.nativeEvent.layout.y)}>
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Usage chart"
-        accessibilityHint="Swipe up or down to move between points."
-        accessibilityValue={{
-          text:
-            selected === undefined ? 'No data' : `${formatPointTime(points, selected.time)}: ${format(selected.value)}`,
-        }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName === 'increment' ? 1 : -1)}
-        style={{ height }}>
-        {/* Without its font the chart draws no axes, and its plot jumps when they appear. */}
-        {font !== null && (
-          <CartesianChart
-            data={points}
-            xKey="time"
-            yKeys={['value']}
-            domain={{ y: [0, top] }}
-            domainPadding={{ top: 8 }}
-            // Matches the labels' gutter on the left, so the plot sits in the middle of the screen.
-            padding={{ right: font.getTextWidth(format(top)) + 4 }}
-            chartPressState={state}
-            chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
-            xAxis={{
-              font,
-              tickCount: 4,
-              labelColor: palette.chart.label,
-              lineWidth: 0,
-              formatXLabel: (time) =>
-                span > 2 * 86_400_000 ? daily.format(Number(time)) : hourly.format(Number(time)),
+    <View
+      style={styles.block}
+      onLayout={(event) => {
+        offset.current = event.nativeEvent.layout.y;
+        setWidth(event.nativeEvent.layout.width);
+      }}>
+      {points.length < 2 ? (
+        <View style={[styles.none, { height: total }]}>
+          {!loading && <Text style={[styles.noneLabel, { color: palette.foreground.tertiary }]}>{empty}</Text>}
+        </View>
+      ) : (
+        <>
+          <Animated.View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Usage chart"
+            accessibilityHint="Swipe up or down to move between points."
+            accessibilityValue={{
+              text:
+                selected === undefined
+                  ? 'No data'
+                  : `${formatPointTime(points, selected.time)}: ${format(selected.value)}`,
             }}
-            yAxis={[
-              {
-                font,
-                tickCount: 3,
-                labelColor: palette.chart.label,
-                lineColor: palette.chart.grid,
-                formatYLabel: (value) => format(Number(value)),
-              },
-            ]}>
-            {({ points: plotted, chartBounds }) => (
-              <>
-                <Area points={plotted.value} y0={chartBounds.bottom} color={palette.chart.fill} curveType="monotoneX" />
-                <Line points={plotted.value} color={palette.chart.line} strokeWidth={2} curveType="monotoneX" />
-                {isActive && (
-                  <Circle cx={state.x.position} cy={state.y.value.position} r={5} color={palette.chart.line} />
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={({ nativeEvent }) => adjust(nativeEvent.actionName === 'increment' ? 1 : -1)}
+            style={[{ height }, !settled && axes]}>
+            {/* Without its font the chart draws no axes, and its plot jumps when they appear. */}
+            {font !== null && (
+              <CartesianChart
+                data={points}
+                xKey="time"
+                yKeys={['value']}
+                domain={{ y: [0, top] }}
+                domainPadding={{ top: 8 }}
+                // Matches the labels' gutter on the left, so the plot sits in the middle of the screen.
+                padding={{ right: font.getTextWidth(' '.repeat(gutter)) + 4 }}
+                chartPressState={state}
+                chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
+                xAxis={{
+                  font,
+                  tickCount: 4,
+                  labelColor: palette.chart.label,
+                  lineWidth: 0,
+                  formatXLabel: (time) =>
+                    span > 2 * 86_400_000 ? daily.format(Number(time)) : hourly.format(Number(time)),
+                }}
+                yAxis={[
+                  {
+                    font,
+                    tickCount: 3,
+                    labelColor: palette.chart.label,
+                    lineColor: palette.chart.grid,
+                    formatYLabel: (value) => format(Number(value)).padStart(gutter),
+                  },
+                ]}>
+                {({ points: plotted, chartBounds }) => (
+                  <>
+                    <Group clip={clip}>
+                      <Area
+                        points={plotted.value}
+                        y0={chartBounds.bottom}
+                        color={palette.chart.fill}
+                        curveType="monotoneX"
+                      />
+                      <Line points={plotted.value} color={palette.chart.line} strokeWidth={2} curveType="monotoneX" />
+                    </Group>
+                    {isActive && (
+                      <Circle cx={state.x.position} cy={state.y.value.position} r={5} color={palette.chart.line} />
+                    )}
+                  </>
                 )}
-              </>
+              </CartesianChart>
             )}
-          </CartesianChart>
-        )}
-      </View>
-      {!compact && (
-        <Pressable accessibilityRole="button" onPress={() => setTable(!table)} style={styles.toggle}>
-          <Text style={[styles.toggleLabel, { color: palette.foreground.secondary }]}>
-            {table ? 'Hide table' : 'View as table'}
-          </Text>
-        </Pressable>
-      )}
-      {table && (
-        <Animated.View
-          entering={FadeInDown.duration(240)}
-          exiting={FadeOut.duration(120)}
-          onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
-          style={[styles.table, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
-          <View style={[styles.row, styles.head, { borderColor: palette.border.neutral }]}>
-            <Label>{step >= 86_400_000 ? 'Day' : 'Hour'}</Label>
-            <Label>Newest first</Label>
-          </View>
-          {[...points].reverse().map((point, index) => (
-            <View
-              key={point.time}
-              style={[styles.row, index > 0 && styles.divided, { borderColor: palette.border.neutral }]}
-              accessible>
-              <Text style={[styles.time, { color: palette.foreground.secondary }]}>
-                {formatPointTime(points, point.time)}
+          </Animated.View>
+          {!compact && (
+            <Pressable accessibilityRole="button" onPress={() => setTable(!table)} style={styles.toggle}>
+              <Text style={[styles.toggleLabel, { color: palette.foreground.secondary }]}>
+                {table ? 'Hide table' : 'View as table'}
               </Text>
-              <View style={styles.bar}>
-                <View
-                  style={{
-                    width: `${(point.value / top) * 100}%`,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: palette.chart.line,
-                  }}
-                />
+            </Pressable>
+          )}
+          {table && (
+            <Animated.View
+              entering={FadeInDown.duration(240)}
+              exiting={FadeOut.duration(120)}
+              onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
+              style={[
+                styles.table,
+                { backgroundColor: palette.background.primary, borderColor: palette.border.neutral },
+              ]}>
+              <View style={[styles.row, styles.head, { borderColor: palette.border.neutral }]}>
+                <Label>{step >= 86_400_000 ? 'Day' : 'Hour'}</Label>
+                <Label>Newest first</Label>
               </View>
-              <Text style={[styles.value, { color: palette.foreground.primary }]}>{format(point.value)}</Text>
-            </View>
-          ))}
-        </Animated.View>
+              {[...points].reverse().map((point, index) => (
+                <View
+                  key={point.time}
+                  style={[styles.row, index > 0 && styles.divided, { borderColor: palette.border.neutral }]}
+                  accessible>
+                  <Text style={[styles.time, { color: palette.foreground.secondary }]}>
+                    {formatPointTime(points, point.time)}
+                  </Text>
+                  <View style={styles.bar}>
+                    <View
+                      style={{
+                        width: `${(point.value / top) * 100}%`,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: palette.chart.line,
+                      }}
+                    />
+                  </View>
+                  <Text style={[styles.value, { color: palette.foreground.primary }]}>{format(point.value)}</Text>
+                </View>
+              ))}
+            </Animated.View>
+          )}
+        </>
+      )}
+      {!settled && width > 0 && (
+        <Canvas pointerEvents="none" style={[styles.heartbeat, { top: (total - beat) / 2, width, height: beat }]}>
+          <Group clip={clip} invertClip>
+            <Heartbeat width={width} height={beat} opacity={fade} />
+          </Group>
+        </Canvas>
       )}
     </View>
   );
@@ -220,6 +261,10 @@ const styles = StyleSheet.create({
   },
   none: {
     justifyContent: 'center',
+  },
+  heartbeat: {
+    position: 'absolute',
+    left: 0,
   },
   noneLabel: {
     fontSize: 14,
