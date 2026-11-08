@@ -179,6 +179,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await SecureStore.deleteItemAsync(sessionKey);
     await Storage.removeItem(accountKey);
     await forgetDevice();
+    // Again at the end, for a check the retry timer or the app coming back started while this ran.
+    generation.current += 1;
     setUser(null);
     setOffline(false);
     setStatus('signedOut');
