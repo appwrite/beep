@@ -95,7 +95,7 @@ export default function Projects() {
         ListHeaderComponent={
           <View style={styles.header}>
             <OrganizationPicker />
-            {shown.length > 0 && <Label inset>Recently updated · requests in 24h</Label>}
+            {shown.length > 0 && <Label inset>Recently updated</Label>}
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
