@@ -29,14 +29,30 @@ const samples: Project[] = [
 
 type Reply = { projects: { $id: string; name: string; region: string }[] };
 
+const page = 100;
+
+/** Every project, a page at a time, as an organization's list, search and top projects need them all. */
 export async function listProjects(organizationId: string): Promise<Project[]> {
   if (demo) {
     return organizationId === 'acme' ? samples : [];
   }
-  const reply = await call<Reply>('get', '/projects', {
-    queries: [Query.equal('teamId', organizationId), Query.orderDesc('$updatedAt'), Query.limit(100)],
-  });
-  return reply.projects.map((project) => ({ id: project.$id, name: project.name, region: project.region }));
+  const projects: Project[] = [];
+  let cursor: string | null = null;
+  do {
+    const reply: Reply = await call<Reply>('get', '/projects', {
+      queries: [
+        Query.equal('teamId', organizationId),
+        Query.orderDesc('$updatedAt'),
+        Query.limit(page),
+        ...(cursor === null ? [] : [Query.cursorAfter(cursor)]),
+      ],
+    });
+    projects.push(
+      ...reply.projects.map((project) => ({ id: project.$id, name: project.name, region: project.region })),
+    );
+    cursor = reply.projects.length === page ? reply.projects[page - 1].$id : null;
+  } while (cursor !== null);
+  return projects;
 }
 
 export const projectsQuery = (organizationId: string | null) =>

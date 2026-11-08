@@ -19,9 +19,24 @@ export const ranges: Record<RangeId, { label: string; span: number; interval: In
 
 export const rangeIds = Object.keys(ranges) as RangeId[];
 
-const steps: Record<Interval, number> = { '1h': hour, '1d': day };
+export const steps: Record<Interval, number> = { '1h': hour, '1d': day };
 
-/** The API leaves empty buckets out: a counter's are zero, and a gauge keeps its last reading. */
+/**
+ * How far back Free, Pro and Scale serve usage. The API measures from its own clock, so a request keeps an hour
+ * clear of the edge.
+ */
+const retention = 30 * day - hour;
+
+/** The first whole bucket the API will still serve. */
+export function earliest(now: number, interval: Interval): number {
+  const step = steps[interval];
+  return Math.ceil((now - retention) / step) * step;
+}
+
+/**
+ * The buckets from the one holding `from` up to `to`, which is left out. The API leaves empty buckets out: a
+ * counter's are zero, and a gauge keeps its last reading.
+ */
 export function fill(points: Point[], from: number, to: number, interval: Interval, gauge: boolean): Point[] {
   const step = steps[interval];
   const values = new Map<number, number>();
@@ -33,7 +48,7 @@ export function fill(points: Point[], from: number, to: number, interval: Interv
   // A gauge starts at its first reading: before that there's no level to show or compare against.
   let previous: number | undefined = gauge ? undefined : 0;
   const filled: Point[] = [];
-  for (let time = first; time <= to; time += step) {
+  for (let time = first; time < to; time += step) {
     const value = values.get(time) ?? (gauge ? previous : 0);
     if (value === undefined) {
       continue;
