@@ -198,7 +198,7 @@ export default function Home() {
             );
           })}
         </View>
-        {usageLoading && slow === organizationId && (
+        {usageLoading && organizationId !== null && slow === organizationId && (
           <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
             {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
           </Text>
