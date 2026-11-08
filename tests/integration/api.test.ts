@@ -1,4 +1,4 @@
-import { countMonitors, muteMonitor } from '@/alerts/api';
+import { listMonitors, muteMonitor } from '@/alerts/api';
 import { listOrganizations } from '@/organizations/api';
 import { loadPrefs, savePrefs } from '@/settings/prefs';
 
@@ -35,14 +35,16 @@ describe('mute', () => {
 });
 
 describe('monitors', () => {
-  it('counts them from the organization’s monitors, asking for a single row', async () => {
+  it('lists the organization’s monitors, budget ones first', async () => {
+    const usage = { $id: 'bandwidth-spike', type: 'usage', resourceType: 'project' };
+    const budget = { $id: 'budget-cap', type: 'budget', resourceType: 'organization' };
     const calls = fakeServer((call) =>
-      call.path === '/organizations/acme/monitors' ? { body: { total: 4, monitors: [{ $id: 'budget' }] } } : undefined,
+      call.path === '/organizations/acme/monitors' ? { body: { total: 2, monitors: [usage, budget] } } : undefined,
     );
 
-    await expect(countMonitors('acme')).resolves.toBe(4);
+    await expect(listMonitors('acme')).resolves.toEqual([budget, usage]);
     expect(calls).toEqual([expect.objectContaining({ method: 'GET', path: '/organizations/acme/monitors' })]);
-    expect(decodeURIComponent(calls[0].search)).toContain('"method":"limit","values":[1]');
+    expect(decodeURIComponent(calls[0].search)).toContain('"method":"limit","values":[100]');
   });
 });
 

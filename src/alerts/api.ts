@@ -1,7 +1,7 @@
 import { Query } from 'react-native-appwrite';
 
-import { mockBudgetAlerts, mockProjectAlerts } from '@/alerts/mock';
-import type { Alert, AlertList } from '@/alerts/model';
+import { mockBudgetAlerts, mockMonitors, mockProjectAlerts } from '@/alerts/mock';
+import { type Alert, type AlertList, isBudget, type Monitor, type MonitorList } from '@/alerts/model';
 import { call, demo } from '@/appwrite/client';
 
 /**
@@ -22,15 +22,15 @@ export async function listAlerts(organizationId: string): Promise<Alert[]> {
   return [...alerts, ...mockProjectAlerts].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
 }
 
-/** How many monitors the organization has, so an empty history can tell "nothing set" from "nothing fired". */
-export async function countMonitors(organizationId: string): Promise<number> {
+/** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
+export async function listMonitors(organizationId: string): Promise<Monitor[]> {
   if (demo) {
-    return mockBudgetAlerts.length;
+    return mockMonitors;
   }
-  const reply = await call<{ total: number }>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
-    queries: [Query.limit(1)],
+  const reply = await call<MonitorList>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
+    queries: [Query.limit(100)],
   });
-  return reply.total;
+  return [...reply.monitors].sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
 }
 
 export async function getAlert(organizationId: string, alertId: string): Promise<Alert> {

@@ -1,5 +1,5 @@
 import { formatDay } from '@/alerts/format';
-import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { type Alert, isBudget, type Monitor, projectOf } from '@/alerts/model';
 
 export type Filter = {
   firing: boolean;
@@ -10,17 +10,17 @@ export type Filter = {
 
 export const everything: Filter = { firing: false, critical: false, scope: 'all' };
 
-export function matches(alert: Alert, filter: Filter): boolean {
-  if (filter.firing && alert.status !== 'firing') {
+export function matches(subject: Alert | Monitor, filter: Filter): boolean {
+  if (filter.firing && subject.status !== 'firing') {
     return false;
   }
-  if (filter.critical && !alert.critical) {
+  if (filter.critical && !subject.critical) {
     return false;
   }
   if (filter.scope === 'budget') {
-    return isBudget(alert);
+    return isBudget(subject);
   }
-  return filter.scope === 'all' || projectOf(alert) === filter.scope;
+  return filter.scope === 'all' || projectOf(subject) === filter.scope;
 }
 
 export type Project = { id: string; name: string };

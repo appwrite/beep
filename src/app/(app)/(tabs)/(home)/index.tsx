@@ -57,8 +57,8 @@ export default function Home() {
 
   const firing = (alerts.data ?? []).filter((alert) => alert.status === 'firing');
   const critical = firing.filter((alert) => alert.critical).length;
-  // Nothing has fired either way; only the monitor count tells whether anything is watching.
-  const unset = firing.length === 0 && monitors.data === 0;
+  // Nothing has fired either way; only the monitors tell whether anything is watching.
+  const unset = firing.length === 0 && monitors.data?.length === 0;
   const quiet = unset ? 'No alerts set yet' : 'All clear';
   const incident = status.data?.incidents[0];
 

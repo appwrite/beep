@@ -1,4 +1,4 @@
-# Demo mode: the timeline, an alert, and a filter.
+# Demo mode: the timeline, an alert, a filter, and what the organization watches.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -24,3 +24,7 @@ name: Alerts
 - tapOn: Critical
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
+- scrollUntilVisible:
+    element: Budget cap reached.*
+    direction: DOWN
+    centerElement: true
