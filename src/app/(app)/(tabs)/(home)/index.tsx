@@ -29,7 +29,7 @@ import { organizationUsageQuery } from '@/usage/queries';
 import { TrendCard } from '@/usage/trend-card';
 
 /** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
-const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'New users'];
+const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'Users'];
 const projectSlots = ['first', 'second', 'third'];
 
 /** Is anything wrong, how is usage going, and what's new: in that order. */
