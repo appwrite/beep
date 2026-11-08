@@ -22,7 +22,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
   return (
     <Card
       onPress={onPress}
-      label={`${watched}, ${reading}${firing ? ', firing' : ''}`}
+      label={`${watched}, ${reading}, ${monitor.name}${firing ? ', firing' : ''}`}
       style={[styles.inset, firing && monitor.critical && { borderColor: palette.border.error }]}>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
