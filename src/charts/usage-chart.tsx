@@ -168,8 +168,11 @@ export function UsageChart({
                   tickCount: 4,
                   labelColor: palette.chart.label,
                   lineWidth: 0,
+                  // Daily buckets read as dates however few there are; hourly ones too once they run past two days.
                   formatXLabel: (time) =>
-                    span > 2 * 86_400_000 ? daily.format(Number(time)) : hourly.format(Number(time)),
+                    step >= 86_400_000 || span > 2 * 86_400_000
+                      ? daily.format(Number(time))
+                      : hourly.format(Number(time)),
                 }}
                 yAxis={[
                   {

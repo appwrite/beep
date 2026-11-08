@@ -15,6 +15,8 @@ import { sum } from '@/usage/series';
 type CardProps = {
   name: string;
   detail: string;
+  /** The figure the sparkline draws, as each line is scaled to its own peak. */
+  value?: string;
   values?: number[];
   firing?: number;
   label?: string;
@@ -23,7 +25,7 @@ type CardProps = {
 };
 
 /** The same shape loading as loaded, so a row doesn't move anything when its data arrives. */
-export function ProjectCard({ name, detail, values = [], firing = 0, label, id, loading }: CardProps) {
+export function ProjectCard({ name, detail, value, values = [], firing = 0, label, id, loading }: CardProps) {
   const palette = usePalette();
   return (
     <Card
@@ -33,7 +35,10 @@ export function ProjectCard({ name, detail, values = [], firing = 0, label, id, 
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
           {name}
         </Text>
-        {firing > 0 && <StatusPill status="firing" />}
+        <View style={styles.side}>
+          {value !== undefined && <Text style={[styles.value, { color: palette.foreground.primary }]}>{value}</Text>}
+          {firing > 0 && <StatusPill status="firing" />}
+        </View>
       </View>
       <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>
         {detail}
@@ -51,7 +56,8 @@ export function ProjectRow({ project, firing }: { project: Project; firing: numb
     <ProjectCard
       id={project.id}
       name={project.name}
-      detail={`${regionName(project.region)}${total === null ? '' : ` · ${compact(total)} requests in 24h`}`}
+      detail={`${regionName(project.region)} · requests in 24h`}
+      value={total === null ? undefined : compact(total)}
       values={requests.data?.map((point) => point.value)}
       loading={requests.data === undefined && !requests.isError}
       firing={firing}
@@ -72,6 +78,17 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 18,
+  },
+  side: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s,
+  },
+  value: {
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 18,
+    fontVariant: ['tabular-nums'],
   },
   detail: {
     fontSize: 14,

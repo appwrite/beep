@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
+import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
@@ -69,6 +70,8 @@ export default function Projects() {
       <ScreenToolbar />
       {tall && (
         <Stack.SearchBar
+          // Below the title, as on iOS 26 the system would otherwise fold it in beside the settings button.
+          placement="stacked"
           placeholder="Search projects"
           hideWhenScrolling={false}
           autoCapitalize="none"
@@ -89,7 +92,12 @@ export default function Projects() {
         onContentSizeChange={(_, size) => setContent(size)}
         keyExtractor={(project) => project.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-        ListHeaderComponent={<OrganizationPicker />}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <OrganizationPicker />
+            {shown.length > 0 && <Label inset>Recently updated · requests in 24h</Label>}
+          </View>
+        }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={<Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>}
         renderItem={({ item }) => (
@@ -105,6 +113,9 @@ export default function Projects() {
 const styles = StyleSheet.create({
   list: {
     padding: space.l,
+    gap: space.s,
+  },
+  header: {
     gap: space.s,
   },
   columns: {

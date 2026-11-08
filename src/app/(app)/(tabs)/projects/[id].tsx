@@ -107,7 +107,7 @@ export default function ProjectDetail() {
               ]}>
               <Label>{entry.label}</Label>
               <Text style={[styles.metricValue, { color: palette.foreground.primary }]}>
-                {reading === undefined ? ' ' : formatUnit(entry.unit, reading.value)}
+                {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
               </Text>
             </Pressable>
           );
@@ -140,7 +140,12 @@ export default function ProjectDetail() {
       </View>
 
       {problem !== null && current === undefined ? (
-        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
+        <View style={styles.problem}>
+          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
+          {usage.isError && (
+            <Button title="Try again" variant="secondary" loading={usage.isFetching} onPress={() => usage.refetch()} />
+          )}
+        </View>
       ) : (
         <UsageChart
           points={current?.points ?? []}
@@ -154,16 +159,21 @@ export default function ProjectDetail() {
       {!resources.isError && (
         <View style={styles.block}>
           <Label inset>In this project</Label>
-          <View style={styles.resources}>
+          {/* One panel of figures rather than a card each, as the counts don't lead anywhere. */}
+          <Card style={styles.resources}>
             {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
-              <Card key={entry.label} style={[styles.resource, layout.wide && styles.resourceWide]}>
+              <View
+                key={entry.label}
+                accessible
+                accessibilityLabel={entry.count === null ? entry.label : `${compact(entry.count)} ${entry.label}`}
+                style={[styles.resource, layout.wide && styles.resourceWide]}>
                 <Text style={[styles.count, { color: palette.foreground.primary }]}>
                   {entry.count === null ? ' ' : compact(entry.count)}
                 </Text>
                 <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
-              </Card>
+              </View>
             ))}
-          </View>
+          </Card>
         </View>
       )}
 
@@ -253,18 +263,20 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
   },
+  problem: {
+    gap: space.m,
+  },
   block: {
     gap: space.s,
   },
   resources: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.s,
+    rowGap: space.l,
   },
   resource: {
     flexGrow: 1,
     flexBasis: '30%',
-    padding: space.m,
     gap: 2,
   },
   resourceWide: {

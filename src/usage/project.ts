@@ -1,7 +1,19 @@
+import { AppwriteException } from 'react-native-appwrite';
+
 import { type ProjectScope, call, demo } from '@/appwrite/client';
 import type { Unit } from '@/usage/format';
 import { climb, wave } from '@/usage/mock';
-import { change, fill, headline, type Interval, type Point, type RangeId, ranges } from '@/usage/series';
+import {
+  change,
+  earliest,
+  fill,
+  headline,
+  type Interval,
+  type Point,
+  type RangeId,
+  ranges,
+  steps,
+} from '@/usage/series';
 
 /** The console's project overview tabs. Bandwidth and compute each add up two of the API's metrics. */
 export const projectMetrics = [
@@ -54,7 +66,12 @@ async function read(
       limit: 5000,
     },
     project,
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof AppwriteException && error.type === 'limit_history_exceeded') {
+      throw new Error('This organization’s plan doesn’t keep usage history that far back.');
+    }
+    throw error;
+  });
   const series: Record<string, Point[]> = {};
   for (const { metric, points } of page.metrics) {
     series[metric] = points.map((point) => ({ time: new Date(point.time).getTime(), value: Number(point.value) }));
@@ -81,29 +98,32 @@ function sample(project: ProjectScope, source: string, from: number, to: number,
 
 export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId): Promise<ProjectUsage> {
   const range = ranges[rangeId];
-  const to = Date.now();
-  const start = to - range.span;
-  const from = range.comparable ? start - range.span : start;
-  const step = range.interval === '1h' ? 3_600_000 : 86_400_000;
+  const step = steps[range.interval];
+  const now = Date.now();
+  // The current bucket is still filling, so counters stop before it rather than dip at the end and drag the change.
+  const end = Math.floor(now / step) * step;
+  const start = end - range.span;
+  // Thirty whole days reach past what the API keeps, so that range starts at its first whole day.
+  const from = Math.max(range.comparable ? start - range.span : start, earliest(now, range.interval));
   const events = projectMetrics.filter((metric) => !metric.gauge).flatMap((metric) => metric.sources);
   const gauges = projectMetrics.filter((metric) => metric.gauge).flatMap((metric) => metric.sources);
   const series: Record<string, Point[]> = demo
-    ? Object.fromEntries([...events, ...gauges].map((source) => [source, sample(project, source, from, to, step)]))
+    ? Object.fromEntries([...events, ...gauges].map((source) => [source, sample(project, source, from, now, step)]))
     : Object.assign(
         {},
         ...(await Promise.all([
-          read('events', project, events, from, to, range.interval),
-          read('gauges', project, gauges, from, to, range.interval),
+          read('events', project, events, from, now, range.interval),
+          read('gauges', project, gauges, from, now, range.interval),
         ])),
       );
 
   const usage = {} as ProjectUsage;
   for (const metric of projectMetrics) {
     const raw = metric.sources.flatMap((source) => series[source] ?? []);
-    const points = fill(raw, from, to, range.interval, metric.gauge);
-    const boundary = Math.floor(start / step) * step;
-    const current = points.filter((point) => point.time >= boundary);
-    const earlier = points.filter((point) => point.time < boundary);
+    // A gauge's reading is a level rather than a running total, so its current one stands.
+    const points = fill(raw, from, metric.gauge ? now : end, range.interval, metric.gauge);
+    const current = points.filter((point) => point.time >= start);
+    const earlier = points.filter((point) => point.time < start);
     usage[metric.id] = {
       points: current,
       value: headline(current, metric.gauge),
@@ -116,13 +136,13 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
   return usage;
 }
 
-/** The last 24 hours of requests, one point an hour, for a project's row. */
+/** The last 24 whole hours of requests, one point an hour, for a project's row. */
 export async function loadRequests(project: ProjectScope): Promise<Point[]> {
-  const to = Date.now();
+  const to = Math.floor(Date.now() / steps['1h']) * steps['1h'];
   const from = to - ranges['24h'].span;
   const source = 'network.requests';
   const raw = demo
-    ? sample(project, source, from, to, 3_600_000)
+    ? sample(project, source, from, to, steps['1h'])
     : ((await read('events', project, [source], from, to, '1h'))[source] ?? []);
   return fill(raw, from, to, '1h', false);
 }
