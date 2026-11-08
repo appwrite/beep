@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { Sparkline } from '@/charts/sparkline';
 import { Card } from '@/components/card';
 import { Label } from '@/components/label';
-import { fonts } from '@/theme/tokens';
+import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 type Props = {
@@ -27,16 +27,21 @@ export function MetricCard({ label, value, values, onPress, style, sparkline, lo
     shown.value = loading ? 0 : withTiming(1, { duration: 400 });
   }, [loading, shown]);
   const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
+  // Always set, never cleared, so a card that loads again (another organization) can't keep its last number.
+  const spoken = `${label}: ${loading ? 'Loading' : value.trim() || 'No data'}`;
   return (
-    <Card style={[styles.card, style]} label={`${label}: ${value}`} onPress={onPress}>
-      <Label>{label}</Label>
-      <Animated.Text
-        style={[styles.value, { color: palette.foreground.primary }, fade]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}>
-        {value}
-      </Animated.Text>
+    <Card style={[styles.card, style]} label={spoken} onPress={onPress}>
+      {/* An inert card isn't an accessibility element, so the text speaks the same label as a pressable one. */}
+      <View style={styles.text} accessible={onPress === undefined} accessibilityLabel={spoken}>
+        <Label>{label}</Label>
+        <Animated.Text
+          style={[styles.value, { color: palette.foreground.primary }, fade]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}>
+          {value}
+        </Animated.Text>
+      </View>
       {/* Blank until there's a trend, so the card keeps its height. */}
       <Sparkline values={values ?? []} height={sparkline} loading={loading} />
     </Card>
@@ -46,6 +51,9 @@ export function MetricCard({ label, value, values, onPress, style, sparkline, lo
 const styles = StyleSheet.create({
   card: {
     flex: 1,
+  },
+  text: {
+    gap: space.xs,
   },
   value: {
     fontFamily: fonts.brand,

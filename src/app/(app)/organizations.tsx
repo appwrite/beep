@@ -23,6 +23,7 @@ export default function Organizations() {
           <Row
             key={entry.$id}
             title={entry.name}
+            selected={entry.$id === organization?.$id}
             accessory={
               entry.$id === organization?.$id ? (
                 <SymbolView

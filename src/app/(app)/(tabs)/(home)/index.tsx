@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
@@ -11,6 +11,7 @@ import { Card } from '@/components/card';
 import { Label } from '@/components/label';
 import { Row, Section } from '@/components/section';
 import { projectOf } from '@/alerts/model';
+import { consoleUrl } from '@/appwrite/client';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery, regionName } from '@/projects/api';
@@ -31,6 +32,8 @@ import { TrendCard } from '@/usage/trend-card';
 /** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
 const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'Users'];
 const projectSlots = ['first', 'second', 'third'];
+/** Usage fans out to every project's region, so a large organization can take a while before anything shows. */
+const slowAfter = 2_000;
 
 /** Is anything wrong, how is usage going, and what's new: in that order. */
 export default function Home() {
@@ -66,6 +69,16 @@ export default function Home() {
   const top = [...(usage.data?.projects ?? [])].sort((a, b) => b.bandwidth - a.bandwidth).slice(0, 3);
 
   const usageLoading = usage.data === undefined && !usage.isError;
+  // The organization whose usage has been loading long enough to say so; a new one starts the wait again.
+  const [slow, setSlow] = useState<string | null>(null);
+  useEffect(() => {
+    if (!usageLoading) {
+      return;
+    }
+    const timer = setTimeout(() => setSlow(organizationId), slowAfter);
+    return () => clearTimeout(timer);
+  }, [usageLoading, organizationId]);
+  const regions = new Set((projects.data ?? []).map((project) => project.region)).size;
   const updatesLoading = updates.data === undefined && !updates.isError;
   const sparkline = layout.wide ? 64 : undefined;
   const tile = { flexBasis: layout.wide ? '22%' : '45%' } as const;
@@ -173,12 +186,23 @@ export default function Home() {
                 style={tile}
                 sparkline={sparkline}
                 loading={usageLoading}
+                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
+                onPress={
+                  label === 'Storage' && usage.data !== undefined
+                    ? () => WebBrowser.openBrowserAsync(`${consoleUrl}/organization-${organizationId}/usage`)
+                    : undefined
+                }
               />
             ) : (
               card(metric)
             );
           })}
         </View>
+        {usageLoading && slow === organizationId && (
+          <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
+            {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
+          </Text>
+        )}
         {usage.isError && usage.data === undefined && (
           <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
         )}
