@@ -25,7 +25,7 @@ const toggleHeight = 44;
 
 /**
  * The axis font is monospaced, so labels padded to one length take the same gutter whatever their numbers,
- * and switching ranges doesn't resize the plot.
+ * and switching ranges doesn't resize the plot. Longer labels, such as alert history's units, widen it.
  */
 const gutter = 7;
 
@@ -160,7 +160,7 @@ export function UsageChart({
                 domain={{ y: [0, top] }}
                 domainPadding={{ top: 8 }}
                 // Matches the labels' gutter on the left, so the plot sits in the middle of the screen.
-                padding={{ right: font.getTextWidth(' '.repeat(gutter)) + 4 }}
+                padding={{ right: font.getTextWidth(format(top).padStart(gutter)) + 4 }}
                 chartPressState={state}
                 chartPressConfig={{ pan: { activateAfterLongPress: 120 } }}
                 xAxis={{
