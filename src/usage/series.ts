@@ -21,7 +21,10 @@ export const rangeIds = Object.keys(ranges) as RangeId[];
 
 export const steps: Record<Interval, number> = { '1h': hour, '1d': day };
 
-/** How far back the API serves usage on Free, Pro and Scale. It measures from its own clock, so a request keeps an hour clear. */
+/**
+ * How far back Free, Pro and Scale serve usage. The API measures from its own clock, so a request keeps an hour
+ * clear of the edge.
+ */
 const retention = 30 * day - hour;
 
 /** The first whole bucket the API will still serve. */
