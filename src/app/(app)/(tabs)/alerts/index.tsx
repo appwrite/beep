@@ -148,7 +148,11 @@ export default function Alerts() {
           return <AlertRow alert={item} onPress={() => open(item.$id)} />;
         }}
         ListFooterComponent={
-          watching.length > 0 && timeline.length === 0 ? (
+          monitors.isError && shown.length > 0 ? (
+            <Text style={[styles.quiet, { color: palette.foreground.tertiary }]}>
+              Couldn’t load monitors. Pull to retry.
+            </Text>
+          ) : watching.length > 0 && timeline.length === 0 ? (
             <Text style={[styles.quiet, { color: palette.foreground.tertiary }]}>
               {(alerts ?? []).length === 0 ? 'Nothing has fired yet.' : 'No alerts match.'}
             </Text>
