@@ -25,6 +25,6 @@ name: Alerts
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
 - scrollUntilVisible:
-    element: Organization · Budget cap reached
+    element: Budget, .*used.*
     direction: DOWN
     centerElement: true
