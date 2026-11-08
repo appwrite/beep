@@ -53,6 +53,7 @@ export function ProjectRow({ project, firing }: { project: Project; firing: numb
       name={project.name}
       detail={`${regionName(project.region)}${total === null ? '' : ` · ${compact(total)} requests in 24h`}`}
       values={requests.data?.map((point) => point.value)}
+      loading={requests.data === undefined && !requests.isError}
       firing={firing}
       label={`${project.name}, ${regionName(project.region)}${total === null ? '' : `, ${compact(total)} requests in 24 hours`}`}
     />

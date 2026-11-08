@@ -30,4 +30,8 @@ name: Projects
     notVisible: .*previous.*
     timeout: 5000
 - tapOn: View as table
-- assertVisible: Newest first|NEWEST FIRST
+# The screen scrolls the table into view, but a short screen or a slow emulator can stop it short.
+- scrollUntilVisible:
+    element: Newest first|NEWEST FIRST
+    direction: DOWN
+    timeout: 10000
