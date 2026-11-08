@@ -28,6 +28,7 @@ jobs:
 
   release:
     name: Create the release
+    needs: verify
     runs-on: gcrunner=${{ github.run_id }}-release/runner=standard
     timeout-minutes: 5
     permissions:
@@ -41,7 +42,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.platform }}
-    needs: [verify, release]
+    needs: release
     runs-on: gcrunner=${{ github.run_id }}-${{ matrix.platform }}/runner=standard
     timeout-minutes: 90
     permissions:
