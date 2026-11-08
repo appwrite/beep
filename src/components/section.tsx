@@ -34,9 +34,11 @@ type RowProps = {
   accessory?: ReactNode;
   onPress?: () => void;
   destructive?: boolean;
+  /** The current choice in a list of options, as the organization picker's. */
+  selected?: boolean;
 };
 
-export function Row({ title, subtitle, value, accessory, onPress, destructive = false }: RowProps) {
+export function Row({ title, subtitle, value, accessory, onPress, destructive = false, selected }: RowProps) {
   const palette = usePalette();
   const content = (
     <View style={styles.row}>
@@ -66,6 +68,7 @@ export function Row({ title, subtitle, value, accessory, onPress, destructive = 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
       style={({ pressed }) => pressed && { backgroundColor: palette.overlay.pressed }}>
       {content}

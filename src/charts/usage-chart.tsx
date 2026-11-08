@@ -73,7 +73,8 @@ export function UsageChart({
   const palette = usePalette();
   const font = useFont(axisFont, 11);
   const { state, isActive } = useChartPressState({ x: 0, y: { value: 0 } });
-  const [spoken, setSpoken] = useState(points.length - 1);
+  // Null follows the newest point, so a chart whose points arrive after it mounts still speaks the latest one.
+  const [spoken, setSpoken] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const offset = useRef(0);
   const [width, setWidth] = useState(0);
@@ -89,7 +90,7 @@ export function UsageChart({
   const step = points.length > 1 ? points[1].time - points[0].time : 0;
   const top = Math.max(...points.map((point) => point.value), 1);
   const last = Math.max(points.length - 1, 0);
-  const position = Math.min(spoken, last);
+  const position = spoken === null ? last : Math.min(spoken, last);
 
   function scrub(index: number) {
     const point = points[index];
