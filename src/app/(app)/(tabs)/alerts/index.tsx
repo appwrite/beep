@@ -61,15 +61,27 @@ export default function Alerts() {
     const at = timeline[0]?.title === 'Firing' ? 1 : 0;
     return [...timeline.slice(0, at), { title: 'Watching', data: watching }, ...timeline.slice(at)];
   }, [timeline, watching]);
-  const scopes = useMemo(() => projects(alerts ?? []), [alerts]);
   const names = useMemo(
     () => new Map((catalog.data ?? []).map((project) => [project.id, project.name])),
     [catalog.data],
   );
+  const scopes = useMemo(
+    () => projects([...(alerts ?? []), ...(monitors.data ?? [])], names),
+    [alerts, monitors.data, names],
+  );
   const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
   const unset = monitors.data?.length === 0;
 
-  const summary = !ready ? ' ' : firing > 0 ? `${firing} firing` : unset ? 'No alerts set yet' : 'All clear';
+  // Without the monitors there's no telling "nothing set" from "nothing firing".
+  const summary = !ready
+    ? ' '
+    : firing > 0
+      ? `${firing} firing`
+      : monitors.isError
+        ? 'Couldn’t load monitors'
+        : unset
+          ? 'No alerts set yet'
+          : 'All clear';
 
   const toggleScope = (scope: string) => setFilter({ ...filter, scope: filter.scope === scope ? 'all' : scope });
 
@@ -148,6 +160,7 @@ export default function Alerts() {
           <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
             {organizationError?.message ??
               error ??
+              monitors.error?.message ??
               (loaded && organization === null
                 ? 'This account has no organizations yet. Create one in the console, then pull to refresh.'
                 : !ready
