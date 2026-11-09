@@ -5,7 +5,7 @@
 
 # Appwrite Beep
 
-**The Appwrite Cloud companion for iPhone, iPad and Android.** See whether anything is wrong, how each project is doing and what's new in Appwrite, and get pushed when a monitor fires. Critical monitors ring through silent mode and Do Not Disturb.
+**The Appwrite Cloud companion for every device you carry.** See whether anything is wrong, how each project is doing and what's new in Appwrite, and get pushed when a monitor fires. Critical monitors ring through silent mode and Do Not Disturb.
 
 [![CI](https://github.com/appwrite/beep/actions/workflows/ci.yml/badge.svg)](https://github.com/appwrite/beep/actions/workflows/ci.yml)
 [![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-19191C?logo=expo&logoColor=white)](https://docs.expo.dev/versions/v58.0.0/)
