@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
-import { appendFileSync, readFileSync } from 'node:fs';
 import { sign } from 'node:crypto';
+import { appendFileSync, readFileSync } from 'node:fs';
 
 const API = 'https://api.appstoreconnect.apple.com';
 const { ascAppId, ascApiKeyId, ascApiKeyIssuerId } = JSON.parse(readFileSync('eas.json', 'utf8')).submit.testflight.ios;

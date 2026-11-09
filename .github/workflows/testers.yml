@@ -10,8 +10,6 @@ on:
         description: Emails to remove, separated by spaces or commas
       group:
         description: TestFlight group to change, needed only when the app has more than one
-  push:
-    branches: [ci-testers]
 
 concurrency: testers
 
