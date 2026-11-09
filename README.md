@@ -150,6 +150,8 @@ A release is a version tag such as `0.2.0`. Publish it as a GitHub release (`gh 
 
 The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, `ASC_API_KEY` is the App Store Connect key that submits to TestFlight, and `GOOGLE_SERVICES_JSON` is an EAS file variable. Play Store submission still needs a Google Play service account key on EAS.
 
+[`testers.yml`](.github/workflows/testers.yml) manages who gets the TestFlight builds. Run it by hand to list the testers of every group, or pass emails to invite or remove first: `gh workflow run testers.yml -f invite='ada@appwrite.io grace@appwrite.io'`.
+
 ## Layout
 
 <details>

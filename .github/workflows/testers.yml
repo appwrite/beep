@@ -1,0 +1,34 @@
+name: Testers
+
+# Lists the TestFlight testers of every group, after inviting or removing the given emails.
+on:
+  workflow_dispatch:
+    inputs:
+      invite:
+        description: Emails to invite, separated by spaces or commas
+      remove:
+        description: Emails to remove, separated by spaces or commas
+      group:
+        description: TestFlight group to change, needed only when the app has more than one
+
+concurrency: testers
+
+permissions:
+  contents: read
+
+jobs:
+  testers:
+    name: Manage TestFlight testers
+    runs-on: gcrunner=${{ github.run_id }}-testers/runner=standard
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: node .github/scripts/testers.mjs
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          INVITE: ${{ inputs.invite }}
+          REMOVE: ${{ inputs.remove }}
+          GROUP: ${{ inputs.group }}
