@@ -13,6 +13,8 @@ name: Updates
 - assertVisible: .*Delayed Realtime events.*
 - assertNotVisible: .*Static sites returned 500 errors.*
 - tapOn: .*Set up APNs.*
+# The header names the section; the article's title shows once, in the body.
+- assertVisible: Changelog
 - scrollUntilVisible:
     element: .*Read on appwrite\.io
     direction: DOWN

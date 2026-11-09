@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -10,7 +9,7 @@ import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl, openConsole } from '@/appwrite/client';
 import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
@@ -157,7 +156,7 @@ export default function AlertDetail() {
         <Button
           title="Open in console"
           icon={{ ios: 'safari', android: 'open_in_new' }}
-          onPress={() => WebBrowser.openBrowserAsync(link)}
+          onPress={() => openConsole(link)}
         />
         {params.token ? (
           <Button

@@ -78,7 +78,7 @@ export default function Mfa() {
       await verify(challengeId, otp.trim());
     } catch (error) {
       setCode('');
-      Alert.alert('That code didn’t work', explain(error));
+      Alert.alert('Couldn’t verify', explain(error));
     } finally {
       setBusy(false);
     }
