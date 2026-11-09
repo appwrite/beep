@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl, openConsole } from '@/appwrite/client';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -204,7 +203,7 @@ export default function ProjectDetail() {
       <Button
         title="Open in console"
         icon={{ ios: 'safari', android: 'open_in_new' }}
-        onPress={() => WebBrowser.openBrowserAsync(`${consoleUrl}/project-${project?.region ?? ''}-${id}`)}
+        onPress={() => openConsole(`${consoleUrl}/project-${project?.region ?? ''}-${id}`)}
       />
     </ScrollView>
   );

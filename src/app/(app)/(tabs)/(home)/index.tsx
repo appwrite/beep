@@ -9,9 +9,11 @@ import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
 import { Label } from '@/components/label';
+import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { projectOf } from '@/alerts/model';
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl, openConsole } from '@/appwrite/client';
+import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery, regionName } from '@/projects/api';
@@ -52,10 +54,14 @@ export default function Home() {
   const updates = useQuery(updatesQuery);
   const { isUnread } = useUnread();
 
+  const session = useSession();
+  // Saved alerts that couldn't be refreshed are as old as their last fetch.
+  const offline = session.offline || (alerts.isError && alerts.data !== undefined);
+
   const [refreshing, setRefreshing] = useState(false);
   async function refresh() {
     setRefreshing(true);
-    await client.refetchQueries({ type: 'active' });
+    await Promise.all([session.offline && session.refresh(), client.refetchQueries({ type: 'active' })]);
     setRefreshing(false);
   }
 
@@ -114,6 +120,7 @@ export default function Home() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <ScreenToolbar />
       <OrganizationPicker />
+      {offline && <Offline since={alerts.dataUpdatedAt} />}
 
       <View style={layout.wide ? styles.row : styles.stack}>
         <Card
@@ -132,7 +139,7 @@ export default function Home() {
               }
               size={24}
               tintColor={
-                unset
+                unset || offline
                   ? palette.foreground.tertiary
                   : firing.length === 0
                     ? palette.foreground.success
@@ -192,7 +199,7 @@ export default function Home() {
                 // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
                 onPress={
                   label === 'Storage' && usage.data !== undefined
-                    ? () => WebBrowser.openBrowserAsync(`${consoleUrl}/organization-${organizationId}/usage`)
+                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
                     : undefined
                 }
               />

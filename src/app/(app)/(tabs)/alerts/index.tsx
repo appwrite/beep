@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
@@ -9,9 +8,11 @@ import { type Alert, isBudget, isMonitor, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl, openConsole } from '@/appwrite/client';
+import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { Offline } from '@/components/offline';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
@@ -40,8 +41,15 @@ export default function Alerts() {
     setFilter(everything);
   }
 
+  const session = useSession();
+  // Saved alerts that couldn't be refreshed are as old as their last fetch.
+  const offline = session.offline || (query.isError && query.data !== undefined);
+
   async function refresh() {
     setRefreshing(true);
+    if (session.offline) {
+      await session.refresh();
+    }
     await (organizationId === null ? reload() : Promise.all([query.refetch(), monitors.refetch()]));
     setRefreshing(false);
   }
@@ -106,6 +114,7 @@ export default function Alerts() {
             {Platform.OS !== 'android' && (
               <Text style={[styles.summary, { color: palette.foreground.secondary }]}>{summary}</Text>
             )}
+            {offline && <Offline since={query.dataUpdatedAt} style={styles.offline} />}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
               <Chip
                 label="Firing"
@@ -149,7 +158,7 @@ export default function Alerts() {
                 project={names.get(item.projectId) ?? item.projectId}
                 onPress={
                   alertId === ''
-                    ? () => WebBrowser.openBrowserAsync(`${consoleUrl}/organization-${organizationId ?? ''}/${page}`)
+                    ? () => openConsole(`${consoleUrl}/organization-${organizationId ?? ''}/${page}`)
                     : () => open(alertId)
                 }
               />
@@ -203,6 +212,9 @@ const styles = StyleSheet.create({
   summary: {
     fontSize: 15,
     paddingHorizontal: space.l,
+  },
+  offline: {
+    marginHorizontal: space.l,
   },
   chips: {
     alignItems: 'center',

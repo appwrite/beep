@@ -32,6 +32,8 @@ type Session = {
   signInWithOAuth: (provider: OAuthProvider.Github | OAuthProvider.Google) => Promise<void>;
   challenge: (factor: AuthenticationFactor) => Promise<string>;
   verify: (challengeId: string, otp: string) => Promise<void>;
+  /** The account shown is the saved copy, because the server couldn't be reached to confirm it. */
+  offline: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -195,8 +197,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signInWithOAuth, challenge, verify, refresh, signOut }),
-    [status, user, signIn, signInWithOAuth, challenge, verify, refresh, signOut],
+    () => ({ status, user, signIn, signInWithOAuth, challenge, verify, offline, refresh, signOut }),
+    [status, user, signIn, signInWithOAuth, challenge, verify, offline, refresh, signOut],
   );
 
   return <SessionContext value={value}>{children}</SessionContext>;

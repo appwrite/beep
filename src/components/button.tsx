@@ -34,6 +34,8 @@ export function Button({ title, onPress, variant = 'primary', icon, image, loadi
   return (
     <Pressable
       accessibilityRole="button"
+      // Set outright, so the spinner shown while loading never becomes the label.
+      accessibilityLabel={title}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
