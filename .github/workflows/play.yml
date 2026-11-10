@@ -39,7 +39,6 @@ jobs:
     timeout-minutes: 90
     env:
       BUNDLE_GEMFILE: fastlane/Gemfile
-      SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
       SUPPLY_RELEASE_STATUS: ${{ inputs.status }}
       VERSION: ${{ inputs.version }}
     steps:
@@ -50,6 +49,8 @@ jobs:
           bundler-cache: true
       - name: Upload the listing
         if: inputs.track == 'listing'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: bundle exec fastlane android listing
       # The version is built from its own tag, in app/, so the listing and lanes always come from this branch.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,4 +82,6 @@ jobs:
           curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$GITHUB_WORKSPACE/beep.aab"
       - name: Upload to Google Play
         if: inputs.track != 'listing'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: bundle exec fastlane android publish track:${{ inputs.track }} aab:"$GITHUB_WORKSPACE/beep.aab"
