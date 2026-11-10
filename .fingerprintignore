@@ -1,0 +1,3 @@
+# The Firebase file reaches an EAS build as a secret that the machine starting the build cannot read. Counted,
+# the two would disagree on the runtime version and the build would stop.
+**/eas-environment-secrets/**
