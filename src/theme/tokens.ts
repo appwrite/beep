@@ -61,11 +61,20 @@ const light = {
   overlay: {
     pressed: 'rgba(25, 25, 28, 0.04)',
   },
+  /** What cards sit on and what sits inside them. Light mode outlines a card; dark mode lifts it with its fill. */
+  surface: {
+    card: neutral[0],
+    raised: neutral[40],
+    edge: neutral[50],
+  },
   chart: {
     line: pink[500],
-    fill: 'rgba(253, 54, 110, 0.16)',
+    /** The period before, drawn dashed under the line. */
+    comparison: neutral[250],
     grid: neutral[50],
-    label: neutral[600],
+    label: neutral[500],
+    /** The rule under the finger while scrubbing. */
+    cursor: neutral[200],
   },
 };
 
@@ -104,11 +113,17 @@ const dark: Palette = {
   overlay: {
     pressed: 'rgba(255, 255, 255, 0.08)',
   },
+  surface: {
+    card: '#242427',
+    raised: neutral[800],
+    edge: 'transparent',
+  },
   chart: {
     line: pink[500],
-    fill: 'rgba(253, 54, 110, 0.2)',
-    grid: neutral[800],
+    comparison: neutral[600],
+    grid: 'rgba(255, 255, 255, 0.07)',
     label: neutral[400],
+    cursor: 'rgba(255, 255, 255, 0.24)',
   },
 };
 
@@ -134,6 +149,6 @@ export const radius = {
   xs: 6,
   s: 8,
   m: 12,
-  l: 16,
+  l: 20,
   xl: 24,
 } as const;

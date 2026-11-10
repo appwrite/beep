@@ -8,7 +8,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
-import { Label } from '@/components/label';
+import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { projectOf } from '@/alerts/model';
@@ -183,7 +183,7 @@ export default function Home() {
       <PermissionCard />
 
       <View style={styles.block}>
-        <Label inset>Usage this cycle</Label>
+        <Heading>Usage this cycle</Heading>
         <View style={styles.grid}>
           {/* One card per slot throughout, so each heartbeat hands off to its own numbers. */}
           {usageLabels.map((label) => {
@@ -225,7 +225,7 @@ export default function Home() {
               <TrendCard metric={usage.data?.metrics[0]} height={360} />
             </View>
             <View style={[styles.side, styles.stack]}>
-              <Label inset>Firing now</Label>
+              <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
                   <Text style={[styles.note, { color: palette.foreground.secondary }]}>
@@ -255,7 +255,7 @@ export default function Home() {
           </View>
           <View style={styles.row}>
             <View style={[styles.side, styles.stack]}>
-              <Label inset>Top projects</Label>
+              <Heading>Top projects</Heading>
               {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
               {top.map((share) => {
                 const project = names.get(share.projectId);
@@ -276,7 +276,7 @@ export default function Home() {
               })}
             </View>
             <View style={[styles.side, styles.stack]}>
-              <Label inset>Latest from Appwrite</Label>
+              <Heading>Latest from Appwrite</Heading>
               {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
               {(updates.data ?? []).slice(0, 2).map((update) => (
                 <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
@@ -287,25 +287,28 @@ export default function Home() {
       ) : (
         <>
           {(usageLoading || top.length > 0) && (
-            <Section title="Top projects">
-              {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
-              {top.map((share) => {
-                const project = names.get(share.projectId);
-                return (
-                  <Row
-                    key={share.projectId}
-                    title={project?.name ?? share.projectId}
-                    subtitle={`${project === undefined ? '' : `${regionName(project.region)} · `}${bytes(share.bandwidth)} bandwidth`}
-                    onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
-                  />
-                );
-              })}
-            </Section>
+            <View style={styles.block}>
+              <Heading>Top projects</Heading>
+              <Section>
+                {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
+                {top.map((share) => {
+                  const project = names.get(share.projectId);
+                  return (
+                    <Row
+                      key={share.projectId}
+                      title={project?.name ?? share.projectId}
+                      subtitle={`${project === undefined ? '' : `${regionName(project.region)} · `}${bytes(share.bandwidth)} bandwidth`}
+                      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
+                    />
+                  );
+                })}
+              </Section>
+            </View>
           )}
 
           {(updatesLoading || updates.data?.[0] !== undefined) && (
             <View style={styles.block}>
-              <Label inset>Latest from Appwrite</Label>
+              <Heading>Latest from Appwrite</Heading>
               {updates.data?.[0] === undefined ? (
                 <UpdatePlaceholder />
               ) : (
@@ -345,7 +348,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 28,
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   healthDetail: {
     fontSize: 15,
@@ -367,8 +370,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   block: {
-    gap: space.s,
-    marginTop: space.s,
+    gap: space.m,
+    marginTop: space.m,
   },
   grid: {
     flexDirection: 'row',
@@ -389,7 +392,8 @@ const styles = StyleSheet.create({
   main: {
     flex: 2,
     flexBasis: 0,
-    marginTop: space.l,
+    // Level with the first alert card, under the heading of the column beside it.
+    marginTop: 36,
   },
   note: {
     fontSize: 13,

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
@@ -10,8 +11,8 @@ import { consoleUrl, openConsole } from '@/appwrite/client';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { Chip } from '@/components/chip';
-import { Label } from '@/components/label';
+import { Heading, Label } from '@/components/label';
+import { Segments } from '@/components/segments';
 import { useOrganization } from '@/organizations/context';
 import { projectsQuery, regionName } from '@/projects/api';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -21,6 +22,16 @@ import { compact, describeChange, formatChange, formatUnit } from '@/usage/forma
 import { type MetricId, projectMetrics, resourceLabels } from '@/usage/project';
 import { projectUsageQuery, resourcesQuery } from '@/usage/queries';
 import { type Point, type RangeId, rangeIds, ranges } from '@/usage/series';
+
+/** What each count in the project is, at a glance. */
+const resourceIcons: Record<string, SymbolViewProps['name']> = {
+  Databases: { ios: 'cylinder.split.1x2', android: 'database' },
+  Functions: { ios: 'function', android: 'functions' },
+  Sites: { ios: 'globe', android: 'language' },
+  Buckets: { ios: 'folder', android: 'folder' },
+  Users: { ios: 'person.2', android: 'group' },
+  Topics: { ios: 'megaphone', android: 'campaign' },
+};
 
 export default function ProjectDetail() {
   const palette = usePalette();
@@ -62,6 +73,15 @@ export default function ProjectDetail() {
   const current = usage.data?.[metric.id];
   const projectAlerts = (alerts.data ?? []).filter((alert) => projectOf(alert) === id).slice(0, 5);
   const format = (value: number) => formatUnit(metric.unit, value);
+  // Up reads as growth, as on a revenue chart; a change that rounds to nothing takes neither colour.
+  const tone = (change: number) =>
+    Math.round(change * 100) === 0
+      ? palette.foreground.secondary
+      : change > 0
+        ? palette.foreground.success
+        : palette.foreground.error;
+  const earlier =
+    selected === null ? undefined : current?.previous?.points.find((point) => point.time === selected.time);
   const problem =
     usage.error?.message ??
     (project === null && projects.data !== undefined ? 'Project not found in this organization.' : null);
@@ -75,11 +95,11 @@ export default function ProjectDetail() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <Stack.Title>{project?.name ?? 'Project'}</Stack.Title>
 
-      <View style={styles.chips}>
-        {rangeIds.map((entry) => (
-          <Chip key={entry} label={ranges[entry].label} selected={range === entry} onPress={() => setRange(entry)} />
-        ))}
-      </View>
+      <Segments
+        options={rangeIds.map((entry) => ({ value: entry, label: ranges[entry].label }))}
+        value={range}
+        onChange={setRange}
+      />
 
       <ScrollView
         horizontal
@@ -89,24 +109,34 @@ export default function ProjectDetail() {
         {projectMetrics.map((entry) => {
           const reading = usage.data?.[entry.id];
           const active = entry.id === metric.id;
+          const figure = reading === undefined ? '' : `: ${formatUnit(entry.unit, reading.value)}`;
+          const trend = reading?.change == null ? '' : `, ${describeChange(reading.change)}`;
           return (
             <Pressable
               key={entry.id}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={`${entry.label}${reading === undefined ? '' : `: ${formatUnit(entry.unit, reading.value)}`}`}
+              accessibilityLabel={`${entry.label}${figure}${trend}`}
               onPress={() => setMetricId(entry.id)}
-              style={[
+              style={({ pressed }) => [
                 styles.metric,
                 layout.wide && styles.metricWide,
                 {
-                  backgroundColor: palette.background.primary,
-                  borderColor: active ? palette.chart.line : palette.border.neutral,
+                  backgroundColor: pressed ? palette.surface.raised : palette.surface.card,
+                  borderColor: active ? palette.chart.line : palette.surface.edge,
                 },
               ]}>
               <Label>{entry.label}</Label>
-              <Text style={[styles.metricValue, { color: palette.foreground.primary }]}>
+              <Text style={[styles.metricValue, { color: palette.foreground.primary }]} numberOfLines={1}>
                 {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
+              </Text>
+              {/* Blank without a change, so the tiles keep one height across ranges. */}
+              <Text
+                style={[
+                  styles.metricChange,
+                  { color: reading?.change == null ? palette.foreground.tertiary : tone(reading.change) },
+                ]}>
+                {reading?.change == null ? ' ' : formatChange(reading.change)}
               </Text>
             </Pressable>
           );
@@ -119,22 +149,30 @@ export default function ProjectDetail() {
             ? `${metric.label} · ${metric.gauge ? 'now' : ranges[range].label}`
             : formatPointTime(current?.points ?? [], selected.time)}
         </Label>
-        <Text style={[styles.value, { color: palette.foreground.primary }]}>
-          {current === undefined ? ' ' : format(selected?.value ?? current.value)}
-        </Text>
+        <View style={styles.figure}>
+          <Text style={[styles.value, { color: palette.foreground.primary }]} numberOfLines={1}>
+            {current === undefined ? ' ' : format(selected?.value ?? current.value)}
+          </Text>
+          {selected === null && current?.change != null && (
+            <Text
+              accessibilityLabel={`${describeChange(current.change)} from the previous ${ranges[range].label}`}
+              style={[styles.delta, { color: tone(current.change) }]}>
+              {formatChange(current.change)}
+            </Text>
+          )}
+        </View>
         {/* The line stays while scrubbing, so the chart doesn't move under the finger. */}
         <Text
           // Android keeps an old label when the prop goes away, so the blank line is a new element.
-          key={current?.change == null ? 'blank' : 'change'}
-          accessibilityLabel={
-            current?.change == null
-              ? undefined
-              : `${describeChange(current.change)} from the previous ${ranges[range].label}`
-          }
+          key={current?.previous == null ? 'blank' : 'previous'}
           style={[styles.change, { color: palette.foreground.secondary }]}>
-          {selected === null && current?.change != null
-            ? `${formatChange(current.change)} vs previous ${ranges[range].label}`
-            : ' '}
+          {current?.previous == null
+            ? ' '
+            : selected === null
+              ? `${format(current.previous.value)} previous ${ranges[range].label}`
+              : earlier === undefined
+                ? ' '
+                : `${format(earlier.value)} ${ranges[range].label} earlier`}
         </Text>
       </View>
 
@@ -148,6 +186,7 @@ export default function ProjectDetail() {
       ) : (
         <UsageChart
           points={current?.points ?? []}
+          comparison={current?.previous?.points}
           format={format}
           onSelect={setSelected}
           loading={current === undefined}
@@ -157,7 +196,7 @@ export default function ProjectDetail() {
 
       {!resources.isError && (
         <View style={styles.block}>
-          <Label inset>In this project</Label>
+          <Heading>In this project</Heading>
           {/* One panel of figures rather than a card each, as the counts don't lead anywhere. */}
           <Card style={styles.resources}>
             {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
@@ -166,6 +205,9 @@ export default function ProjectDetail() {
                 accessible
                 accessibilityLabel={entry.count === null ? entry.label : `${compact(entry.count)} ${entry.label}`}
                 style={[styles.resource, layout.wide && styles.resourceWide]}>
+                {resourceIcons[entry.label] !== undefined && (
+                  <SymbolView name={resourceIcons[entry.label]} size={18} tintColor={palette.foreground.tertiary} />
+                )}
                 <Text style={[styles.count, { color: palette.foreground.primary }]}>
                   {entry.count === null ? ' ' : compact(entry.count)}
                 </Text>
@@ -178,7 +220,7 @@ export default function ProjectDetail() {
 
       {projectAlerts.length > 0 && (
         <View style={styles.block}>
-          <Label inset>Alerts</Label>
+          <Heading>Alerts</Heading>
           <View style={styles.alerts}>
             {projectAlerts.map((alert) => (
               <AlertRow
@@ -215,10 +257,6 @@ const styles = StyleSheet.create({
     gap: space.l,
     paddingBottom: space.xxl,
   },
-  chips: {
-    flexDirection: 'row',
-    gap: space.s,
-  },
   rail: {
     marginHorizontal: -space.l,
     flexGrow: 0,
@@ -234,26 +272,44 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   metric: {
-    padding: space.m,
-    gap: space.xxs,
-    minWidth: 120,
-    borderRadius: radius.m,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
+    gap: 2,
+    minWidth: 128,
+    borderRadius: radius.l,
     borderCurve: 'continuous',
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   metricValue: {
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 18,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    marginTop: space.xxs,
+  },
+  metricChange: {
+    fontSize: 13,
+    fontWeight: '500',
   },
   hero: {
-    gap: space.xs,
+    gap: space.xxs,
+  },
+  figure: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space.s,
   },
   value: {
+    flexShrink: 1,
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 44,
     letterSpacing: -1,
+  },
+  delta: {
+    fontFamily: fonts.brand,
+    fontSize: 22,
+    letterSpacing: -0.3,
   },
   change: {
     fontSize: 15,
@@ -271,7 +327,8 @@ const styles = StyleSheet.create({
   resources: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: space.l,
+    rowGap: space.xl,
+    padding: space.xl,
   },
   resource: {
     flexGrow: 1,
@@ -284,7 +341,9 @@ const styles = StyleSheet.create({
   count: {
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 20,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    marginTop: space.xs,
   },
   resourceLabel: {
     fontSize: 13,

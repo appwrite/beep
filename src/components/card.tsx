@@ -14,7 +14,7 @@ type Props = {
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
 export function Card({ children, onPress, label, style }: Props) {
   const palette = usePalette();
-  const surface = { backgroundColor: palette.background.primary, borderColor: palette.border.neutral };
+  const surface = { backgroundColor: palette.surface.card, borderColor: palette.surface.edge };
   const pressable = onPress !== undefined;
   // Always a Pressable, inert without onPress, so a card that becomes tappable once its data arrives keeps
   // its children mounted and their animations running.
@@ -27,7 +27,7 @@ export function Card({ children, onPress, label, style }: Props) {
       style={({ pressed }) => [
         styles.card,
         surface,
-        pressed && pressable && { backgroundColor: palette.background.secondary },
+        pressed && pressable && { backgroundColor: palette.surface.raised },
         style,
       ]}>
       {children}

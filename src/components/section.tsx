@@ -3,17 +3,17 @@ import regular from 'expo-symbols/androidWeights/regular';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { fonts, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-/** An inset grouped list section, as in iOS Settings, with a Source Code Pro label. */
+/** An inset grouped list section, as in iOS Settings. */
 export function Section({ title, footer, children }: { title?: string; footer?: string; children: ReactNode }) {
   const palette = usePalette();
   const rows = Children.toArray(children);
   return (
     <View style={styles.section}>
-      {title !== undefined && <Text style={[styles.title, { color: palette.foreground.tertiary }]}>{title}</Text>}
-      <View style={[styles.card, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
+      {title !== undefined && <Text style={[styles.title, { color: palette.foreground.secondary }]}>{title}</Text>}
+      <View style={[styles.card, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
         {rows.map((row, index) => (
           <Fragment key={index}>
             {index > 0 && <View style={[styles.separator, { backgroundColor: palette.border.neutral }]} />}
@@ -81,10 +81,8 @@ const styles = StyleSheet.create({
     gap: space.s,
   },
   title: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 15,
+    fontWeight: '500',
     paddingHorizontal: space.l,
   },
   card: {

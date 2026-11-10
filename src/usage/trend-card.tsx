@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Card } from '@/components/card';
 import { Label } from '@/components/label';
-import { fonts } from '@/theme/tokens';
+import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { formatUnit } from '@/usage/format';
 import type { OrganizationMetric } from '@/usage/organization';
@@ -24,6 +24,7 @@ export function TrendCard({ metric, height }: { metric?: OrganizationMetric; hei
       <Text style={[styles.value, { color: palette.foreground.primary }]}>
         {metric === undefined ? ' ' : format(selected?.value ?? metric.total)}
       </Text>
+      <View style={styles.gap} />
       <UsageChart
         points={metric?.points ?? []}
         format={format}
@@ -39,11 +40,15 @@ export function TrendCard({ metric, height }: { metric?: OrganizationMetric; hei
 const styles = StyleSheet.create({
   card: {
     flex: 1,
+    padding: space.xl,
   },
   value: {
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 32,
-    letterSpacing: -0.6,
+    fontSize: 36,
+    letterSpacing: -0.8,
+  },
+  gap: {
+    height: space.s,
   },
 });

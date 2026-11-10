@@ -38,7 +38,16 @@ export const projectMetrics = [
 
 export type MetricId = (typeof projectMetrics)[number]['id'];
 
-export type MetricUsage = { points: Point[]; value: number; change: number | null };
+export type MetricUsage = {
+  points: Point[];
+  value: number;
+  change: number | null;
+  /**
+   * The period before, moved onto this one's times so a chart can draw it behind. Null when the range has no
+   * earlier period to compare with.
+   */
+  previous: { points: Point[]; value: number } | null;
+};
 
 export type ProjectUsage = Record<MetricId, MetricUsage>;
 
@@ -124,13 +133,16 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
     const points = fill(raw, from, metric.gauge ? now : end, range.interval, metric.gauge);
     const current = points.filter((point) => point.time >= start);
     const earlier = points.filter((point) => point.time < start);
+    const value = headline(current, metric.gauge);
+    const before = range.comparable && earlier.length > 0 ? headline(earlier, metric.gauge) : null;
     usage[metric.id] = {
       points: current,
-      value: headline(current, metric.gauge),
-      change:
-        range.comparable && earlier.length > 0
-          ? change(headline(earlier, metric.gauge), headline(current, metric.gauge))
-          : null,
+      value,
+      change: before === null ? null : change(before, value),
+      previous:
+        before === null
+          ? null
+          : { points: earlier.map((point) => ({ time: point.time + range.span, value: point.value })), value: before },
     };
   }
   return usage;

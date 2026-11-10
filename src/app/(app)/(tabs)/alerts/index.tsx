@@ -140,8 +140,8 @@ export default function Alerts() {
           </View>
         }
         renderSectionHeader={({ section }) => (
-          <Text style={[styles.section, { color: palette.foreground.tertiary }]}>
-            {section.title} · {section.data.length}
+          <Text accessibilityRole="header" style={[styles.section, { color: palette.foreground.primary }]}>
+            {section.title} <Text style={{ color: palette.foreground.tertiary }}>{section.data.length}</Text>
           </Text>
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -227,13 +227,13 @@ const styles = StyleSheet.create({
     marginHorizontal: space.xs,
   },
   section: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    paddingHorizontal: space.xl,
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 20,
+    letterSpacing: -0.2,
+    paddingHorizontal: space.l,
     paddingTop: space.xl,
-    paddingBottom: space.s,
+    paddingBottom: space.m,
   },
   separator: {
     height: space.m,

@@ -43,7 +43,9 @@ export function MetricCard({ label, value, values, onPress, style, sparkline, lo
         </Animated.Text>
       </View>
       {/* Blank until there's a trend, so the card keeps its height. */}
-      <Sparkline values={values ?? []} height={sparkline} loading={loading} />
+      <View style={styles.trend}>
+        <Sparkline values={values ?? []} height={sparkline} loading={loading} />
+      </View>
     </Card>
   );
 }
@@ -53,12 +55,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   text: {
-    gap: space.xs,
+    gap: space.xxs,
   },
   value: {
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 24,
-    letterSpacing: -0.3,
+    fontSize: 26,
+    letterSpacing: -0.5,
+  },
+  trend: {
+    marginTop: space.s,
   },
 });
