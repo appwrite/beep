@@ -72,8 +72,15 @@ jobs:
       - name: Build the app bundle on EAS
         if: inputs.track != 'listing'
         working-directory: app
+        env:
+          ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
+          ANALYTICS_PROJECT_ID: ${{ vars.ANALYTICS_PROJECT_ID }}
+          ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
         run: |
           npm ci
+          # Where usage analytics go, as a .env file EAS inlines into the bundle; unset, the build sends none.
+          printf 'EXPO_PUBLIC_ANALYTICS_ENDPOINT=%s\nEXPO_PUBLIC_ANALYTICS_PROJECT_ID=%s\nEXPO_PUBLIC_ANALYTICS_PROPERTY_ID=%s\n' "$ANALYTICS_ENDPOINT" "$ANALYTICS_PROJECT_ID" "$ANALYTICS_PROPERTY_ID" > .env
+          git add .env
           # The tag is the version. EAS builds from the committed tree, so the stamp is committed locally (never pushed).
           npm version "$VERSION" --no-git-tag-version --allow-same-version
           node -e 'const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json")); app.expo.version = process.argv[1]; fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");' "$VERSION"

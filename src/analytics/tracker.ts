@@ -7,12 +7,14 @@ import { Analytics, Client } from 'react-native-appwrite';
 import { bundleId } from '@/appwrite/client';
 
 /**
- * Beep's own usage goes to an analytics property in Appwrite's `beep` project, not to the console project
- * the app signs in to. Both IDs are public: sending an event needs no session and no key.
+ * Beep's own usage goes to an analytics property in a project of Appwrite's, not to the console project the
+ * app signs in to. The build names it (release builds take these from repository variables), and one that
+ * names none, such as a development build, sends nothing. None of them is secret: sending an event needs no
+ * session and no key.
  */
-const endpoint = 'https://fra.cloud.appwrite.io/v1';
-const projectId = 'beep';
-const propertyId = 'beep';
+const endpoint = process.env.EXPO_PUBLIC_ANALYTICS_ENDPOINT;
+const projectId = process.env.EXPO_PUBLIC_ANALYTICS_PROJECT_ID;
+const propertyId = process.env.EXPO_PUBLIC_ANALYTICS_PROPERTY_ID;
 
 /** Screens are reported as URLs under this base, as the Flutter SDK does, so the hostname is the platform. */
 const base = `app://${Platform.OS}`;
@@ -38,13 +40,13 @@ function userAgent(): string {
     : `${app} (iPhone; CPU iPhone OS ${underscored} like Mac OS X)`;
 }
 
-const client = new Client().setEndpoint(endpoint).setProject(projectId).setPlatform(bundleId);
-client.headers['User-Agent'] = userAgent();
-
-const analytics = new Analytics(client);
-
-/** Development builds send nothing unless `EXPO_PUBLIC_ANALYTICS=1`, so local runs and tests stay out of the numbers. */
-const available = !__DEV__ || process.env.EXPO_PUBLIC_ANALYTICS === '1';
+const analytics =
+  endpoint && projectId && propertyId
+    ? new Analytics(new Client().setEndpoint(endpoint).setProject(projectId).setPlatform(bundleId))
+    : null;
+if (analytics !== null) {
+  analytics.client.headers['User-Agent'] = userAgent();
+}
 
 /** The person's choice in Settings, kept on this device so it holds before sign-in too. */
 const sharingKey = 'analytics-sharing';
@@ -74,7 +76,7 @@ let current = '/';
 
 /** Sends one event. Analytics never gets in the app's way: a failure is dropped. */
 export function track(name: string, event: Event = {}): void {
-  if (!available || !isSharing()) {
+  if (analytics === null || !propertyId || !isSharing()) {
     return;
   }
   const props = { appVersion: version, ...event.props };
