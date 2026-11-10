@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
+  useReducedMotion,
 } from 'react-native-reanimated';
 import { Canvas, Circle, Group, Skia, useFont } from 'react-native-skia';
 import { Area, CartesianChart, Line, useChartPressState } from 'victory-native';
@@ -71,6 +72,7 @@ export function UsageChart({
   onTable,
 }: Props) {
   const palette = usePalette();
+  const reduced = useReducedMotion();
   const font = useFont(axisFont, 11);
   const { state, isActive } = useChartPressState({ x: 0, y: { value: 0 } });
   // Null follows the newest point, so a chart whose points arrive after it mounts still speaks the latest one.
@@ -212,14 +214,10 @@ export function UsageChart({
           )}
           {table && (
             <Animated.View
-              entering={FadeInDown.duration(240)}
-              exiting={FadeOut.duration(120)}
-              onLayout={(event) => {
-                const start = offset.current + event.nativeEvent.layout.y;
-                // Android runs a scroll command ahead of views still waiting to mount, so one sent now can
-                // run before the table exists and stop short. A frame later the table is there.
-                requestAnimationFrame(() => onTable?.(start));
-              }}
+              // With animations off, Reanimated can leave an entering view at its first frame, invisible.
+              entering={reduced ? undefined : FadeInDown.duration(240)}
+              exiting={reduced ? undefined : FadeOut.duration(120)}
+              onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
               style={[
                 styles.table,
                 { backgroundColor: palette.background.primary, borderColor: palette.border.neutral },

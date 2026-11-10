@@ -44,4 +44,9 @@ done
 bundle=$(curl -sf -H "expo-platform: $platform" -H 'accept: application/expo+json,application/json' http://localhost:8081/ | jq -r .launchAsset.url)
 curl -sf --max-time 420 -o /dev/null "$bundle"
 
-maestro test --format junit --output artifacts/maestro.xml --debug-output artifacts/maestro "$@" e2e
+failed=0
+for round in $(seq 1 20); do
+  maestro test --debug-output "artifacts/maestro/$round" "$@" e2e/projects.yaml > "artifacts/round-$round.log" 2>&1 || { failed=$((failed + 1)); echo "round $round failed"; }
+done
+echo "Projects flow: $failed of 20 rounds failed"
+[ "$failed" -eq 0 ]
