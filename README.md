@@ -27,6 +27,7 @@ Beep is for reading and triage. Everything else stays in the console.
 - **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
+- **Usage analytics**, sent to Appwrite Analytics so we can see how Beep is used: which screens open (as routes like `/projects/:id`, never an ID or a name), time in the app, sign-ins by method, opened pushes and muted monitors. It needs no account and stores nothing on the device, and **Share usage analytics** in Settings turns it off.
 
 ## How it works
 
@@ -59,6 +60,7 @@ flowchart LR
 | Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                             |
 | Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
 | Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
+| Analytics     | `analytics.createEvent` on the project and property the build names, with no session and a user agent naming the system                    |
 | Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
 
 </details>
@@ -78,6 +80,7 @@ npm start         # Metro for the dev client
 | -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
 | `EXPO_PUBLIC_DEMO=1`       | Metro          | Signs in a sample account with sample data, in development builds only                                       |
 | `EXPO_PUBLIC_CLOUD_ORIGIN` | Metro or build | Points the app at another Cloud environment. Defaults to production                                          |
+| `EXPO_PUBLIC_ANALYTICS_*`  | Metro or build | Where usage analytics go: `_ENDPOINT`, `_PROJECT_ID` and `_PROPERTY_ID`. Without all three, none are sent    |
 | `GOOGLE_SERVICES_JSON`     | Android build  | Path to the Firebase project's `google-services.json`. Without it the app runs but can't register for pushes |
 
 ### Demo mode
@@ -145,6 +148,8 @@ For end-to-end tests, install Maestro, start a simulator or emulator with the de
 
 A release is a version tag such as `0.2.0`. Publish it as a GitHub release (`gh release create 0.2.0 --generate-notes`), or push the tag and [`release.yml`](.github/workflows/release.yml) creates the release. The workflow runs the checks and tests, sets the app version from the tag, and builds on [EAS](https://docs.expo.dev/eas/) against production. iOS goes to TestFlight, Android goes to Google Play's internal testing track, and the Android `preview` APK, which installs directly on test phones, is attached to the release. The Play release is a draft to roll out in the Play Console until the `PLAY_RELEASE_STATUS` repository variable is set to `completed`, which Google only accepts once it has reviewed the app.
 
+Release builds send usage analytics to the project the `ANALYTICS_ENDPOINT`, `ANALYTICS_PROJECT_ID` and `ANALYTICS_PROPERTY_ID` repository variables name. The workflows write them into the build as the `EXPO_PUBLIC_ANALYTICS_*` variables, and a build made without them sends none.
+
 The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, `ASC_API_KEY` is the App Store Connect key that submits to TestFlight, and `GOOGLE_SERVICES_JSON` is an EAS file variable.
 
 [`play.yml`](.github/workflows/play.yml) publishes a released version to another Google Play track, or again to the same one. Run it by hand with the version and a track: `gh workflow run play.yml -f version=0.2.4 -f track=internal`. It builds that tag's app bundle on EAS and uploads it with [fastlane](https://docs.fastlane.tools), using the Google Play service account key in the `PLAY_STORE_JSON_KEY` secret. The store listing lives in `fastlane/metadata/android`, and `-f track=listing` uploads it without a build. Its screenshots and feature graphic are rendered from [`docs/play.html`](docs/play.html).
@@ -159,6 +164,7 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | Path                | What                                                                    |
 | ------------------- | ----------------------------------------------------------------------- |
 | `src/app`           | Expo Router screens                                                     |
+| `src/analytics`     | Beep's own usage analytics: screens, time in the app and a few actions  |
 | `src/appwrite`      | The console client, and raw calls for routes the SDK has no method for  |
 | `src/auth`          | Session: email/password, GitHub/Google OAuth, MFA, sign-out             |
 | `src/push`          | Push permission, target registration, tap routing, Android channels     |

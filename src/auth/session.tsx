@@ -5,6 +5,7 @@ import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, us
 import { AppState } from 'react-native';
 import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvider } from 'react-native-appwrite';
 
+import { track } from '@/analytics/tracker';
 import { account, client, demo } from '@/appwrite/client';
 import { demoUser } from '@/auth/demo';
 import { forgetDevice } from '@/push/device';
@@ -131,6 +132,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       await account.createEmailPasswordSession({ email, password });
+      track('sign_in', { props: { method: 'email' } });
       await refresh();
     },
     [refresh],
@@ -158,6 +160,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       client.setSession(secret);
       await SecureStore.setItemAsync(sessionKey, secret);
+      track('sign_in', { props: { method: provider } });
       await refresh();
     },
     [refresh],

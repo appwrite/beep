@@ -1,3 +1,4 @@
 ios
 package-lock.json
 android
+.playwright-mcp

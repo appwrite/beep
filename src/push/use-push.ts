@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
+import { track } from '@/analytics/tracker';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
 import { readPush } from '@/push/payload';
@@ -20,6 +21,7 @@ function open(notification: Notifications.Notification) {
     pathname: '/alerts/[id]',
     params: { id: push.alertId, organizationId: push.organizationId, url: push.url, token: push.unsubscribeToken },
   });
+  track('push_opened', { path: '/alerts/:id', props: { status: push.status } });
   Notifications.clearLastNotificationResponse();
 }
 

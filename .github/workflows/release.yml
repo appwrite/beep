@@ -72,8 +72,15 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       # The tag is the version. EAS builds from the committed tree, so the stamp is committed locally (never pushed).
+      # Where usage analytics go rides along as a .env file, which EAS inlines into the bundle; unset, the build sends none.
       - name: Stamp the version
+        env:
+          ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
+          ANALYTICS_PROJECT_ID: ${{ vars.ANALYTICS_PROJECT_ID }}
+          ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
         run: |
+          printf 'EXPO_PUBLIC_ANALYTICS_ENDPOINT=%s\nEXPO_PUBLIC_ANALYTICS_PROJECT_ID=%s\nEXPO_PUBLIC_ANALYTICS_PROPERTY_ID=%s\n' "$ANALYTICS_ENDPOINT" "$ANALYTICS_PROJECT_ID" "$ANALYTICS_PROPERTY_ID" > .env
+          git add .env
           npm version "$GITHUB_REF_NAME" --no-git-tag-version --allow-same-version
           node -e 'const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json")); app.expo.version = process.argv[1]; fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");' "$GITHUB_REF_NAME"
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qam "chore: release $GITHUB_REF_NAME"
