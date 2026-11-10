@@ -13,6 +13,8 @@ import { usePalette } from '@/theme/use-palette';
 export function Baseline({ alert, monitor, onAdjust }: { alert: Alert; monitor: Monitor; onAdjust: () => void }) {
   const palette = usePalette();
   const multiple = formatMultiple(alert);
+  // A monitor that fires below its threshold is cleared by lowering it, and what it caught was a dip.
+  const below = alert.comparator.startsWith('less');
 
   return (
     <View style={[styles.card, { backgroundColor: palette.background.warningWeak }]}>
@@ -21,8 +23,9 @@ export function Baseline({ alert, monitor, onAdjust }: { alert: Alert; monitor: 
       </Text>
       <Text style={[styles.body, { color: palette.foreground.secondary }]}>
         That is longer than the {formatWindow(monitor.window)} this monitor adds up, so this is the project’s usual
-        level, not a spike{multiple === null ? '' : `: ${multiple} the threshold right now`}. Raise the threshold and
-        the alert resolves at the next check.
+        level, not a {below ? 'dip' : 'spike'}
+        {multiple === null ? '' : `: ${multiple} the threshold right now`}. {below ? 'Lower' : 'Raise'} the threshold
+        and the alert resolves at the next check.
       </Text>
       <Button
         title="Adjust threshold"
