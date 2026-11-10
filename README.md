@@ -13,9 +13,6 @@
 
 [What it does](#what-it-does) · [Run](#run) · [How it works](#how-it-works) · [Critical alerts](#critical-alerts) · [Tests and CI](#tests-and-ci) · [Releases](#releases)
 
-> [!NOTE]
-> Beep isn't released yet. Android has been tested end to end against staging with real FCM pushes. iOS has its APNs key and builds without Apple's Critical Alerts entitlement until Apple grants it, so critical pushes arrive there as normal ones. Production has the app's origins and push keys, and real pushes arrive through it. [appwrite-labs/cloud#7206](https://github.com/appwrite-labs/cloud/issues/7206) tracks the plan and the server work.
-
 ## What it does
 
 Beep is for reading and triage. Everything else stays in the console.
