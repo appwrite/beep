@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a version tag (or publishing a GitHub release, which creates one) ships that version:
-# iOS goes to TestFlight and the Android APK is attached to the release.
+# iOS goes to TestFlight, Android goes to Google Play's internal testing track, and the Android APK is attached
+# to the release.
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
@@ -41,9 +42,9 @@ jobs:
             gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes --verify-tag
 
   build:
-    name: Build ${{ matrix.platform }}
+    name: Build ${{ matrix.platform }} (${{ matrix.profile }})
     needs: release
-    runs-on: gcrunner=${{ github.run_id }}-${{ matrix.platform }}/runner=standard
+    runs-on: gcrunner=${{ github.run_id }}-${{ matrix.profile }}/runner=standard
     timeout-minutes: 90
     permissions:
       contents: write
@@ -55,6 +56,8 @@ jobs:
             profile: testflight
           - platform: android
             profile: preview
+          - platform: android
+            profile: production
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -84,8 +87,26 @@ jobs:
           printf '%s\n' "$ASC_API_KEY" > asc.p8
           eas submit --platform ios --profile testflight --id "$(jq -r '.[0].id' build.json)" --non-interactive
       - name: Attach the APK
-        if: matrix.platform == 'android'
+        if: matrix.profile == 'preview'
         run: |
           apk="beep-$GITHUB_REF_NAME.apk"
           curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$apk"
           gh release upload "$GITHUB_REF_NAME" "$apk" -R "$GITHUB_REPOSITORY" --clobber
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        if: matrix.profile == 'production'
+        env:
+          BUNDLE_GEMFILE: fastlane/Gemfile
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      # A new app that has never been reviewed only accepts draft releases, which are rolled out by hand in the
+      # Play Console. Set the PLAY_RELEASE_STATUS repository variable to completed once Google has reviewed it.
+      - name: Upload to Google Play
+        if: matrix.profile == 'production'
+        env:
+          BUNDLE_GEMFILE: fastlane/Gemfile
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
+          SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+        run: |
+          curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$RUNNER_TEMP/beep.aab"
+          bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
