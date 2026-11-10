@@ -44,3 +44,7 @@ example
 
 # Firebase config for Android pushes, passed with GOOGLE_SERVICES_JSON
 google-services.json
+
+# fastlane
+fastlane/report.xml
+fastlane/README.md
