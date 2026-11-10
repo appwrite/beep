@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeInDown,
   FadeOut,
@@ -39,10 +39,16 @@ const toggleHeight = 44;
 const dates = 24;
 
 /** Between the plot's right edge and the values of its gridlines. */
-const gap = space.m;
+const gap = space.s;
 
-/** The gutter holds at least this label, so switching ranges or metrics rarely resizes the plot. */
-const widest = '00.0 GB';
+/** Glyphs such as K draw a little past their advance, so right-aligned values stop short of the canvas's edge. */
+const overhang = 2;
+
+/** A chart is about half as tall as it is wide, between these heights. */
+const shape = { ratio: 0.5, min: 150, max: 260 };
+
+/** The page's and a card's padding on both sides, to estimate a chart's width before it has measured itself. */
+const inset = 2 * (space.l + space.xl);
 
 const hourly = new Intl.DateTimeFormat('en', { hour: 'numeric' });
 const daily = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' });
@@ -55,6 +61,7 @@ type Props = {
   format: (value: number) => string;
   /** The value under the finger, or null when nothing is held. */
   onSelect: (point: Point | null) => void;
+  /** A fixed height. Without one, the chart takes its height from its width. */
   height?: number;
   /** Leaves out the table, where the same numbers are a tap away on the detail screen. */
   compact?: boolean;
@@ -94,7 +101,7 @@ export function UsageChart({
   comparison,
   format,
   onSelect,
-  height = 220,
+  height: fixed,
   compact = false,
   loading = false,
   empty = 'Not enough data yet.',
@@ -109,6 +116,11 @@ export function UsageChart({
   const [table, setTable] = useState(false);
   const offset = useRef(0);
   const [width, setWidth] = useState(0);
+  // Until the chart has measured itself, the window stands in for its width, so it opens at the height it keeps.
+  const window = useWindowDimensions();
+  const height =
+    fixed ??
+    Math.round(Math.min(Math.max((width > 0 ? width : window.width - inset) * shape.ratio, shape.min), shape.max));
   // The heartbeat holds the chart's space, then the plot sweeps in over it from the left as it fades.
   const { settled, sweep } = useHandoff(loading);
   const clip = useDerivedValue(() => Skia.XYWHRect(0, 0, width * sweep.value, height));
@@ -127,8 +139,7 @@ export function UsageChart({
   const peak = Math.max(...points.map((point) => point.value), 1);
   const top = ceiling(Math.max(peak, ...(compared ? comparison.map((point) => point.value) : [])));
   const ticks = [0, top / 2, top];
-  const gutter =
-    font === null ? 0 : Math.max(font.getTextWidth(widest), ...ticks.map((tick) => font.getTextWidth(format(tick))));
+  const gutter = font === null ? 0 : Math.max(...ticks.map((tick) => font.getTextWidth(format(tick))));
   const last = Math.max(points.length - 1, 0);
   const position = spoken === null ? last : Math.min(spoken, last);
   // Daily buckets read as dates however few there are; hourly ones too once they run past two days. The label
@@ -217,8 +228,9 @@ export function UsageChart({
                           color={palette.chart.grid}
                           strokeWidth={StyleSheet.hairlineWidth * 2}
                         />
+                        {/* Right-aligned, so the values end where the card's padding starts. */}
                         <Caption
-                          x={chartBounds.right + gap}
+                          x={chartBounds.right + gap + gutter - font.getTextWidth(format(tick)) - overhang}
                           y={yScale(tick) + font.getSize() * 0.35}
                           text={format(tick)}
                           font={font}

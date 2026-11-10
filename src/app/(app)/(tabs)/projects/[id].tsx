@@ -129,17 +129,16 @@ export default function ProjectDetail() {
                 },
               ]}>
               <Label>{entry.label}</Label>
-              <Text style={[styles.metricValue, { color: palette.foreground.primary }]} numberOfLines={1}>
-                {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
-              </Text>
-              {/* Blank without a change, so the tiles keep one height across ranges. */}
-              <Text
-                style={[
-                  styles.metricChange,
-                  { color: reading?.change == null ? palette.foreground.tertiary : tone(reading.change) },
-                ]}>
-                {reading?.change == null ? ' ' : formatChange(reading.change)}
-              </Text>
+              <View style={styles.metricFigure}>
+                <Text style={[styles.metricValue, { color: palette.foreground.primary }]} numberOfLines={1}>
+                  {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
+                </Text>
+                {reading?.change != null && (
+                  <Text style={[styles.metricChange, { color: tone(reading.change) }]}>
+                    {formatChange(reading.change)}
+                  </Text>
+                )}
+              </View>
             </Pressable>
           );
         })}
@@ -284,20 +283,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.l,
     paddingVertical: space.m,
     gap: 2,
-    minWidth: 128,
+    minWidth: 152,
     borderRadius: radius.l,
     borderCurve: 'continuous',
     borderWidth: 1.5,
   },
+  metricFigure: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: space.xs,
+    marginTop: space.xxs,
+  },
   metricValue: {
+    flexShrink: 1,
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 22,
     letterSpacing: -0.3,
-    marginTop: space.xxs,
   },
   metricChange: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '500',
   },
   chart: {
