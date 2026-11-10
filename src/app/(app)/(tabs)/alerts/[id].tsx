@@ -8,6 +8,7 @@ import { comparatorSymbol, formatDateTime, formatDuration, formatValue, metricLa
 import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
+import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { Button } from '@/components/button';
@@ -79,6 +80,7 @@ export default function AlertDetail() {
           try {
             await muteMonitor(params.token ?? '');
             setMuted(true);
+            track('monitor_muted');
           } catch (caught) {
             Dialog.alert('Couldn’t mute the monitor', caught instanceof Error ? caught.message : String(caught));
           } finally {

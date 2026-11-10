@@ -30,6 +30,7 @@ Beep is for reading and triage. Everything else stays in the console.
 - **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
+- **Usage analytics**, sent to Appwrite Analytics so we can see how Beep is used: which screens open (as routes like `/projects/:id`, never an ID or a name), time in the app, sign-ins by method, opened pushes and muted monitors. It needs no account and stores nothing on the device, and **Share usage analytics** in Settings turns it off.
 
 ## How it works
 
@@ -49,20 +50,21 @@ flowchart LR
 <details>
 <summary>Every piece and the route behind it</summary>
 
-| Piece         | How                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                       |
-| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                    |
-| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }` |
-| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                |
-| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                          |
-| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                            |
-| Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                           |
-| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`  |
-| Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                             |
-| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
-| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
+| Piece         | How                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                               |
+| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                            |
+| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`         |
+| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                        |
+| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                                  |
+| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, a raw call since the client SDK has no method for it                                    |
+| Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                                   |
+| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`          |
+| Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                                     |
+| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                                       |
+| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                               |
+| Analytics     | `analytics.createEvent` on `https://fra.cloud.appwrite.io/v1`, project `beep`, property `beep`, with no session and a user agent naming the system |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                           |
 
 </details>
 
@@ -81,6 +83,7 @@ npm start         # Metro for the dev client
 | -------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
 | `EXPO_PUBLIC_DEMO=1`       | Metro          | Signs in a sample account with sample data, in development builds only                                       |
 | `EXPO_PUBLIC_CLOUD_ORIGIN` | Metro or build | Points the app at another Cloud environment. Defaults to production                                          |
+| `EXPO_PUBLIC_ANALYTICS=1`  | Metro          | Sends usage analytics from a development build, which is otherwise silent                                    |
 | `GOOGLE_SERVICES_JSON`     | Android build  | Path to the Firebase project's `google-services.json`. Without it the app runs but can't register for pushes |
 
 ### Demo mode
@@ -162,6 +165,7 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | Path                | What                                                                    |
 | ------------------- | ----------------------------------------------------------------------- |
 | `src/app`           | Expo Router screens                                                     |
+| `src/analytics`     | Beep's own usage analytics: screens, time in the app and a few actions  |
 | `src/appwrite`      | The console client, and raw calls for routes the SDK has no method for  |
 | `src/auth`          | Session: email/password, GitHub/Google OAuth, MFA, sign-out             |
 | `src/push`          | Push permission, target registration, tap routing, Android channels     |

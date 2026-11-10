@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { useTracking } from '@/analytics/use-tracking';
 import { SessionProvider, useSession } from '@/auth/session';
 import { forgetQueries, QueryProvider } from '@/query/provider';
 import { palettes, pink } from '@/theme/tokens';
@@ -30,6 +31,7 @@ function Navigator() {
   // The splash stays until the saved answers are back, so the app opens on data rather than on blanks.
   const restoring = useIsRestoring();
   const ready = status !== 'loading' && !restoring;
+  useTracking(ready);
   const header = useHeader();
   const { contentStyle } = useHeader({ sides: true });
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';

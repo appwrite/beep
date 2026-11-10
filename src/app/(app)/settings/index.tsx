@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
 import { alertsQuery } from '@/alerts/queries';
+import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
@@ -38,6 +39,7 @@ export default function Settings() {
   const { prefs, update } = usePrefs();
   const [permission, setPermission] = useState<Permission | null>(null);
   const [critical, setCritical] = useState<Critical | null>(null);
+  const [sharing, setShared] = useState(isSharing);
 
   useEffect(() => {
     const check = () => {
@@ -172,6 +174,24 @@ export default function Settings() {
       <Section title="Account">
         <Row title={user?.name || 'Console account'} subtitle={user?.email} />
         <Row title="Sign out" destructive onPress={confirmSignOut} />
+      </Section>
+
+      <Section
+        title="Privacy"
+        footer={`The screens you open, a few actions and how long Beep is in use, never your projects or their data. This setting stays on this ${deviceName}.`}>
+        <Row
+          title="Share usage analytics"
+          subtitle="Help improve Beep"
+          accessory={
+            <Toggle
+              value={sharing}
+              onValueChange={(on) => {
+                setSharing(on);
+                setShared(on);
+              }}
+            />
+          }
+        />
       </Section>
 
       <Section title="About">

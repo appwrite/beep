@@ -11,6 +11,10 @@ name: Settings
 - assertVisible: Resolved alerts.*
 - assertVisible: Acme Inc.*
 - scrollUntilVisible:
+    element: Share usage analytics.*
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
     element: Version
     direction: DOWN
     centerElement: true
