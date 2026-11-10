@@ -26,7 +26,7 @@ report() {
     # What was on screen when each step failed, with where it was, as Maestro recorded it.
     find artifacts/maestro -path '*screen-hierarchy*' -name '*.json' | while read -r screen; do
       echo "::group::Screen at $(basename "$screen" .json)"
-      jq -r '.. | .attributes? | select(.text? != null and .text != "") | "\(.bounds) \(.text)"' "$screen" | head -n 80 || true
+      jq -r '.. | .attributes? | select(. != null) | select((.text // "") != "" or (.accessibilityText // "") != "") | "\(.bounds) \(.text // "") \(.accessibilityText // "")"' "$screen" | head -n 80 || true
       echo '::endgroup::'
     done
   fi
