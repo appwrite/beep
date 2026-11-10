@@ -1,0 +1,49 @@
+name: Update
+
+# Publishes the JavaScript and assets of a commit to installed builds, without a new build.
+# Run by hand: gh workflow run update.yml -f channel=production -f message='Fix the alert timeline'
+# Only builds with the same native code receive it; a change to native code needs a release.
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Which builds get it. Store and TestFlight builds listen to production, the APK to preview
+        type: choice
+        default: production
+        options:
+          - production
+          - preview
+      message:
+        description: What the update changes
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: update-${{ inputs.channel }}
+
+jobs:
+  publish:
+    name: Publish to ${{ inputs.channel }}
+    runs-on: gcrunner=${{ github.run_id }}-update/runner=standard
+    timeout-minutes: 20
+    env:
+      MESSAGE: ${{ inputs.message }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: expo/expo-github-action@9da89d3617bb88139671bad31b09c65714c2ee06 # 9.0.1
+        with:
+          eas-version: 27.4.1
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      # Where usage analytics go is inlined into the bundle, as in a release; unset, the update sends none.
+      - env:
+          EXPO_PUBLIC_ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
+          EXPO_PUBLIC_ANALYTICS_PROJECT_ID: ${{ vars.ANALYTICS_PROJECT_ID }}
+          EXPO_PUBLIC_ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
+        run: eas update --channel ${{ inputs.channel }} --message "$MESSAGE" --environment production --non-interactive

@@ -154,6 +154,8 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 
 [`play.yml`](.github/workflows/play.yml) publishes a released version to another Google Play track, or again to the same one. Run it by hand with the version and a track: `gh workflow run play.yml -f version=0.2.4 -f track=internal`. It builds that tag's app bundle on EAS and uploads it with [fastlane](https://docs.fastlane.tools), using the Google Play service account key in the `PLAY_STORE_JSON_KEY` secret. The store listing lives in `fastlane/metadata/android`, and `-f track=listing` uploads it without a build. Its screenshots and feature graphic are rendered from [`docs/play.html`](docs/play.html).
 
+[`update.yml`](.github/workflows/update.yml) publishes a commit's JavaScript and assets to installed builds with [EAS Update](https://docs.expo.dev/eas-update/introduction/), without a new build: `gh workflow run update.yml -f channel=production -f message='Fix the alert timeline'`. Store and TestFlight builds listen to the `production` channel and the APK to `preview`. An update only reaches builds with the same native code, which Expo checks by fingerprint, so a change to native code or its configuration still needs a release.
+
 [`testers.yml`](.github/workflows/testers.yml) manages who gets the TestFlight builds. Run it by hand to list the testers of every group, or pass emails to invite or remove first: `gh workflow run testers.yml -f invite='ada@appwrite.io grace@appwrite.io'`.
 
 ## Layout
