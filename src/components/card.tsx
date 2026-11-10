@@ -10,12 +10,16 @@ type Props = {
   label?: string;
   style?: StyleProp<ViewStyle>;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** Sits on another card, so it takes the nested fill. */
+  nested?: boolean;
 };
 
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
-export function Card({ children, onPress, label, style, onLayout }: Props) {
+export function Card({ children, onPress, label, style, onLayout, nested = false }: Props) {
   const palette = usePalette();
-  const surface = { backgroundColor: palette.surface.card, borderColor: palette.surface.edge };
+  const surface = nested
+    ? { backgroundColor: palette.surface.nested, borderColor: 'transparent' }
+    : { backgroundColor: palette.surface.card, borderColor: palette.surface.edge };
   const pressable = onPress !== undefined;
   // Always a Pressable, inert without onPress, so a card that becomes tappable once its data arrives keeps
   // its children mounted and their animations running.

@@ -33,7 +33,8 @@ import { organizationUsageQuery } from '@/usage/queries';
 import { TrendCard } from '@/usage/trend-card';
 
 /** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
-const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'Users'];
+/** Bandwidth leads the usage card as its chart; these sit under it as tiles. */
+const tileLabels = ['Executions', 'Storage', 'Users'];
 const projectSlots = ['first', 'second', 'third'];
 /** Usage fans out to every project's region, so a large organization can take a while before anything shows. */
 const slowAfter = 2_000;
@@ -87,18 +88,60 @@ export default function Home() {
   }, [usageLoading, organizationId]);
   const regions = new Set((projects.data ?? []).map((project) => project.region)).size;
   const updatesLoading = updates.data === undefined && !updates.isError;
-  const sparkline = layout.wide ? 64 : undefined;
-  const tile = { flexBasis: layout.wide ? '22%' : '45%' } as const;
   const card = (metric: OrganizationMetric) => (
     <MetricCard
       key={metric.label}
       label={metric.label}
       value={metric.unit === 'bytes' ? bytes(metric.total) : compact(metric.total)}
       values={metric.points.map((point) => point.value)}
-      style={tile}
-      sparkline={sparkline}
       onPress={() => router.push({ pathname: '/usage/[metric]', params: { metric: metric.id } })}
     />
+  );
+  const bandwidth = usage.data?.metrics[0];
+
+  // One structure at every width, so a window that widens or a Duo that opens lays the same cards out in columns.
+  const usageSection = (
+    <View style={styles.block}>
+      <Heading>Usage this cycle</Heading>
+      <TrendCard
+        metric={bandwidth}
+        onPress={
+          bandwidth === undefined
+            ? undefined
+            : () => router.push({ pathname: '/usage/[metric]', params: { metric: bandwidth.id } })
+        }>
+        <View style={styles.tiles}>
+          {/* One tile per slot throughout, so each heartbeat hands off to its own numbers. */}
+          {tileLabels.map((label) => {
+            const metric = usage.data?.metrics.find((entry) => entry.label === label);
+            return metric === undefined ? (
+              <MetricCard
+                key={label}
+                label={label}
+                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
+                loading={usageLoading}
+                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
+                onPress={
+                  label === 'Storage' && usage.data !== undefined
+                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
+                    : undefined
+                }
+              />
+            ) : (
+              card(metric)
+            );
+          })}
+        </View>
+      </TrendCard>
+      {usageLoading && organizationId !== null && slow === organizationId && (
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
+          {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
+        </Text>
+      )}
+      {usage.isError && usage.data === undefined && (
+        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
+      )}
+    </View>
   );
 
   if (loaded && organization === null) {
@@ -182,49 +225,11 @@ export default function Home() {
 
       <PermissionCard />
 
-      <View style={styles.block}>
-        <Heading>Usage this cycle</Heading>
-        <View style={styles.grid}>
-          {/* One card per slot throughout, so each heartbeat hands off to its own numbers. */}
-          {usageLabels.map((label) => {
-            const metric = usage.data?.metrics.find((entry) => entry.label === label);
-            return metric === undefined ? (
-              <MetricCard
-                key={label}
-                label={label}
-                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
-                style={tile}
-                sparkline={sparkline}
-                loading={usageLoading}
-                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
-                onPress={
-                  label === 'Storage' && usage.data !== undefined
-                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
-                    : undefined
-                }
-              />
-            ) : (
-              card(metric)
-            );
-          })}
-        </View>
-        {usageLoading && organizationId !== null && slow === organizationId && (
-          <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
-            {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
-          </Text>
-        )}
-        {usage.isError && usage.data === undefined && (
-          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
-        )}
-      </View>
-
       {layout.wide ? (
         <>
           <View style={styles.row}>
-            <View style={styles.main}>
-              <TrendCard metric={usage.data?.metrics[0]} height={360} />
-            </View>
-            <View style={[styles.side, styles.stack]}>
+            <View style={styles.main}>{usageSection}</View>
+            <View style={[styles.side, styles.block]}>
               <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
@@ -254,7 +259,7 @@ export default function Home() {
             </View>
           </View>
           <View style={styles.row}>
-            <View style={[styles.side, styles.stack]}>
+            <View style={[styles.side, styles.block]}>
               <Heading>Top projects</Heading>
               {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
               {top.map((share) => {
@@ -275,7 +280,7 @@ export default function Home() {
                 );
               })}
             </View>
-            <View style={[styles.side, styles.stack]}>
+            <View style={[styles.side, styles.block]}>
               <Heading>Latest from Appwrite</Heading>
               {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
               {(updates.data ?? []).slice(0, 2).map((update) => (
@@ -286,6 +291,7 @@ export default function Home() {
         </>
       ) : (
         <>
+          {usageSection}
           {(usageLoading || top.length > 0) && (
             <View style={styles.block}>
               <Heading>Top projects</Heading>
@@ -373,10 +379,9 @@ const styles = StyleSheet.create({
     gap: space.m,
     marginTop: space.m,
   },
-  grid: {
+  tiles: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.m,
+    gap: space.s,
   },
   row: {
     flexDirection: 'row',
@@ -392,8 +397,6 @@ const styles = StyleSheet.create({
   main: {
     flex: 2,
     flexBasis: 0,
-    // Level with the first alert card, under the heading of the column beside it.
-    marginTop: 36,
   },
   note: {
     fontSize: 13,

@@ -10,6 +10,7 @@ export function useHeader({ sides = false }: { sides?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const title = { fontFamily: fonts.brand, fontWeight: '500' as const, color: palette.foreground.primary };
   return {
+    headerShadowVisible: false,
     headerTitleStyle: title,
     headerLargeTitleStyle: title,
     // Android's native header can't load the embedded fonts, so it renders the title as text.
