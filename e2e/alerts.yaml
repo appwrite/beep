@@ -1,4 +1,4 @@
-# Demo mode: the timeline, an alert, a filter, and what the organization watches.
+# Demo mode: the timeline, an alert, one that outlasted its monitor, a filter, and what the organization watches.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -19,6 +19,13 @@ name: Alerts
     direction: DOWN
     centerElement: true
 - assertNotVisible: Fired for
+- assertNotVisible: Adjust threshold
+- runFlow: helpers/back.yaml
+# Firing for longer than its monitor's 24 hours: the alert says so and leads to the threshold.
+- tapOn: Function executions.*
+- assertVisible: Firing for 1 d 7 h
+- assertVisible: .*usual level, not a spike.*4\.1× the threshold.*
+- assertVisible: Adjust threshold
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
 - tapOn: Critical

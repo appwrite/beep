@@ -1,13 +1,22 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getAlert, muteMonitor } from '@/alerts/api';
-import { comparatorSymbol, formatDateTime, formatDuration, formatValue, metricLabel, ratio } from '@/alerts/format';
+import { Baseline } from '@/alerts/baseline';
+import {
+  comparatorSymbol,
+  formatDateTime,
+  formatDuration,
+  formatValue,
+  metricLabel,
+  outlasts,
+  ratio,
+} from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
-import { alertsQuery } from '@/alerts/queries';
+import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { consoleUrl, openConsole } from '@/appwrite/client';
@@ -42,6 +51,7 @@ export default function AlertDetail() {
   const [error, setError] = useState<string | null>(null);
   const [muting, setMuting] = useState(false);
   const [muted, setMuted] = useState(false);
+  const monitors = useQuery(monitorsQuery(organizationId || null));
 
   useEffect(() => {
     if (organizationId === '') {
@@ -68,6 +78,7 @@ export default function AlertDetail() {
     params.url ||
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
+  const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
 
   function confirmMute() {
     Dialog.alert('Mute this monitor?', `You stop getting “${alert?.name}” alerts by notification and email.`, [
@@ -132,12 +143,26 @@ export default function AlertDetail() {
         </View>
       </View>
 
+      {monitor !== undefined && outlasts(alert, monitor) && (
+        <Baseline
+          alert={alert}
+          monitor={monitor}
+          // Where the server's own alert emails send people to change the monitor.
+          onAdjust={() =>
+            openConsole(
+              `${consoleUrl}/projects/${encodeURIComponent(project)}/usage/monitors?monitor=${encodeURIComponent(monitor.$id)}`,
+            )
+          }
+        />
+      )}
+
       {project !== '' && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 
       <Section title="Details">
         <Row title="Location" value={location} />
         {!budget && project !== '' && <Row title="Project ID" value={project} />}
         <Row title="Started" value={formatDateTime(alert.$createdAt)} />
+        {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
         {alert.resolvedAt !== null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
         {alert.resolvedAt !== null && (
           <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
