@@ -41,4 +41,9 @@ jobs:
           eas-version: 27.4.1
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      - run: eas update --channel ${{ inputs.channel }} --message "$MESSAGE" --environment production --non-interactive
+      # Where usage analytics go is inlined into the bundle, as in a release; unset, the update sends none.
+      - env:
+          EXPO_PUBLIC_ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
+          EXPO_PUBLIC_ANALYTICS_PROJECT_ID: ${{ vars.ANALYTICS_PROJECT_ID }}
+          EXPO_PUBLIC_ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
+        run: eas update --channel ${{ inputs.channel }} --message "$MESSAGE" --environment production --non-interactive
