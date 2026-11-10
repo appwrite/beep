@@ -1,0 +1,87 @@
+name: Google Play
+
+# Publishes a released version to Google Play, or updates the store listing from fastlane/metadata/android.
+# Run by hand: gh workflow run play.yml -f version=0.2.4 -f track=internal
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version to publish, such as 0.2.4. Leave empty when only updating the listing
+        type: string
+      track:
+        description: Where it goes
+        type: choice
+        default: internal
+        options:
+          - internal
+          - beta
+          - production
+          - listing
+      status:
+        description: Release status. A new app that has never been reviewed only accepts draft
+        type: choice
+        default: completed
+        options:
+          - completed
+          - draft
+          - halted
+          - inProgress
+
+permissions:
+  contents: read
+
+concurrency: play
+
+jobs:
+  publish:
+    name: Publish to ${{ inputs.track }}
+    runs-on: gcrunner=${{ github.run_id }}-play/runner=standard
+    timeout-minutes: 90
+    env:
+      BUNDLE_GEMFILE: fastlane/Gemfile
+      SUPPLY_RELEASE_STATUS: ${{ inputs.status }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Upload the listing
+        if: inputs.track == 'listing'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
+        run: bundle exec fastlane android listing
+      # The version is built from its own tag, in app/, so the listing and lanes always come from this branch.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.track != 'listing'
+        with:
+          ref: ${{ inputs.version }}
+          path: app
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: inputs.track != 'listing'
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: expo/expo-github-action@9da89d3617bb88139671bad31b09c65714c2ee06 # 9.0.1
+        if: inputs.track != 'listing'
+        with:
+          eas-version: 27.4.1
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Build the app bundle on EAS
+        if: inputs.track != 'listing'
+        working-directory: app
+        run: |
+          npm ci
+          # The tag is the version. EAS builds from the committed tree, so the stamp is committed locally (never pushed).
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          node -e 'const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json")); app.expo.version = process.argv[1]; fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");' "$VERSION"
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qam "chore: release $VERSION"
+          eas build --platform android --profile production --non-interactive --wait --json > build.json
+          curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$GITHUB_WORKSPACE/beep.aab"
+      - name: Upload to Google Play
+        if: inputs.track != 'listing'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
+        run: bundle exec fastlane android publish track:${{ inputs.track }} aab:"$GITHUB_WORKSPACE/beep.aab"

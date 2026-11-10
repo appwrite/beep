@@ -1,0 +1,27 @@
+opt_out_usage
+default_platform(:android)
+
+# The Google Play service account key comes from SUPPLY_JSON_KEY_DATA, and the release status
+# (completed, draft, halted or inProgress) from SUPPLY_RELEASE_STATUS.
+platform :android do
+  desc 'Upload an app bundle to a Google Play track: fastlane android publish track:internal aab:beep.aab'
+  lane :publish do |options|
+    upload_to_play_store(
+      track: options[:track],
+      aab: options[:aab],
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc 'Upload the store listing in fastlane/metadata/android, without a build'
+  lane :listing do
+    upload_to_play_store(skip_upload_aab: true, skip_upload_apk: true, skip_upload_changelogs: true)
+  end
+
+  desc 'Download the store listing from Google Play into fastlane/metadata/android'
+  lane :pull do
+    download_from_play_store
+  end
+end
