@@ -150,7 +150,7 @@ A release is a version tag such as `0.2.0`. Publish it as a GitHub release (`gh 
 
 The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) on EAS. The `EXPO_TOKEN` repository secret belongs to its `github-actions` robot, `ASC_API_KEY` is the App Store Connect key that submits to TestFlight, and `GOOGLE_SERVICES_JSON` is an EAS file variable.
 
-[`play.yml`](.github/workflows/play.yml) publishes a released version to another Google Play track, or again to the same one. Run it by hand with the version and a track: `gh workflow run play.yml -f version=0.2.4 -f track=internal`. It builds that tag's app bundle on EAS and uploads it with [fastlane](https://docs.fastlane.tools), using the Google Play service account key in the `PLAY_STORE_JSON_KEY` secret. The store listing lives in `fastlane/metadata/android`, and `-f track=listing` uploads it without a build.
+[`play.yml`](.github/workflows/play.yml) publishes a released version to another Google Play track, or again to the same one. Run it by hand with the version and a track: `gh workflow run play.yml -f version=0.2.4 -f track=internal`. It builds that tag's app bundle on EAS and uploads it with [fastlane](https://docs.fastlane.tools), using the Google Play service account key in the `PLAY_STORE_JSON_KEY` secret. The store listing lives in `fastlane/metadata/android`, and `-f track=listing` uploads it without a build. Its screenshots and feature graphic are rendered from [`docs/play.html`](docs/play.html).
 
 [`testers.yml`](.github/workflows/testers.yml) manages who gets the TestFlight builds. Run it by hand to list the testers of every group, or pass emails to invite or remove first: `gh workflow run testers.yml -f invite='ada@appwrite.io grace@appwrite.io'`.
 
@@ -159,29 +159,29 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 <details>
 <summary>Where things live</summary>
 
-| Path                | What                                                                   |
-| ------------------- | ---------------------------------------------------------------------- |
-| `src/app`           | Expo Router screens                                                    |
-| `src/appwrite`      | The console client, and raw calls for routes the SDK has no method for |
-| `src/auth`          | Session: email/password, GitHub/Google OAuth, MFA, sign-out            |
-| `src/push`          | Push permission, target registration, tap routing, Android channels    |
-| `src/alerts`        | Alerts data, formatting, the timeline                                  |
-| `src/organizations` | The organization list, picker and selection                            |
-| `src/projects`      | The project list and regions                                           |
-| `src/usage`         | Organization and project usage, series and number formats              |
-| `src/status`        | Appwrite Cloud's status page                                           |
-| `src/updates`       | The changelog feed and which entries are new                           |
-| `src/charts`        | The sparkline and the scrubbable chart, on Skia                        |
-| `src/query`         | The query cache and its persistence                                    |
-| `src/settings`      | `prefs.beep`: muted organizations and projects, resolved pushes        |
-| `src/critical`      | Critical-alert permission and test ring                                |
-| `src/theme`         | Appwrite console colour tokens, fonts, spacing                         |
-| `src/components`    | Shared UI: logo, buttons, fields, grouped lists                        |
-| `plugins`           | Config plugins: the Critical Alerts entitlement                        |
-| `pushes`            | Simulated push payloads                                                |
-| `tests`             | Unit and integration tests                                             |
-| `e2e`               | Maestro flows                                                          |
-| `fastlane`          | Google Play lanes and the store listing                                |
-| `docs`              | The README banner, its source and screenshots                          |
+| Path                | What                                                                    |
+| ------------------- | ----------------------------------------------------------------------- |
+| `src/app`           | Expo Router screens                                                     |
+| `src/appwrite`      | The console client, and raw calls for routes the SDK has no method for  |
+| `src/auth`          | Session: email/password, GitHub/Google OAuth, MFA, sign-out             |
+| `src/push`          | Push permission, target registration, tap routing, Android channels     |
+| `src/alerts`        | Alerts data, formatting, the timeline                                   |
+| `src/organizations` | The organization list, picker and selection                             |
+| `src/projects`      | The project list and regions                                            |
+| `src/usage`         | Organization and project usage, series and number formats               |
+| `src/status`        | Appwrite Cloud's status page                                            |
+| `src/updates`       | The changelog feed and which entries are new                            |
+| `src/charts`        | The sparkline and the scrubbable chart, on Skia                         |
+| `src/query`         | The query cache and its persistence                                     |
+| `src/settings`      | `prefs.beep`: muted organizations and projects, resolved pushes         |
+| `src/critical`      | Critical-alert permission and test ring                                 |
+| `src/theme`         | Appwrite console colour tokens, fonts, spacing                          |
+| `src/components`    | Shared UI: logo, buttons, fields, grouped lists                         |
+| `plugins`           | Config plugins: the Critical Alerts entitlement                         |
+| `pushes`            | Simulated push payloads                                                 |
+| `tests`             | Unit and integration tests                                              |
+| `e2e`               | Maestro flows                                                           |
+| `fastlane`          | Google Play lanes and the store listing                                 |
+| `docs`              | The README banner and Google Play images, their sources and screenshots |
 
 </details>

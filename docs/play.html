@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  The Google Play listing images in fastlane/metadata/android/en-US/images.
+  Phone screenshots: open with ?shot=home, alerts, alert, project or updates at 1080x1920.
+  Feature graphic: open with ?shot=feature at 1024x500.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Beep on Google Play</title>
+    <style>
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Regular.ttf');
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Medium.ttf');
+        font-weight: 500;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        color: #ededf0;
+        font-family: 'Aeonik Pro', sans-serif;
+        background: radial-gradient(1100px 900px at 50% 6%, rgba(253, 54, 110, 0.3), transparent 70%), #141416;
+      }
+      h1 {
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.06;
+      }
+      p {
+        color: #a3a3aa;
+        line-height: 1.35;
+      }
+      .device {
+        position: absolute;
+        padding: 14px;
+        border-radius: 72px;
+        background: #000;
+        box-shadow:
+          0 0 0 2px rgba(255, 255, 255, 0.16),
+          0 50px 110px rgba(0, 0, 0, 0.6);
+      }
+      .device img {
+        display: block;
+        width: 100%;
+        border-radius: 58px;
+      }
+      .shot header {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 520px;
+        padding: 40px 90px 0;
+        text-align: center;
+        text-wrap: balance;
+      }
+      .shot h1 {
+        font-size: 84px;
+      }
+      .shot p {
+        margin-top: 28px;
+        font-size: 40px;
+      }
+      .shot .device {
+        top: 520px;
+        left: 150px;
+        width: 780px;
+      }
+      .feature {
+        width: 1024px;
+        height: 500px;
+        background: radial-gradient(700px 480px at 78% 20%, rgba(253, 54, 110, 0.3), transparent 70%), #141416;
+      }
+      .feature .copy {
+        position: absolute;
+        top: 120px;
+        left: 64px;
+        width: 520px;
+        text-wrap: balance;
+      }
+      .feature .logo {
+        display: block;
+        height: 30px;
+        margin-bottom: 34px;
+      }
+      .feature h1 {
+        font-size: 56px;
+      }
+      .feature p {
+        margin-top: 20px;
+        font-size: 24px;
+      }
+      .feature .device {
+        width: 250px;
+        padding: 6px;
+        border-radius: 28px;
+      }
+      .feature .device img {
+        border-radius: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const shots = {
+        home: ['Appwrite Cloud, at a glance.', 'Alerts, status and usage for your organization.'],
+        alerts: ['See what’s firing.', 'Every alert, firing and resolved, by day.'],
+        alert: ['Know how bad it is.', 'The reading against its threshold, and the hours around it.'],
+        project: ['Usage for every project.', 'Bandwidth, requests, storage and more, over 24 hours to 30 days.'],
+        updates: ['What’s new in Appwrite.', 'The changelog and any ongoing Cloud incidents.'],
+      };
+      const shot = new URLSearchParams(location.search).get('shot') ?? 'home';
+      if (shot === 'feature') {
+        document.body.className = 'feature';
+        document.body.innerHTML = `
+          <div class="copy">
+            <img class="logo" src="../assets/brand/logo-dark.svg" alt="" />
+            <h1>Appwrite Cloud, at a glance.</h1>
+            <p>Alerts, usage and updates on every device you carry.</p>
+          </div>
+          <div class="device" style="left: 596px; top: 96px"><img src="screenshots/play-alerts.png" alt="" /></div>
+          <div class="device" style="left: 760px; top: 40px"><img src="screenshots/play-home.png" alt="" /></div>`;
+      } else {
+        const [title, subtitle] = shots[shot];
+        document.body.className = 'shot';
+        document.body.innerHTML = `
+          <header>
+            <h1>${title}</h1>
+            <p>${subtitle}</p>
+          </header>
+          <div class="device"><img src="screenshots/play-${shot}.png" alt="" /></div>`;
+      }
+    </script>
+  </body>
+</html>
