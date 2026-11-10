@@ -30,10 +30,10 @@ name: Projects
     notVisible: .*previous.*
     timeout: 5000
 - tapOn: View as table
-# The screen scrolls the table into view, but a short screen or a slow emulator can stop it short.
-- scrollUntilVisible:
-    element: Newest first|NEWEST FIRST
-    direction: DOWN
+# The table opens below the fold and the screen scrolls it into view. Swiping to look for it would race that
+# scroll and push the heading off the top.
+- extendedWaitUntil:
+    visible: Newest first|NEWEST FIRST
     timeout: 10000
 # A project belongs to one organization, so switching away from it goes back to the new one's list.
 - runFlow:

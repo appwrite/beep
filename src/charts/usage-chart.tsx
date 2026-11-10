@@ -214,7 +214,12 @@ export function UsageChart({
             <Animated.View
               entering={FadeInDown.duration(240)}
               exiting={FadeOut.duration(120)}
-              onLayout={(event) => onTable?.(offset.current + event.nativeEvent.layout.y)}
+              onLayout={(event) => {
+                const start = offset.current + event.nativeEvent.layout.y;
+                // Android runs a scroll command ahead of views still waiting to mount, so one sent now can
+                // run before the table exists and stop short. A frame later the table is there.
+                requestAnimationFrame(() => onTable?.(start));
+              }}
               style={[
                 styles.table,
                 { backgroundColor: palette.background.primary, borderColor: palette.border.neutral },
