@@ -35,7 +35,8 @@ const light = {
     secondary: neutral[40],
     tertiary: neutral[50],
     accent: pink[500],
-    critical: pink[600],
+    /** Critical severity: a solid red, deeper than the error tint, that white text reads on. */
+    critical: '#D92D20',
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.12)',
     successWeak: 'rgba(16, 185, 129, 0.16)',
@@ -89,7 +90,7 @@ const dark: Palette = {
     secondary: neutral[800],
     tertiary: neutral[800],
     accent: pink[500],
-    critical: pink[600],
+    critical: '#D92D20',
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.16)',
     successWeak: 'rgba(16, 185, 129, 0.12)',
