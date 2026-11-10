@@ -2,6 +2,8 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Linking } from 'react-native';
 
+import { deviceName } from '@/theme/platform';
+
 /**
  * iOS. Android's version, `permission.android.ts`, works through a notification channel instead.
  *
@@ -47,7 +49,7 @@ export async function sendTest(): Promise<void> {
   await Notifications.scheduleNotificationAsync({
     content: {
       title: 'Test: Critical alert',
-      body: 'This is how a critical monitor rings on this iPhone.',
+      body: `This is how a critical monitor rings on this ${deviceName}.`,
       sound: 'siren.caf',
       interruptionLevel: 'critical',
     },
