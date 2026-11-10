@@ -151,6 +151,27 @@ export function ratio(alert: Alert, value: number): number {
   return value / alert.threshold;
 }
 
+/**
+ * Whether a firing alert has outlasted the window its monitor sums over. Everything the monitor counts by then
+ * happened after the alert began, so the reading is the project's usual level rather than a spike that will
+ * pass. Gauges and budgets sum over no window.
+ */
+export function outlasts(alert: Alert, monitor: Monitor, now: Date = new Date()): boolean {
+  if (alert.status !== 'firing' || isBudget(alert) || gauges.has(alert.metric) || monitor.window <= 0) {
+    return false;
+  }
+  return now.getTime() - new Date(alert.$createdAt).getTime() > monitor.window * 1000;
+}
+
+/** `9.9×`, `12×`: the reading in thresholds, for an alert that fires above one. Null when it's under twice over. */
+export function formatMultiple(alert: Alert): string | null {
+  const times = ratio(alert, alert.value);
+  if (alert.comparator.startsWith('less') || alert.threshold === 0 || times < 2) {
+    return null;
+  }
+  return `${times < 10 ? trim(times) : Math.round(times)}×`;
+}
+
 const time = new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' });
 const day = new Intl.DateTimeFormat('en', { weekday: 'long', month: 'short', day: 'numeric' });
 const dateTime = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -177,7 +198,7 @@ export function formatDay(iso: string, now: Date = new Date()): string {
   return day.format(date);
 }
 
-/** `12 min`, `3 h 5 min`, `2 d` */
+/** `12 min`, `3 h 5 min`, `2 d`, `1 d 7 h` */
 export function formatDuration(from: string, to: string): string {
   const minutes = Math.max(0, Math.round((new Date(to).getTime() - new Date(from).getTime()) / 60_000));
   if (minutes < 60) {
@@ -188,7 +209,8 @@ export function formatDuration(from: string, to: string): string {
     const rest = minutes % 60;
     return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
   }
-  return `${Math.floor(hours / 24)} d`;
+  const rest = hours % 24;
+  return rest === 0 ? `${hours / 24} d` : `${Math.floor(hours / 24)} d ${rest} h`;
 }
 
 /** `4 min ago` */

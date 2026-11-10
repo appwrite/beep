@@ -29,6 +29,7 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
 export const mockProjectAlerts: Alert[] = [
   alert({
     $id: '6a2f0c1e9b7d4',
+    monitorId: 'egress-spike',
     name: 'Egress spike',
     metric: 'network.outbound',
     threshold: 5_000_000_000,
@@ -41,14 +42,16 @@ export const mockProjectAlerts: Alert[] = [
   }),
   alert({
     $id: '6a2f0c1e9b7d5',
+    monitorId: 'function-executions',
     name: 'Function executions',
     metric: 'executions',
     threshold: 100_000,
-    value: 124_300,
+    value: 412_600,
+    peak: 431_900,
     resourceId: 'checkout-api',
     projectName: 'checkout-api',
     notifications: 3,
-    $createdAt: minutes(52),
+    $createdAt: minutes(60 * 31),
   }),
   alert({
     $id: '6a2f0c1e9b7d6',
@@ -198,6 +201,21 @@ export const mockMonitors: Monitor[] = [
     },
     'network.outbound',
     5_000_000_000,
+  ),
+  // Past its threshold for longer than its window: the project's usual level, not a spike.
+  usage(
+    {
+      $id: 'function-executions',
+      name: 'Function executions',
+      projectId: 'checkout-api',
+      window: 86_400,
+      status: 'firing',
+      value: 412_600,
+      alertId: '6a2f0c1e9b7d5',
+      triggeredAt: minutes(60 * 31),
+    },
+    'executions',
+    100_000,
   ),
   usage(
     { $id: 'storage-almost-full', name: 'Storage almost full', projectId: 'media-uploads', window: 3600 },
