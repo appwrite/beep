@@ -205,8 +205,8 @@ export default function ProjectDetail() {
       {!resources.isError && (
         <View style={styles.block}>
           <Heading>In this project</Heading>
-          {/* Tiles that share one panel rather than cards of their own, as the counts don't lead anywhere. */}
-          <View style={[styles.resources, { backgroundColor: palette.surface.group }]}>
+          {/* Tiles on one card rather than cards of their own, as the counts don't lead anywhere. */}
+          <Card style={styles.resources}>
             {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
               <View
                 key={entry.label}
@@ -215,7 +215,7 @@ export default function ProjectDetail() {
                 style={[
                   styles.resource,
                   layout.wide && styles.resourceWide,
-                  { backgroundColor: palette.surface.card, borderColor: palette.surface.edge },
+                  { backgroundColor: palette.surface.nested },
                 ]}>
                 {resourceIcons[entry.label] !== undefined && (
                   <SymbolView name={resourceIcons[entry.label]} size={18} tintColor={palette.foreground.tertiary} />
@@ -226,7 +226,7 @@ export default function ProjectDetail() {
                 <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
               </View>
             ))}
-          </View>
+          </Card>
         </View>
       )}
 
@@ -351,10 +351,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: space.s,
     padding: space.s,
-    borderRadius: radius.l,
-    borderCurve: 'continuous',
   },
-  // Inset by the panel's padding, so its corners follow the panel's.
+  // Inset by the card's padding, so its corners follow the card's.
   resource: {
     flexGrow: 1,
     flexBasis: '30%',
@@ -362,7 +360,6 @@ const styles = StyleSheet.create({
     padding: space.m,
     borderRadius: radius.l - space.s,
     borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
   },
   resourceWide: {
     flexBasis: '15%',

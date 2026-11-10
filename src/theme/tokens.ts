@@ -64,10 +64,10 @@ const light = {
   /** What cards sit on and what sits inside them. Light mode outlines a card; dark mode lifts it with its fill. */
   surface: {
     card: neutral[0],
+    /** A tile on a card: a step darker than the card in light mode, a step lighter in dark mode. */
+    nested: neutral[40],
     raised: neutral[40],
     edge: neutral[50],
-    /** Under a set of tiles that share a card, a step back from the card itself. */
-    group: neutral[40],
   },
   chart: {
     line: pink[500],
@@ -116,10 +116,10 @@ const dark: Palette = {
     pressed: 'rgba(255, 255, 255, 0.08)',
   },
   surface: {
-    card: '#242427',
+    card: neutral[850],
+    nested: '#242427',
     raised: neutral[800],
     edge: 'transparent',
-    group: neutral[850],
   },
   chart: {
     line: pink[500],
