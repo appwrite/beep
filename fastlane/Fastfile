@@ -17,7 +17,14 @@ platform :android do
 
   desc 'Upload the store listing in fastlane/metadata/android, without a build'
   lane :listing do
-    upload_to_play_store(skip_upload_aab: true, skip_upload_apk: true, skip_upload_changelogs: true)
+    # Google Play saves a listing as part of an edit to a release, so this names the newest one in internal testing.
+    upload_to_play_store(
+      track: 'internal',
+      version_code: google_play_track_version_codes(track: 'internal').max,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_changelogs: true
+    )
   end
 
   desc 'Download the store listing from Google Play into fastlane/metadata/android'
