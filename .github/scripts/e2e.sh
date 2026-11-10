@@ -22,11 +22,13 @@ report() {
       echo '::group::Device log'
       adb logcat -d -t 400 | grep -E 'ReactNativeJS|FATAL|AndroidRuntime' | tail -n 80 || true
       echo '::endgroup::'
-      echo '::group::Screen'
-      adb shell uiautomator dump /sdcard/screen.xml > /dev/null || true
-      adb exec-out cat /sdcard/screen.xml | grep -oE 'text="[^"]+"' | head -n 40 || true
-      echo '::endgroup::'
     fi
+    # What was on screen when each step failed, with where it was, as Maestro recorded it.
+    find artifacts/maestro -path '*screen-hierarchy*' -name '*.json' | while read -r screen; do
+      echo "::group::Screen at $(basename "$screen" .json)"
+      jq -r '.. | .attributes? | select(.text? != null and .text != "") | "\(.bounds) \(.text)"' "$screen" | head -n 80 || true
+      echo '::endgroup::'
+    done
   fi
   exit "$status"
 }
