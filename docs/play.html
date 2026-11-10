@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   The Google Play listing images in fastlane/metadata/android/en-US/images.
-  Phone screenshots: open with ?shot=home, alerts, alert, project or updates at 1080x1920.
+  Phone screenshots: open with ?shot=home, alerts, alert, project or critical at 1080x1920.
   Feature graphic: open with ?shot=feature at 1024x500.
 -->
 <html>
@@ -117,7 +117,7 @@
         alerts: ['See what’s firing.', 'Every alert, firing and resolved, by day.'],
         alert: ['Know how bad it is.', 'The reading against its threshold, and the hours around it.'],
         project: ['Usage for every project.', 'Bandwidth, requests, storage and more, over 24 hours to 30 days.'],
-        updates: ['What’s new in Appwrite.', 'The changelog and any ongoing Cloud incidents.'],
+        critical: ['Ring for what matters.', 'Critical monitors ring like an alarm, even on silent.'],
       };
       const shot = new URLSearchParams(location.search).get('shot') ?? 'home';
       if (shot === 'feature') {
@@ -126,7 +126,7 @@
           <div class="copy">
             <img class="logo" src="../assets/brand/logo-dark.svg" alt="" />
             <h1>Appwrite Cloud, at a glance.</h1>
-            <p>Alerts, usage and updates on every device you carry.</p>
+            <p>Alerts, usage and updates on your Android phone.</p>
           </div>
           <div class="device" style="left: 596px; top: 96px"><img src="screenshots/play-alerts.png" alt="" /></div>
           <div class="device" style="left: 760px; top: 40px"><img src="screenshots/play-home.png" alt="" /></div>`;
