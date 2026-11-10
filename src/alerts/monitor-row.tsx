@@ -23,7 +23,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
     <Card
       onPress={onPress}
       label={`${watched}, ${reading}, ${monitor.name}${firing ? ', firing' : ''}`}
-      style={[styles.inset, firing && monitor.critical && { borderColor: palette.border.error }]}>
+      style={styles.inset}>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
           {watched}
@@ -62,14 +62,16 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 16,
+    fontSize: 17,
+    letterSpacing: -0.2,
   },
   where: {
     fontSize: 13,
   },
   reading: {
-    fontFamily: fonts.mono,
-    fontSize: 13,
+    fontSize: 15,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
     marginTop: space.xxs,
   },
 });

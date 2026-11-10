@@ -43,7 +43,8 @@ function Navigator() {
       ...base.colors,
       primary: pink[500],
       background: palette.background.default,
-      card: palette.background.primary,
+      // Headers take the page's colour, so no bar shows, and on an open Duo none ends short of its side bars.
+      card: palette.background.default,
       text: palette.foreground.primary,
       border: palette.border.neutral,
     },

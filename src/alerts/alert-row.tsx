@@ -22,8 +22,8 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
         styles.card,
         inset && styles.inset,
         {
-          backgroundColor: pressed ? palette.background.secondary : palette.background.primary,
-          borderColor: firing && alert.critical ? palette.border.error : palette.border.neutral,
+          backgroundColor: pressed ? palette.surface.raised : palette.surface.card,
+          borderColor: palette.surface.edge,
         },
       ]}>
       <View style={styles.top}>
@@ -50,7 +50,7 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
           </Text>
         )}
       </View>
-      <View style={[styles.track, { backgroundColor: palette.background.neutralWeak }]}>
+      <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
         <View
           style={[
             styles.fill,
@@ -97,6 +97,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 18,
+    letterSpacing: -0.2,
   },
   where: {
     fontSize: 14,
@@ -106,12 +107,13 @@ const styles = StyleSheet.create({
     gap: space.s,
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    marginTop: space.xs,
+    marginTop: space.s,
   },
   comparison: {
     flexShrink: 1,
-    fontFamily: fonts.mono,
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   duration: {
     fontSize: 13,
@@ -120,7 +122,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     overflow: 'hidden',
-    marginTop: space.xxs,
+    marginTop: space.xs,
   },
   fill: {
     height: 4,

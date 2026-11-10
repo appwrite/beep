@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { formatValue } from '@/alerts/format';
 import type { Alert } from '@/alerts/model';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
+import { Card } from '@/components/card';
 import { Label } from '@/components/label';
 import { projectsQuery } from '@/projects/api';
 import { space } from '@/theme/tokens';
@@ -41,9 +42,9 @@ export function AlertHistory({
   const points = history.data ?? [];
 
   return (
-    <View style={styles.block}>
+    <Card style={styles.card}>
       {/* The reading shares the label's line, so the chart doesn't move under the finger. */}
-      <Label inset>
+      <Label>
         {selected === null
           ? 'Around this alert, per hour'
           : `${formatPointTime(points, selected.time)} · ${formatValue(alert, selected.value)}`}
@@ -54,12 +55,13 @@ export function AlertHistory({
         onSelect={setSelected}
         loading={history.data === undefined}
       />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  block: {
-    gap: space.s,
+  card: {
+    padding: space.xl,
+    gap: space.l,
   },
 });

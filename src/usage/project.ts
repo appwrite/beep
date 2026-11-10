@@ -38,7 +38,16 @@ export const projectMetrics = [
 
 export type MetricId = (typeof projectMetrics)[number]['id'];
 
-export type MetricUsage = { points: Point[]; value: number; change: number | null };
+export type MetricUsage = {
+  points: Point[];
+  value: number;
+  change: number | null;
+  /**
+   * The period before, moved onto this one's times so a chart can draw it behind. Null when the range has no
+   * earlier period to compare with.
+   */
+  previous: { points: Point[]; value: number } | null;
+};
 
 export type ProjectUsage = Record<MetricId, MetricUsage>;
 
@@ -123,14 +132,20 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
     // A gauge's reading is a level rather than a running total, so its current one stands.
     const points = fill(raw, from, metric.gauge ? now : end, range.interval, metric.gauge);
     const current = points.filter((point) => point.time >= start);
-    const earlier = points.filter((point) => point.time < start);
+    // The period before ends a whole span before this one does. A gauge's current period starts and ends on a
+    // bucket boundary, so its earlier one includes the bucket this one starts on.
+    const last = current.at(-1)?.time;
+    const earlier = last === undefined ? [] : points.filter((point) => point.time + range.span <= last);
+    const value = headline(current, metric.gauge);
+    const before = range.comparable && earlier.length > 0 ? headline(earlier, metric.gauge) : null;
     usage[metric.id] = {
       points: current,
-      value: headline(current, metric.gauge),
-      change:
-        range.comparable && earlier.length > 0
-          ? change(headline(earlier, metric.gauge), headline(current, metric.gauge))
-          : null,
+      value,
+      change: before === null ? null : change(before, value),
+      previous:
+        before === null
+          ? null
+          : { points: earlier.map((point) => ({ time: point.time + range.span, value: point.value })), value: before },
     };
   }
   return usage;

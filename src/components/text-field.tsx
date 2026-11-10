@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { StyleSheet, Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native';
 
-import { fonts, radius, space } from '@/theme/tokens';
+import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 type Props = TextInputProps & { label: string; ref?: Ref<TextInputInstance> };
@@ -35,10 +35,8 @@ const styles = StyleSheet.create({
     gap: space.xs,
   },
   label: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontSize: 15,
+    fontWeight: '500',
   },
   input: {
     minHeight: 48,

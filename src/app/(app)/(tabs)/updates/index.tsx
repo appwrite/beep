@@ -6,7 +6,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { formatDateTime } from '@/alerts/format';
 import { Card } from '@/components/card';
-import { Label } from '@/components/label';
+import { Heading } from '@/components/label';
 import { ScreenToolbar } from '@/organizations/header';
 import { statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
@@ -50,7 +50,7 @@ export default function Updates() {
         ListHeaderComponent={
           incidents.length > 0 ? (
             <View style={styles.incidents}>
-              <Label inset>Cloud status</Label>
+              <Heading>Cloud status</Heading>
               {incidents.map((incident) => (
                 <Card
                   key={incident.id}
@@ -65,7 +65,7 @@ export default function Updates() {
                   <Text style={[styles.incident, { color: palette.foreground.primary }]}>{incident.title}</Text>
                 </Card>
               ))}
-              <Label inset>Changelog</Label>
+              <Heading>Changelog</Heading>
             </View>
           ) : undefined
         }
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     gap: space.m,
   },
   incidents: {
-    gap: space.s,
+    gap: space.m,
   },
   meta: {
     flexDirection: 'row',
@@ -99,11 +99,13 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   date: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '500',
   },
   incident: {
-    fontSize: 16,
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 17,
   },
   empty: {
     textAlign: 'center',

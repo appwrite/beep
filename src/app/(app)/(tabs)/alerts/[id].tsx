@@ -107,9 +107,8 @@ export default function AlertDetail() {
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
       </View>
 
-      <View
-        style={[styles.reading, { backgroundColor: palette.background.primary, borderColor: palette.border.neutral }]}>
-        <Text style={[styles.label, { color: palette.foreground.tertiary }]}>
+      <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+        <Text style={[styles.label, { color: palette.foreground.secondary }]}>
           {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
         </Text>
         <Text style={[styles.value, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
@@ -119,7 +118,7 @@ export default function AlertDetail() {
           {comparatorSymbol(alert)} {formatValue(alert, alert.threshold)} threshold · peak{' '}
           {formatValue(alert, alert.peak)}
         </Text>
-        <View style={[styles.track, { backgroundColor: palette.background.neutralWeak }]}>
+        <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
           <View
             style={[
               styles.fill,
@@ -203,23 +202,21 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 30,
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   location: {
     fontSize: 16,
   },
   reading: {
-    padding: space.l,
-    gap: space.xs,
+    padding: space.xl,
+    gap: space.xxs,
     borderRadius: radius.l,
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
   label: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    fontSize: 15,
+    fontWeight: '500',
   },
   value: {
     fontFamily: fonts.brand,
@@ -228,14 +225,14 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
   },
   threshold: {
-    fontFamily: fonts.mono,
-    fontSize: 14,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
   },
   track: {
     height: 6,
     borderRadius: 3,
     overflow: 'hidden',
-    marginTop: space.s,
+    marginTop: space.m,
   },
   fill: {
     height: 6,

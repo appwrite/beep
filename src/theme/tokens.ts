@@ -35,7 +35,8 @@ const light = {
     secondary: neutral[40],
     tertiary: neutral[50],
     accent: pink[500],
-    critical: pink[600],
+    /** Critical severity: a solid red, deeper than the error tint, that white text reads on. */
+    critical: '#D92D20',
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.12)',
     successWeak: 'rgba(16, 185, 129, 0.16)',
@@ -61,11 +62,22 @@ const light = {
   overlay: {
     pressed: 'rgba(25, 25, 28, 0.04)',
   },
+  /** What cards sit on and what sits inside them. Light mode outlines a card; dark mode lifts it with its fill. */
+  surface: {
+    card: neutral[0],
+    /** A tile on a card: a step darker than the card in light mode, a step lighter in dark mode. */
+    nested: neutral[40],
+    raised: neutral[40],
+    edge: neutral[50],
+  },
   chart: {
     line: pink[500],
-    fill: 'rgba(253, 54, 110, 0.16)',
+    /** The period before, drawn dashed under the line. */
+    comparison: neutral[250],
     grid: neutral[50],
-    label: neutral[600],
+    label: neutral[500],
+    /** The rule under the finger while scrubbing. */
+    cursor: neutral[200],
   },
 };
 
@@ -78,7 +90,7 @@ const dark: Palette = {
     secondary: neutral[800],
     tertiary: neutral[800],
     accent: pink[500],
-    critical: pink[600],
+    critical: '#D92D20',
     error: '#FF453A',
     errorWeak: 'rgba(255, 69, 58, 0.16)',
     successWeak: 'rgba(16, 185, 129, 0.12)',
@@ -104,11 +116,18 @@ const dark: Palette = {
   overlay: {
     pressed: 'rgba(255, 255, 255, 0.08)',
   },
+  surface: {
+    card: neutral[850],
+    nested: '#242427',
+    raised: neutral[800],
+    edge: 'transparent',
+  },
   chart: {
     line: pink[500],
-    fill: 'rgba(253, 54, 110, 0.2)',
-    grid: neutral[800],
+    comparison: neutral[600],
+    grid: 'rgba(255, 255, 255, 0.07)',
     label: neutral[400],
+    cursor: 'rgba(255, 255, 255, 0.24)',
   },
 };
 
@@ -134,6 +153,6 @@ export const radius = {
   xs: 6,
   s: 8,
   m: 12,
-  l: 16,
+  l: 20,
   xl: 24,
 } as const;

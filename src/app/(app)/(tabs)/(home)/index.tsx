@@ -8,7 +8,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
-import { Label } from '@/components/label';
+import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { projectOf } from '@/alerts/model';
@@ -33,7 +33,8 @@ import { organizationUsageQuery } from '@/usage/queries';
 import { TrendCard } from '@/usage/trend-card';
 
 /** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
-const usageLabels = ['Bandwidth', 'Executions', 'Storage', 'Users'];
+/** Bandwidth leads the usage card as its chart; these sit under it as tiles. */
+const tileLabels = ['Executions', 'Storage', 'Users'];
 const projectSlots = ['first', 'second', 'third'];
 /** Usage fans out to every project's region, so a large organization can take a while before anything shows. */
 const slowAfter = 2_000;
@@ -87,18 +88,60 @@ export default function Home() {
   }, [usageLoading, organizationId]);
   const regions = new Set((projects.data ?? []).map((project) => project.region)).size;
   const updatesLoading = updates.data === undefined && !updates.isError;
-  const sparkline = layout.wide ? 64 : undefined;
-  const tile = { flexBasis: layout.wide ? '22%' : '45%' } as const;
   const card = (metric: OrganizationMetric) => (
     <MetricCard
       key={metric.label}
       label={metric.label}
       value={metric.unit === 'bytes' ? bytes(metric.total) : compact(metric.total)}
       values={metric.points.map((point) => point.value)}
-      style={tile}
-      sparkline={sparkline}
       onPress={() => router.push({ pathname: '/usage/[metric]', params: { metric: metric.id } })}
     />
+  );
+  const bandwidth = usage.data?.metrics[0];
+
+  // One structure at every width, so a window that widens or a Duo that opens lays the same cards out in columns.
+  const usageSection = (
+    <View style={styles.block}>
+      <Heading>Usage this cycle</Heading>
+      <TrendCard
+        metric={bandwidth}
+        onPress={
+          bandwidth === undefined
+            ? undefined
+            : () => router.push({ pathname: '/usage/[metric]', params: { metric: bandwidth.id } })
+        }>
+        <View style={styles.tiles}>
+          {/* One tile per slot throughout, so each heartbeat hands off to its own numbers. */}
+          {tileLabels.map((label) => {
+            const metric = usage.data?.metrics.find((entry) => entry.label === label);
+            return metric === undefined ? (
+              <MetricCard
+                key={label}
+                label={label}
+                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
+                loading={usageLoading}
+                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
+                onPress={
+                  label === 'Storage' && usage.data !== undefined
+                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
+                    : undefined
+                }
+              />
+            ) : (
+              card(metric)
+            );
+          })}
+        </View>
+      </TrendCard>
+      {usageLoading && organizationId !== null && slow === organizationId && (
+        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
+          {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
+        </Text>
+      )}
+      {usage.isError && usage.data === undefined && (
+        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
+      )}
+    </View>
   );
 
   if (loaded && organization === null) {
@@ -182,50 +225,12 @@ export default function Home() {
 
       <PermissionCard />
 
-      <View style={styles.block}>
-        <Label inset>Usage this cycle</Label>
-        <View style={styles.grid}>
-          {/* One card per slot throughout, so each heartbeat hands off to its own numbers. */}
-          {usageLabels.map((label) => {
-            const metric = usage.data?.metrics.find((entry) => entry.label === label);
-            return metric === undefined ? (
-              <MetricCard
-                key={label}
-                label={label}
-                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
-                style={tile}
-                sparkline={sparkline}
-                loading={usageLoading}
-                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
-                onPress={
-                  label === 'Storage' && usage.data !== undefined
-                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
-                    : undefined
-                }
-              />
-            ) : (
-              card(metric)
-            );
-          })}
-        </View>
-        {usageLoading && organizationId !== null && slow === organizationId && (
-          <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
-            {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
-          </Text>
-        )}
-        {usage.isError && usage.data === undefined && (
-          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
-        )}
-      </View>
-
       {layout.wide ? (
         <>
           <View style={styles.row}>
-            <View style={styles.main}>
-              <TrendCard metric={usage.data?.metrics[0]} height={360} />
-            </View>
-            <View style={[styles.side, styles.stack]}>
-              <Label inset>Firing now</Label>
+            <View style={styles.main}>{usageSection}</View>
+            <View style={[styles.side, styles.block]}>
+              <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
                   <Text style={[styles.note, { color: palette.foreground.secondary }]}>
@@ -254,8 +259,8 @@ export default function Home() {
             </View>
           </View>
           <View style={styles.row}>
-            <View style={[styles.side, styles.stack]}>
-              <Label inset>Top projects</Label>
+            <View style={[styles.side, styles.block]}>
+              <Heading>Top projects</Heading>
               {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
               {top.map((share) => {
                 const project = names.get(share.projectId);
@@ -275,8 +280,8 @@ export default function Home() {
                 );
               })}
             </View>
-            <View style={[styles.side, styles.stack]}>
-              <Label inset>Latest from Appwrite</Label>
+            <View style={[styles.side, styles.block]}>
+              <Heading>Latest from Appwrite</Heading>
               {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
               {(updates.data ?? []).slice(0, 2).map((update) => (
                 <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
@@ -286,26 +291,30 @@ export default function Home() {
         </>
       ) : (
         <>
+          {usageSection}
           {(usageLoading || top.length > 0) && (
-            <Section title="Top projects">
-              {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
-              {top.map((share) => {
-                const project = names.get(share.projectId);
-                return (
-                  <Row
-                    key={share.projectId}
-                    title={project?.name ?? share.projectId}
-                    subtitle={`${project === undefined ? '' : `${regionName(project.region)} · `}${bytes(share.bandwidth)} bandwidth`}
-                    onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
-                  />
-                );
-              })}
-            </Section>
+            <View style={styles.block}>
+              <Heading>Top projects</Heading>
+              <Section>
+                {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
+                {top.map((share) => {
+                  const project = names.get(share.projectId);
+                  return (
+                    <Row
+                      key={share.projectId}
+                      title={project?.name ?? share.projectId}
+                      subtitle={`${project === undefined ? '' : `${regionName(project.region)} · `}${bytes(share.bandwidth)} bandwidth`}
+                      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
+                    />
+                  );
+                })}
+              </Section>
+            </View>
           )}
 
           {(updatesLoading || updates.data?.[0] !== undefined) && (
             <View style={styles.block}>
-              <Label inset>Latest from Appwrite</Label>
+              <Heading>Latest from Appwrite</Heading>
               {updates.data?.[0] === undefined ? (
                 <UpdatePlaceholder />
               ) : (
@@ -345,7 +354,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 28,
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
   },
   healthDetail: {
     fontSize: 15,
@@ -367,13 +376,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   block: {
-    gap: space.s,
-    marginTop: space.s,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: space.m,
+    marginTop: space.m,
+  },
+  tiles: {
+    flexDirection: 'row',
+    gap: space.s,
   },
   row: {
     flexDirection: 'row',
@@ -389,7 +397,6 @@ const styles = StyleSheet.create({
   main: {
     flex: 2,
     flexBasis: 0,
-    marginTop: space.l,
   },
   note: {
     fontSize: 13,

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
-import { Label } from '@/components/label';
+import { Heading } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
@@ -95,7 +95,7 @@ export default function Projects() {
         ListHeaderComponent={
           <View style={styles.header}>
             <OrganizationPicker />
-            {shown.length > 0 && <Label inset>Recently updated</Label>}
+            {shown.length > 0 && <Heading>Recently updated</Heading>}
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -117,6 +117,7 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: space.s,
+    paddingBottom: space.xs,
   },
   columns: {
     gap: space.m,

@@ -1,11 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fonts, radius } from '@/theme/tokens';
+import { radius } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 export type Status = 'firing' | 'resolved' | 'critical' | 'budget';
 
-/** The console's status badge: a tinted pill with a dot and a Source Code Pro label. */
+/** The console's status badge: a tinted pill that names the state. */
 export function StatusPill({ status }: { status: Status }) {
   const palette = usePalette();
   const tone = {
@@ -16,9 +16,6 @@ export function StatusPill({ status }: { status: Status }) {
   }[status];
   return (
     <View style={[styles.pill, { backgroundColor: tone.background }]}>
-      {(status === 'firing' || status === 'resolved') && (
-        <View style={[styles.dot, { backgroundColor: tone.foreground }]} />
-      )}
       <Text style={[styles.label, { color: tone.foreground }]}>{tone.label}</Text>
     </View>
   );
@@ -26,24 +23,14 @@ export function StatusPill({ status }: { status: Status }) {
 
 const styles = StyleSheet.create({
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
     borderRadius: radius.xs,
     borderCurve: 'continuous',
     alignSelf: 'flex-start',
   },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
   label: {
-    fontFamily: fonts.mono,
-    fontSize: 11,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

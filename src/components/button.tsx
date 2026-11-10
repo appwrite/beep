@@ -2,7 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 type Variant = 'primary' | 'secondary' | 'destructive';
@@ -22,7 +22,7 @@ export function Button({ title, onPress, variant = 'primary', icon, image, loadi
   const palette = usePalette();
   const background = {
     primary: palette.background.accent,
-    secondary: palette.background.primary,
+    secondary: palette.surface.card,
     destructive: palette.background.errorWeak,
   }[variant];
   const color = {
@@ -63,9 +63,8 @@ export function Button({ title, onPress, variant = 'primary', icon, image, loadi
 const styles = StyleSheet.create({
   button: {
     minHeight: 50,
-    borderRadius: radius.m,
+    borderRadius: 25,
     borderWidth: StyleSheet.hairlineWidth,
-    borderCurve: 'continuous',
     paddingHorizontal: space.l,
     flexDirection: 'row',
     alignItems: 'center',

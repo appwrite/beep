@@ -65,13 +65,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   date: {
-    fontFamily: fonts.mono,
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '500',
   },
   title: {
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 18,
+    letterSpacing: -0.2,
   },
   description: {
     fontSize: 14,

@@ -36,14 +36,14 @@ export function ProjectCard({ name, detail, value, values = [], firing = 0, labe
           {name}
         </Text>
         <View style={styles.side}>
-          {value !== undefined && <Text style={[styles.value, { color: palette.foreground.primary }]}>{value}</Text>}
           {firing > 0 && <StatusPill status="firing" />}
+          {value !== undefined && <Text style={[styles.value, { color: palette.foreground.primary }]}>{value}</Text>}
         </View>
       </View>
       <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>
         {detail}
       </Text>
-      <Sparkline values={values} height={32} loading={loading} />
+      <Sparkline values={values} height={36} loading={loading} />
     </Card>
   );
 }
@@ -78,6 +78,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.brand,
     fontWeight: '500',
     fontSize: 18,
+    letterSpacing: -0.2,
   },
   side: {
     flexDirection: 'row',
@@ -87,11 +88,12 @@ const styles = StyleSheet.create({
   value: {
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 18,
+    fontSize: 20,
+    letterSpacing: -0.3,
     fontVariant: ['tabular-nums'],
   },
   detail: {
     fontSize: 14,
-    marginBottom: space.xs,
+    marginBottom: space.s,
   },
 });

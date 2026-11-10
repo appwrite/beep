@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -9,12 +9,17 @@ type Props = {
   onPress?: () => void;
   label?: string;
   style?: StyleProp<ViewStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
+  /** Sits on another card, so it takes the nested fill. */
+  nested?: boolean;
 };
 
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
-export function Card({ children, onPress, label, style }: Props) {
+export function Card({ children, onPress, label, style, onLayout, nested = false }: Props) {
   const palette = usePalette();
-  const surface = { backgroundColor: palette.background.primary, borderColor: palette.border.neutral };
+  const surface = nested
+    ? { backgroundColor: palette.surface.nested, borderColor: 'transparent' }
+    : { backgroundColor: palette.surface.card, borderColor: palette.surface.edge };
   const pressable = onPress !== undefined;
   // Always a Pressable, inert without onPress, so a card that becomes tappable once its data arrives keeps
   // its children mounted and their animations running.
@@ -24,10 +29,11 @@ export function Card({ children, onPress, label, style }: Props) {
       accessibilityRole={pressable ? 'button' : undefined}
       accessibilityLabel={pressable ? label : undefined}
       onPress={onPress}
+      onLayout={onLayout}
       style={({ pressed }) => [
         styles.card,
         surface,
-        pressed && pressable && { backgroundColor: palette.background.secondary },
+        pressed && pressable && { backgroundColor: palette.surface.raised },
         style,
       ]}>
       {children}

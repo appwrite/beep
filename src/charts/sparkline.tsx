@@ -14,7 +14,7 @@ type Props = {
   loading?: boolean;
 };
 
-/** A small trend with a zero baseline and no interaction; a tap on its card opens the full chart. */
+/** A small trend line on a zero baseline, with no interaction; a tap on its card opens the full chart. */
 export function Sparkline({ values, height = 36, loading = false }: Props) {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
@@ -23,23 +23,18 @@ export function Sparkline({ values, height = 36, loading = false }: Props) {
   const clip = useDerivedValue(() => Skia.XYWHRect(0, 0, width * sweep.value, height));
   const fade = useDerivedValue(() => 1 - sweep.value);
 
-  const { line, area } = useMemo(() => {
+  const line = useMemo(() => {
+    const builder = Skia.PathBuilder.Make();
     if (width === 0 || values.length < 2) {
-      return { line: Skia.PathBuilder.Make().build(), area: Skia.PathBuilder.Make().build() };
+      return builder.build();
     }
     const top = Math.max(...values, 1);
     const inset = 2;
     const x = (index: number) => (index / (values.length - 1)) * width;
     const y = (value: number) => height - inset - (value / top) * (height - 2 * inset);
-    const trace = (builder: ReturnType<typeof Skia.PathBuilder.Make>) => {
-      builder.moveTo(x(0), y(values[0]));
-      values.forEach((value, index) => index > 0 && builder.lineTo(x(index), y(value)));
-      return builder;
-    };
-    return {
-      line: trace(Skia.PathBuilder.Make()).build(),
-      area: trace(Skia.PathBuilder.Make()).lineTo(width, height).lineTo(0, height).close().build(),
-    };
+    builder.moveTo(x(0), y(values[0]));
+    values.forEach((value, index) => index > 0 && builder.lineTo(x(index), y(value)));
+    return builder.build();
   }, [values, width, height]);
 
   return (
@@ -56,11 +51,10 @@ export function Sparkline({ values, height = 36, loading = false }: Props) {
             </Group>
           )}
           <Group clip={clip}>
-            <Path path={area} color={palette.chart.fill} />
             <Path
               path={line}
               style="stroke"
-              strokeWidth={1.5}
+              strokeWidth={1.75}
               strokeJoin="round"
               strokeCap="round"
               color={palette.chart.line}
