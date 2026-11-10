@@ -26,7 +26,7 @@ import { type Point, type RangeId, rangeIds, ranges } from '@/usage/series';
 /** What each count in the project is, at a glance. */
 const resourceIcons: Record<string, SymbolViewProps['name']> = {
   Databases: { ios: 'cylinder.split.1x2', android: 'database' },
-  Functions: { ios: 'function', android: 'functions' },
+  Functions: { ios: 'bolt', android: 'bolt' },
   Sites: { ios: 'globe', android: 'language' },
   Buckets: { ios: 'folder', android: 'folder' },
   Users: { ios: 'person.2', android: 'group' },
