@@ -8,6 +8,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": ["beep", "appwrite-callback-console"],
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c6791a45-3916-4c04-b29d-c5fe6ec3e7d5"
+    },
     "platforms": ["ios", "android"],
     "ios": {
       "bundleIdentifier": "io.appwrite.beep",

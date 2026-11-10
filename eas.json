@@ -9,6 +9,7 @@
       "distribution": "internal"
     },
     "preview": {
+      "channel": "preview",
       "distribution": "internal",
       "autoIncrement": true,
       "environment": "production",
@@ -17,11 +18,13 @@
       }
     },
     "testflight": {
+      "channel": "production",
       "distribution": "store",
       "autoIncrement": true,
       "environment": "production"
     },
     "production": {
+      "channel": "production",
       "autoIncrement": true
     }
   },
