@@ -1,50 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
 
-import { Sparkline } from '@/charts/sparkline';
-import { Card } from '@/components/card';
-import { StatusPill } from '@/components/status-pill';
+import { SparklineCard } from '@/charts/sparkline-card';
 import { type Project, regionName } from '@/projects/api';
-import { fonts, space } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
 import { compact } from '@/usage/format';
 import { requestsQuery } from '@/usage/queries';
 import { sum } from '@/usage/series';
 
-type CardProps = {
-  name: string;
-  detail: string;
-  /** The figure the sparkline draws, as each line is scaled to its own peak. */
-  value?: string;
-  values?: number[];
-  firing?: number;
-  label?: string;
-  id?: string;
-  loading?: boolean;
-};
+type CardProps = Omit<ComponentProps<typeof SparklineCard>, 'onPress'> & { id?: string };
 
-/** The same shape loading as loaded, so a row doesn't move anything when its data arrives. */
-export function ProjectCard({ name, detail, value, values = [], firing = 0, label, id, loading }: CardProps) {
-  const palette = usePalette();
+/** A project's card, which opens the project once its ID is known. */
+export function ProjectCard({ id, ...props }: CardProps) {
   return (
-    <Card
-      label={label}
-      onPress={id === undefined ? undefined : () => router.push({ pathname: '/projects/[id]', params: { id } })}>
-      <View style={styles.top}>
-        <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
-          {name}
-        </Text>
-        <View style={styles.side}>
-          {value !== undefined && <Text style={[styles.value, { color: palette.foreground.primary }]}>{value}</Text>}
-          {firing > 0 && <StatusPill status="firing" />}
-        </View>
-      </View>
-      <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>
-        {detail}
-      </Text>
-      <Sparkline values={values} height={32} loading={loading} />
-    </Card>
+    <SparklineCard
+      {...props}
+      onPress={id === undefined ? undefined : () => router.push({ pathname: '/projects/[id]', params: { id } })}
+    />
   );
 }
 
@@ -65,33 +37,3 @@ export function ProjectRow({ project, firing }: { project: Project; firing: numb
     />
   );
 }
-
-const styles = StyleSheet.create({
-  top: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.s,
-  },
-  name: {
-    flexShrink: 1,
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 18,
-  },
-  side: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.s,
-  },
-  value: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 18,
-    fontVariant: ['tabular-nums'],
-  },
-  detail: {
-    fontSize: 14,
-    marginBottom: space.xs,
-  },
-});

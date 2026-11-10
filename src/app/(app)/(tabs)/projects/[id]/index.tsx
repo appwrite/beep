@@ -1,23 +1,28 @@
-import { useQuery } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { RefreshControl, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
+import { PropertyList } from '@/analytics/property-list';
+import { refreshAnalytics } from '@/analytics/queries';
 import { consoleUrl, openConsole } from '@/appwrite/client';
+import { Hero } from '@/charts/hero';
+import { MetricRail } from '@/charts/metric-rail';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Button } from '@/components/button';
-import { Card } from '@/components/card';
 import { Chip } from '@/components/chip';
+import { Figures } from '@/components/figures';
 import { Label } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
+import { useLeaveOnSwitch } from '@/organizations/use-leave-on-switch';
 import { projectsQuery, regionName } from '@/projects/api';
-import { fonts, radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
-import { compact, describeChange, formatChange, formatUnit } from '@/usage/format';
+import { compact, formatUnit } from '@/usage/format';
 import { type MetricId, projectMetrics, resourceLabels } from '@/usage/project';
 import { projectUsageQuery, resourcesQuery } from '@/usage/queries';
 import { type Point, type RangeId, rangeIds, ranges } from '@/usage/series';
@@ -31,16 +36,7 @@ export default function ProjectDetail() {
   const projects = useQuery(projectsQuery(organizationId));
   const project = projects.data?.find((entry) => entry.id === id) ?? null;
 
-  // A project belongs to one organization, so switching to another goes back to that one's list.
-  const navigation = useNavigation();
-  const opened = useRef(organizationId);
-  useEffect(() => {
-    if (opened.current === null) {
-      opened.current = organizationId;
-    } else if (organizationId !== opened.current) {
-      navigation.dispatch({ type: 'POP_TO_TOP' });
-    }
-  }, [organizationId, navigation]);
+  useLeaveOnSwitch(organizationId);
 
   const [range, setRange] = useState<RangeId>('24h');
   const [metricId, setMetricId] = useState<MetricId>('requests');
@@ -50,11 +46,12 @@ export default function ProjectDetail() {
   const usage = useQuery(projectUsageQuery(project, range));
   const resources = useQuery(resourcesQuery(project));
   const alerts = useQuery(alertsQuery(organizationId));
+  const client = useQueryClient();
 
   const [refreshing, setRefreshing] = useState(false);
   async function refresh() {
     setRefreshing(true);
-    await Promise.all([usage.refetch(), resources.refetch(), alerts.refetch()]);
+    await Promise.all([usage.refetch(), resources.refetch(), alerts.refetch(), refreshAnalytics(client, id)]);
     setRefreshing(false);
   }
 
@@ -81,62 +78,31 @@ export default function ProjectDetail() {
         ))}
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.metrics, layout.wide && styles.metricsWide]}
-        style={styles.rail}>
-        {projectMetrics.map((entry) => {
+      <MetricRail
+        metrics={projectMetrics.map((entry) => {
           const reading = usage.data?.[entry.id];
-          const active = entry.id === metric.id;
-          return (
-            <Pressable
-              key={entry.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`${entry.label}${reading === undefined ? '' : `: ${formatUnit(entry.unit, reading.value)}`}`}
-              onPress={() => setMetricId(entry.id)}
-              style={[
-                styles.metric,
-                layout.wide && styles.metricWide,
-                {
-                  backgroundColor: palette.background.primary,
-                  borderColor: active ? palette.chart.line : palette.border.neutral,
-                },
-              ]}>
-              <Label>{entry.label}</Label>
-              <Text style={[styles.metricValue, { color: palette.foreground.primary }]}>
-                {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
-              </Text>
-            </Pressable>
-          );
+          return {
+            id: entry.id,
+            label: entry.label,
+            value: reading === undefined ? undefined : formatUnit(entry.unit, reading.value),
+          };
         })}
-      </ScrollView>
+        selected={metric.id}
+        onSelect={setMetricId}
+        failed={usage.isError}
+      />
 
-      <View style={styles.hero}>
-        <Label>
-          {selected === null
+      <Hero
+        label={
+          selected === null
             ? `${metric.label} · ${metric.gauge ? 'now' : ranges[range].label}`
-            : formatPointTime(current?.points ?? [], selected.time)}
-        </Label>
-        <Text style={[styles.value, { color: palette.foreground.primary }]}>
-          {current === undefined ? ' ' : format(selected?.value ?? current.value)}
-        </Text>
-        {/* The line stays while scrubbing, so the chart doesn't move under the finger. */}
-        <Text
-          // Android keeps an old label when the prop goes away, so the blank line is a new element.
-          key={current?.change == null ? 'blank' : 'change'}
-          accessibilityLabel={
-            current?.change == null
-              ? undefined
-              : `${describeChange(current.change)} from the previous ${ranges[range].label}`
-          }
-          style={[styles.change, { color: palette.foreground.secondary }]}>
-          {selected === null && current?.change != null
-            ? `${formatChange(current.change)} vs previous ${ranges[range].label}`
-            : ' '}
-        </Text>
-      </View>
+            : formatPointTime(current?.points ?? [], selected.time)
+        }
+        value={current === undefined ? ' ' : format(selected?.value ?? current.value)}
+        change={current?.change}
+        range={range}
+        scrubbing={selected !== null}
+      />
 
       {problem !== null && current === undefined ? (
         <View style={styles.problem}>
@@ -158,23 +124,17 @@ export default function ProjectDetail() {
       {!resources.isError && (
         <View style={styles.block}>
           <Label inset>In this project</Label>
-          {/* One panel of figures rather than a card each, as the counts don't lead anywhere. */}
-          <Card style={styles.resources}>
-            {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
-              <View
-                key={entry.label}
-                accessible
-                accessibilityLabel={entry.count === null ? entry.label : `${compact(entry.count)} ${entry.label}`}
-                style={[styles.resource, layout.wide && styles.resourceWide]}>
-                <Text style={[styles.count, { color: palette.foreground.primary }]}>
-                  {entry.count === null ? ' ' : compact(entry.count)}
-                </Text>
-                <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
-              </View>
-            ))}
-          </Card>
+          <Figures
+            figures={(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => ({
+              label: entry.label,
+              value: entry.count === null ? null : compact(entry.count),
+              spoken: entry.count === null ? entry.label : `${compact(entry.count)} ${entry.label}`,
+            }))}
+          />
         </View>
       )}
+
+      <PropertyList project={project} />
 
       {projectAlerts.length > 0 && (
         <View style={styles.block}>
@@ -219,45 +179,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: space.s,
   },
-  rail: {
-    marginHorizontal: -space.l,
-    flexGrow: 0,
-  },
-  metrics: {
-    gap: space.s,
-    paddingHorizontal: space.l,
-  },
-  metricsWide: {
-    flexGrow: 1,
-  },
-  metricWide: {
-    flex: 1,
-  },
-  metric: {
-    padding: space.m,
-    gap: space.xxs,
-    minWidth: 120,
-    borderRadius: radius.m,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-  },
-  metricValue: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 18,
-  },
-  hero: {
-    gap: space.xs,
-  },
-  value: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 44,
-    letterSpacing: -1,
-  },
-  change: {
-    fontSize: 15,
-  },
   note: {
     fontSize: 13,
     textAlign: 'center',
@@ -267,27 +188,6 @@ const styles = StyleSheet.create({
   },
   block: {
     gap: space.s,
-  },
-  resources: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: space.l,
-  },
-  resource: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    gap: 2,
-  },
-  resourceWide: {
-    flexBasis: '15%',
-  },
-  count: {
-    fontFamily: fonts.brand,
-    fontWeight: '500',
-    fontSize: 20,
-  },
-  resourceLabel: {
-    fontSize: 13,
   },
   alerts: {
     gap: space.s,

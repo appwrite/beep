@@ -1,0 +1,54 @@
+# Demo mode: a project's analytics properties, one property across ranges and tabs, a full breakdown, and a
+# property still waiting for its first visitor.
+appId: io.appwrite.beep
+name: Analytics
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://projects/storefront-prod
+- extendedWaitUntil:
+    visible: .*previous 24h
+    timeout: 10000
+# The card's label starts with the property's name, which the app beside it extends, hence the comma.
+- scrollUntilVisible:
+    element: Storefront, .*
+    direction: DOWN
+    centerElement: true
+- tapOn: Storefront, .*
+# The project screen says the same about its comparison, so the property's own heading comes first.
+- extendedWaitUntil:
+    visible: Visitors · 24h|VISITORS · 24H
+    timeout: 10000
+- extendedWaitUntil:
+    visible: .*previous 24h
+    timeout: 10000
+# Analytics history stops at 30 days, so that range has nothing earlier to compare with.
+- tapOn: 30d
+- extendedWaitUntil:
+    notVisible: .*previous.*
+    timeout: 5000
+- scrollUntilVisible:
+    element: Referrers
+    direction: DOWN
+    centerElement: true
+- tapOn: Referrers
+- scrollUntilVisible:
+    element: See all referrers
+    direction: DOWN
+    centerElement: true
+- tapOn: See all referrers
+# The full list runs past the five the panel shows, down to the smallest referrer.
+- scrollUntilVisible:
+    element: duckduckgo\.com.*
+    direction: DOWN
+    centerElement: true
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://projects/marketing-site/analytics/docs-web
+- extendedWaitUntil:
+    visible: Waiting for the first visitor
+    timeout: 10000
+- assertVisible: .*tracking code goes live\.

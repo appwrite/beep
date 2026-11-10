@@ -11,7 +11,9 @@ export default function ProjectsLayout() {
   return (
     <Stack screenOptions={header}>
       <Stack.Screen name="index" options={{ title: 'Projects', headerLargeTitle: Platform.OS === 'ios' }} />
-      <Stack.Screen name="[id]" options={{ title: 'Project' }} />
+      <Stack.Screen name="[id]/index" options={{ title: 'Project' }} />
+      <Stack.Screen name="[id]/analytics/[propertyId]/index" options={{ title: 'Analytics' }} />
+      <Stack.Screen name="[id]/analytics/[propertyId]/[panel]" options={{ title: 'Breakdown' }} />
     </Stack>
   );
 }
