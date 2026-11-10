@@ -57,6 +57,8 @@ export default function ProjectDetail() {
   const [metricId, setMetricId] = useState<MetricId>('requests');
   const [selected, setSelected] = useState<Point | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  // Where the chart's card starts, as the table reports its place inside the card.
+  const chart = useRef(0);
 
   const usage = useQuery(projectUsageQuery(project, range));
   const resources = useQuery(resourcesQuery(project));
@@ -143,56 +145,63 @@ export default function ProjectDetail() {
         })}
       </ScrollView>
 
-      <View style={styles.hero}>
-        <Label>
-          {selected === null
-            ? `${metric.label} · ${metric.gauge ? 'now' : ranges[range].label}`
-            : formatPointTime(current?.points ?? [], selected.time)}
-        </Label>
-        <View style={styles.figure}>
-          <Text style={[styles.value, { color: palette.foreground.primary }]} numberOfLines={1}>
-            {current === undefined ? ' ' : format(selected?.value ?? current.value)}
-          </Text>
-          {selected === null && current?.change != null && (
-            <Text
-              accessibilityLabel={`${describeChange(current.change)} from the previous ${ranges[range].label}`}
-              style={[styles.delta, { color: tone(current.change) }]}>
-              {formatChange(current.change)}
+      <Card style={styles.chart} onLayout={(event) => (chart.current = event.nativeEvent.layout.y)}>
+        <View style={styles.hero}>
+          <Label>
+            {selected === null
+              ? `${metric.label} · ${metric.gauge ? 'now' : ranges[range].label}`
+              : formatPointTime(current?.points ?? [], selected.time)}
+          </Label>
+          <View style={styles.figure}>
+            <Text style={[styles.value, { color: palette.foreground.primary }]} numberOfLines={1}>
+              {current === undefined ? ' ' : format(selected?.value ?? current.value)}
             </Text>
-          )}
+            {selected === null && current?.change != null && (
+              <Text
+                accessibilityLabel={`${describeChange(current.change)} from the previous ${ranges[range].label}`}
+                style={[styles.delta, { color: tone(current.change) }]}>
+                {formatChange(current.change)}
+              </Text>
+            )}
+          </View>
+          {/* The line stays while scrubbing, so the chart doesn't move under the finger. */}
+          <Text
+            // Android keeps an old label when the prop goes away, so the blank line is a new element.
+            key={current?.previous == null ? 'blank' : 'previous'}
+            style={[styles.change, { color: palette.foreground.secondary }]}>
+            {current?.previous == null
+              ? ' '
+              : selected === null
+                ? `${format(current.previous.value)} previous ${ranges[range].label}`
+                : earlier === undefined
+                  ? ' '
+                  : `${format(earlier.value)} ${ranges[range].label} earlier`}
+          </Text>
         </View>
-        {/* The line stays while scrubbing, so the chart doesn't move under the finger. */}
-        <Text
-          // Android keeps an old label when the prop goes away, so the blank line is a new element.
-          key={current?.previous == null ? 'blank' : 'previous'}
-          style={[styles.change, { color: palette.foreground.secondary }]}>
-          {current?.previous == null
-            ? ' '
-            : selected === null
-              ? `${format(current.previous.value)} previous ${ranges[range].label}`
-              : earlier === undefined
-                ? ' '
-                : `${format(earlier.value)} ${ranges[range].label} earlier`}
-        </Text>
-      </View>
 
-      {problem !== null && current === undefined ? (
-        <View style={styles.problem}>
-          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
-          {usage.isError && (
-            <Button title="Try again" variant="secondary" loading={usage.isFetching} onPress={() => usage.refetch()} />
-          )}
-        </View>
-      ) : (
-        <UsageChart
-          points={current?.points ?? []}
-          comparison={current?.previous?.points}
-          format={format}
-          onSelect={setSelected}
-          loading={current === undefined}
-          onTable={(offset) => scroll.current?.scrollTo({ y: offset - space.l, animated: true })}
-        />
-      )}
+        {problem !== null && current === undefined ? (
+          <View style={styles.problem}>
+            <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
+            {usage.isError && (
+              <Button
+                title="Try again"
+                variant="secondary"
+                loading={usage.isFetching}
+                onPress={() => usage.refetch()}
+              />
+            )}
+          </View>
+        ) : (
+          <UsageChart
+            points={current?.points ?? []}
+            comparison={current?.previous?.points}
+            format={format}
+            onSelect={setSelected}
+            loading={current === undefined}
+            onTable={(offset) => scroll.current?.scrollTo({ y: chart.current + offset - space.l, animated: true })}
+          />
+        )}
+      </Card>
 
       {!resources.isError && (
         <View style={styles.block}>
@@ -291,6 +300,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
   },
+  chart: {
+    padding: space.xl,
+    gap: space.l,
+  },
   hero: {
     gap: space.xxs,
   },
@@ -303,12 +316,12 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: fonts.brand,
     fontWeight: '500',
-    fontSize: 44,
-    letterSpacing: -1,
+    fontSize: 36,
+    letterSpacing: -0.8,
   },
   delta: {
     fontFamily: fonts.brand,
-    fontSize: 22,
+    fontSize: 20,
     letterSpacing: -0.3,
   },
   change: {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -9,10 +9,11 @@ type Props = {
   onPress?: () => void;
   label?: string;
   style?: StyleProp<ViewStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
-export function Card({ children, onPress, label, style }: Props) {
+export function Card({ children, onPress, label, style, onLayout }: Props) {
   const palette = usePalette();
   const surface = { backgroundColor: palette.surface.card, borderColor: palette.surface.edge };
   const pressable = onPress !== undefined;
@@ -24,6 +25,7 @@ export function Card({ children, onPress, label, style }: Props) {
       accessibilityRole={pressable ? 'button' : undefined}
       accessibilityLabel={pressable ? label : undefined}
       onPress={onPress}
+      onLayout={onLayout}
       style={({ pressed }) => [
         styles.card,
         surface,

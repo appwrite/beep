@@ -28,7 +28,7 @@ import { useHandoff } from '@/charts/handoff';
 import { Heartbeat } from '@/charts/heartbeat';
 import { Label } from '@/components/label';
 import type { Point } from '@/usage/series';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const axisFont = require('@/assets/fonts/AeonikPro-Regular.ttf');
@@ -287,7 +287,8 @@ export function UsageChart({
                 // run before the table exists and stop short. A frame later the table is there.
                 requestAnimationFrame(() => onTable?.(start));
               }}
-              style={[styles.table, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+              // Opens inside the chart's card, so its rows need no surface of their own.
+              style={styles.table}>
               <View style={[styles.row, styles.head, { borderColor: palette.border.neutral }]}>
                 <Label>{step >= 86_400_000 ? 'Day' : 'Hour'}</Label>
                 <Label>Newest first</Label>
@@ -377,10 +378,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   table: {
-    borderRadius: radius.l,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
+    marginTop: -space.s,
   },
   head: {
     justifyContent: 'space-between',
@@ -390,7 +388,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.m,
-    paddingHorizontal: space.l,
     paddingVertical: space.m,
   },
   divided: {
