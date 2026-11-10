@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
 import { labels } from '@/critical/labels';
 import { type Critical, getCritical, openSettings, requestCritical, sendTest } from '@/critical/permission';
+import { deviceName, settingsName, systemName } from '@/theme/platform';
 import { fonts, pink, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -15,13 +16,13 @@ const android = Platform.OS === 'android';
 const details: Record<Critical, string> = {
   allowed: android
     ? 'Critical monitors ring this phone like an alarm, on silent and in Do Not Disturb.'
-    : 'Critical monitors ring this iPhone on silent, in Do Not Disturb and in Sleep.',
+    : `Critical monitors ring this ${deviceName} on silent, in Do Not Disturb and in Sleep.`,
   available: android
     ? 'Critical monitors already ring on silent. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
-    : 'iOS asks once. Allow critical alerts so critical monitors can ring through silent mode and Focus.',
+    : `${systemName} asks once. Allow critical alerts so critical monitors can ring through silent mode and Focus.`,
   off: android
     ? 'Notifications or the Critical alerts channel are off for Beep. Turn them on in Android Settings.'
-    : 'Critical alerts are off for Beep. Turn them on in iOS Settings › Notifications › Beep.',
+    : `Critical alerts are off for Beep. Turn them on in ${settingsName} › Notifications › Beep.`,
   unavailable:
     'This build can’t ring through silent mode yet. Critical monitors still reach you, as normal notifications that follow your silent switch and Focus.',
 };
@@ -32,8 +33,8 @@ const steps = android
       { title: '3. Set the volume', subtitle: 'They ring at your alarm volume' },
     ]
   : [
-      { title: '2. Allow critical alerts here', subtitle: 'iOS asks once, in its own sheet' },
-      { title: '3. Set the volume', subtitle: 'iOS Settings › Notifications › Beep › Critical Alerts' },
+      { title: '2. Allow critical alerts here', subtitle: `${systemName} asks once, in its own sheet` },
+      { title: '3. Set the volume', subtitle: `${settingsName} › Notifications › Beep › Critical Alerts` },
     ];
 
 export default function CriticalSetup() {
@@ -62,7 +63,7 @@ export default function CriticalSetup() {
 
   async function test() {
     await sendTest();
-    Alert.alert('Test on its way', 'Lock your phone or switch it to silent; the test rings in five seconds.');
+    Alert.alert('Test on its way', `Lock this ${deviceName} or switch it to silent; the test rings in five seconds.`);
   }
 
   return (
@@ -84,12 +85,12 @@ export default function CriticalSetup() {
         <Text style={[styles.body, { color: palette.foreground.secondary }]}>
           {android
             ? 'Monitors your team marks critical ring this phone like an alarm, even on silent and in Do Not Disturb. Everything else stays a normal notification.'
-            : 'Monitors your team marks critical can ring this iPhone even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal notification.'}
+            : `Monitors your team marks critical can ring this ${deviceName} even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal notification.`}
         </Text>
       </View>
 
       {critical !== null && (
-        <Section title={android ? 'This phone' : 'This iPhone'} footer={details[critical]}>
+        <Section title={`This ${deviceName}`} footer={details[critical]}>
           <Row title="Critical alerts" value={labels[critical]} />
         </Section>
       )}
@@ -118,11 +119,7 @@ export default function CriticalSetup() {
           />
         )}
         {critical === 'off' && (
-          <Button
-            title={android ? 'Open Android Settings' : 'Open iOS Settings'}
-            icon={{ ios: 'gear', android: 'settings' }}
-            onPress={openSettings}
-          />
+          <Button title={`Open ${settingsName}`} icon={{ ios: 'gear', android: 'settings' }} onPress={openSettings} />
         )}
         {critical !== null && (android ? critical !== 'off' : critical !== 'available') && (
           <Button

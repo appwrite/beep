@@ -14,7 +14,7 @@ import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { toggle, usePrefs } from '@/settings/use-prefs';
-import { deviceName, systemName } from '@/theme/platform';
+import { deviceName, settingsName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -45,7 +45,7 @@ export default function Settings() {
       getCritical().then(setCritical);
     };
     check();
-    // Coming back from iOS Settings may have changed the permission.
+    // Coming back from the system's settings may have changed the permission.
     const subscription = AppState.addEventListener('change', (state) => state === 'active' && check());
     return () => subscription.remove();
   }, []);
@@ -88,8 +88,8 @@ export default function Settings() {
         title={`This ${deviceName}`}
         footer={
           permission === 'denied'
-            ? `Notifications are off for Beep in ${systemName} Settings, so no alerts reach this ${deviceName}.`
-            : `Alerts come to every ${deviceName} you’re signed in on.`
+            ? `Notifications are off for Beep in ${settingsName}, so no alerts reach this ${deviceName}.`
+            : 'Alerts come to every device you’re signed in on.'
         }>
         <Row
           title="Notifications"

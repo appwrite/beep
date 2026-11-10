@@ -1,5 +1,21 @@
+import { DeviceType, deviceType } from 'expo-device';
 import { Platform } from 'react-native';
 
-/** What the copy calls this device and its system: “this iPhone” and “iOS Settings”, or “this phone” and “Android Settings”. */
-export const deviceName = Platform.OS === 'ios' ? 'iPhone' : 'phone';
-export const systemName = Platform.OS === 'ios' ? 'iOS' : 'Android';
+const names = {
+  [DeviceType.TABLET]: { device: 'iPad', system: 'iPadOS', settings: 'iPadOS Settings' },
+  [DeviceType.DESKTOP]: { device: 'Mac', system: 'macOS', settings: 'System Settings' },
+};
+
+const apple = (deviceType !== null && names[deviceType as keyof typeof names]) || {
+  device: 'iPhone',
+  system: 'iOS',
+  settings: 'iOS Settings',
+};
+
+const { device, system, settings } =
+  Platform.OS === 'ios' ? apple : { device: 'phone', system: 'Android', settings: 'Android Settings' };
+
+/** What the copy calls this device, its system and its settings app: “this Mac”, “macOS” and “System Settings”, or “this phone”, “Android” and “Android Settings”. */
+export const deviceName = device;
+export const systemName = system;
+export const settingsName = settings;
