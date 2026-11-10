@@ -132,7 +132,10 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
     // A gauge's reading is a level rather than a running total, so its current one stands.
     const points = fill(raw, from, metric.gauge ? now : end, range.interval, metric.gauge);
     const current = points.filter((point) => point.time >= start);
-    const earlier = points.filter((point) => point.time < start);
+    // The period before ends a whole span before this one does. A gauge's current period starts and ends on a
+    // bucket boundary, so its earlier one includes the bucket this one starts on.
+    const last = current.at(-1)?.time;
+    const earlier = last === undefined ? [] : points.filter((point) => point.time + range.span <= last);
     const value = headline(current, metric.gauge);
     const before = range.comparable && earlier.length > 0 ? headline(earlier, metric.gauge) : null;
     usage[metric.id] = {
