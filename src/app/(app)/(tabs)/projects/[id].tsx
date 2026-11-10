@@ -205,14 +205,18 @@ export default function ProjectDetail() {
       {!resources.isError && (
         <View style={styles.block}>
           <Heading>In this project</Heading>
-          {/* One panel of figures rather than a card each, as the counts don't lead anywhere. */}
-          <Card style={styles.resources}>
+          {/* Tiles that share one panel rather than cards of their own, as the counts don't lead anywhere. */}
+          <View style={[styles.resources, { backgroundColor: palette.surface.group }]}>
             {(resources.data ?? resourceLabels.map((label) => ({ label, count: null }))).map((entry) => (
               <View
                 key={entry.label}
                 accessible
                 accessibilityLabel={entry.count === null ? entry.label : `${compact(entry.count)} ${entry.label}`}
-                style={[styles.resource, layout.wide && styles.resourceWide]}>
+                style={[
+                  styles.resource,
+                  layout.wide && styles.resourceWide,
+                  { backgroundColor: palette.surface.card, borderColor: palette.surface.edge },
+                ]}>
                 {resourceIcons[entry.label] !== undefined && (
                   <SymbolView name={resourceIcons[entry.label]} size={18} tintColor={palette.foreground.tertiary} />
                 )}
@@ -222,7 +226,7 @@ export default function ProjectDetail() {
                 <Text style={[styles.resourceLabel, { color: palette.foreground.secondary }]}>{entry.label}</Text>
               </View>
             ))}
-          </Card>
+          </View>
         </View>
       )}
 
@@ -345,13 +349,20 @@ const styles = StyleSheet.create({
   resources: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: space.xl,
-    padding: space.xl,
+    gap: space.s,
+    padding: space.s,
+    borderRadius: radius.l,
+    borderCurve: 'continuous',
   },
+  // Inset by the panel's padding, so its corners follow the panel's.
   resource: {
     flexGrow: 1,
     flexBasis: '30%',
     gap: 2,
+    padding: space.m,
+    borderRadius: radius.l - space.s,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   resourceWide: {
     flexBasis: '15%',

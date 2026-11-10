@@ -66,6 +66,8 @@ const light = {
     card: neutral[0],
     raised: neutral[40],
     edge: neutral[50],
+    /** Under a set of tiles that share a card, a step back from the card itself. */
+    group: neutral[40],
   },
   chart: {
     line: pink[500],
@@ -117,6 +119,7 @@ const dark: Palette = {
     card: '#242427',
     raised: neutral[800],
     edge: 'transparent',
+    group: neutral[850],
   },
   chart: {
     line: pink[500],
