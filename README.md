@@ -17,14 +17,14 @@
 
 Beep is for reading and triage. Everything else stays in the console.
 
-- **Home**: what's firing, Appwrite Cloud's status, usage this cycle, the top projects, and the latest update. It opens on the last data it had while it fetches.
-- **Projects**: every project with its requests over 24 hours. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
+- **Home**: what's firing, Appwrite Cloud's status, how many alerts fired each day over the last two weeks, the projects that need a look, and the latest update. It opens on the last data it had while it fetches.
+- **Projects**: every project with its requests over 24 hours and the change on the day before, with firing projects pinned at the top. A project opens to bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days. Hold a chart to read any point, or view it as a table. Below that are its resources and alerts.
 - **Alerts**: pick an organization to see what's firing, what someone has acknowledged, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. **Acknowledge** tells everyone in the organization that you have a firing alert; it keeps firing, but leaves the badge and the counts. An alert opened from a push also offers **Mute this monitor**.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
 - **Updates**: the Appwrite changelog in native articles, with new entries marked, and any ongoing Cloud incidents.
-- **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with a usage chart, firing alerts, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
+- **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with firing alerts and the alerts chart, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
 - **Sign in** with your console account: GitHub or Google, email and password, and MFA by authenticator app, email, phone or recovery code. The sign-up link opens the console.
 - **Settings**, saved on your console account so they apply on every device: mute organizations and projects, and turn resolved pushes off.
 - **Usage analytics**, sent to Appwrite Analytics so we can see how Beep is used: which screens open (as routes like `/projects/:id`, never an ID or a name), time in the app, sign-ins by method, opened pushes, acknowledged alerts and muted monitors. It needs no account and stores nothing on the device, and **Share usage analytics** in Settings turns it off.
@@ -47,21 +47,20 @@ flowchart LR
 <details>
 <summary>Every piece and the route behind it</summary>
 
-| Piece         | How                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                       |
-| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                    |
-| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }` |
-| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                |
-| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                          |
-| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, and `PATCH` with `acknowledged`, raw calls since the client SDK has none        |
-| Org usage     | `GET /v1/organizations/:organizationId/usage`, which asks each project's region, so Home loads it after the rest                           |
-| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`  |
-| Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                             |
-| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                               |
-| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                       |
-| Analytics     | `analytics.createEvent` on the project and property the build names, with no session and a user agent naming the system                    |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                   |
+| Piece         | How                                                                                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep` (Appwrite Cloud only)                                                                                                |
+| Device        | The raw APNs or FCM token from `getDevicePushTokenAsync()`, registered as a console push target and removed on sign-out                                                                             |
+| Pushes        | `title`, `body`, `tag: alert:<alertId>` and `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`                                                          |
+| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, written beside the console's own prefs                                                                                         |
+| Organizations | `GET /v1/organizations`, because Cloud rejects `/v1/teams` on the console project                                                                                                                   |
+| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, and `PATCH` with `acknowledged`, raw calls since the client SDK has none. Home's chart reads the last 14 days with a `$createdAt` filter |
+| Project usage | `GET /v1/usage/events` and `/usage/gauges` on `https://<region>.cloud.appwrite.io/v1`, with the project's ID and `X-Appwrite-Mode: admin`                                                           |
+| Changelog     | `https://appwrite.io/changelog.json`: the latest 50 entries as Markdown, served by the website                                                                                                      |
+| Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                                                                                        |
+| Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                                                                                |
+| Analytics     | `analytics.createEvent` on the project and property the build names, with no session and a user agent naming the system                                                                             |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                                                                            |
 
 </details>
 

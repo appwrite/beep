@@ -1,4 +1,4 @@
-# Demo mode: what's wrong, and how usage is going.
+# Demo mode: what's wrong, how often alerts fired, and the projects to look at.
 appId: io.appwrite.beep
 name: Home
 ---
@@ -7,8 +7,10 @@ name: Home
     visible: 2 firing, 2 critical · 1 acknowledged
     timeout: 10000
 - assertVisible: .*Delayed Realtime events
-- assertVisible: .*Bandwidth.*
-- assertVisible: .*Users.*
+- scrollUntilVisible:
+    element: Alerts fired · last 14 days.*
+    direction: DOWN
+    centerElement: true
 - scrollUntilVisible:
     element: storefront-prod.*
     direction: DOWN
