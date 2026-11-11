@@ -1,0 +1,123 @@
+import { useState } from 'react';
+import { Alert as Dialog, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppwriteException } from 'react-native-appwrite';
+
+import { acknowledgeAlert, getAlert } from '@/alerts/api';
+import { formatAcknowledged, formatAgo } from '@/alerts/format';
+import { type Alert, isAcknowledgeable, isBudget } from '@/alerts/model';
+import { track } from '@/analytics/tracker';
+import { useSession } from '@/auth/session';
+import { Button } from '@/components/button';
+import { space } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
+
+type Props = {
+  alert: Alert;
+  organizationId: string;
+  /** The alert as it should now show: the guess right away, then what the server says. */
+  onChange: (alert: Alert) => void;
+};
+
+/**
+ * Says “someone has this” for the whole organization, or takes it back. The alert keeps firing either way, so this
+ * only shows on a firing alert, and only when the server knows about acknowledgements.
+ */
+export function Acknowledgement({ alert, organizationId, onChange }: Props) {
+  const palette = usePalette();
+  const { user } = useSession();
+  const [busy, setBusy] = useState(false);
+
+  if (alert.status !== 'firing' || !isAcknowledgeable(alert)) {
+    return null;
+  }
+  const acknowledged = !!alert.acknowledgedAt;
+
+  async function toggle() {
+    const on = !acknowledged;
+    const before = alert;
+    setBusy(true);
+    onChange({
+      ...alert,
+      acknowledgedAt: on ? new Date().toISOString() : null,
+      acknowledgedBy: on ? (user?.$id ?? '') : '',
+      acknowledgedByName: on ? (user?.name ?? '') : '',
+    });
+    try {
+      onChange(await acknowledgeAlert(organizationId, alert.$id, on));
+      track('alert_acknowledged', { path: '/alerts/:id', props: { acknowledged: String(on) } });
+    } catch (caught) {
+      onChange(before);
+      if (caught instanceof AppwriteException && caught.type === 'alert_resolved') {
+        Dialog.alert('This alert has resolved', 'Only a firing alert can be acknowledged.');
+        getAlert(organizationId, alert.$id)
+          .then(onChange)
+          .catch(() => undefined);
+      } else if (caught instanceof AppwriteException && caught.code === 401) {
+        Dialog.alert(
+          'You can’t acknowledge this alert',
+          isBudget(alert)
+            ? 'Ask someone who can see the organization’s billing.'
+            : 'Ask an owner, developer or editor of the project.',
+        );
+      } else {
+        Dialog.alert(
+          on ? 'Couldn’t acknowledge the alert' : 'Couldn’t undo the acknowledgement',
+          caught instanceof Error ? caught.message : String(caught),
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!acknowledged) {
+    return (
+      <Button
+        title="Acknowledge"
+        variant="secondary"
+        icon={{ ios: 'checkmark', android: 'check' }}
+        disabled={busy}
+        onPress={toggle}
+      />
+    );
+  }
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.text, { color: palette.foreground.secondary }]}>
+        {formatAcknowledged(alert)} · {formatAgo(alert.acknowledgedAt!)}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Undo the acknowledgement"
+        accessibilityState={{ disabled: busy }}
+        disabled={busy}
+        hitSlop={space.m}
+        onPress={toggle}
+        style={({ pressed }) => pressed && styles.pressed}>
+        <Text style={[styles.undo, { color: palette.foreground.primary }]}>Undo</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.m,
+    minHeight: 44,
+    paddingHorizontal: space.xxs,
+  },
+  text: {
+    flex: 1,
+    fontSize: 15,
+  },
+  undo: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.6,
+  },
+});

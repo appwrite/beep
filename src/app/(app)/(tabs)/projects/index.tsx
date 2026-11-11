@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { FlatList, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { projectOf } from '@/alerts/model';
+import { isUnhandled, projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { Heading } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
@@ -51,7 +51,7 @@ export default function Projects() {
   }
 
   const firing = (id: string) =>
-    (alerts.data ?? []).filter((alert) => alert.status === 'firing' && projectOf(alert) === id).length;
+    (alerts.data ?? []).filter((alert) => isUnhandled(alert) && projectOf(alert) === id).length;
 
   const term = search.trim().toLowerCase();
   const shown = (projects.data ?? []).filter(

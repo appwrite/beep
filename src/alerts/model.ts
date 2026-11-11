@@ -29,6 +29,15 @@ export type Alert = {
   resourceId: string;
   /** How many times the alert was announced as firing. */
   notifications: number;
+  /**
+   * When a member acknowledged it, null while nobody has. Shared: everyone who can read the alert sees it, and it
+   * keeps firing until its monitor recovers. Absent on servers without acknowledgements.
+   */
+  acknowledgedAt?: string | null;
+  /** Who acknowledged it; empty when an API key did. */
+  acknowledgedBy?: string;
+  /** Their name when they acknowledged it. */
+  acknowledgedByName?: string;
   /** Set on project alerts once the organization route returns them. */
   projectId?: string;
   projectName?: string;
@@ -108,6 +117,21 @@ export function conditionOf(monitor: Monitor): Condition {
     }
   }
   return condition;
+}
+
+/** Whether the server knows about acknowledgements, so the app can offer one. */
+export function isAcknowledgeable(alert: Alert): boolean {
+  return 'acknowledgedAt' in alert;
+}
+
+/** Firing and somebody has it. */
+export function isAcknowledged(alert: Alert): boolean {
+  return alert.status === 'firing' && !!alert.acknowledgedAt;
+}
+
+/** Firing with nobody on it yet: what counts and badges. */
+export function isUnhandled(alert: Alert): boolean {
+  return alert.status === 'firing' && !alert.acknowledgedAt;
 }
 
 export function isBudget(subject: Pick<Alert, 'type' | 'resourceType'>): boolean {

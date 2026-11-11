@@ -44,6 +44,28 @@ export async function getAlert(organizationId: string, alertId: string): Promise
   );
 }
 
+/**
+ * Acknowledges a firing alert for the whole organization, or undoes that. The server refuses a resolved alert
+ * with `alert_resolved`, and a member who can read the alert but not change it with a 401.
+ */
+export async function acknowledgeAlert(organizationId: string, alertId: string, on: boolean): Promise<Alert> {
+  const sample = [...mockProjectAlerts, ...(demo ? mockBudgetAlerts : [])].find((alert) => alert.$id === alertId);
+  if (__DEV__ && sample !== undefined) {
+    // Samples change in place, so the list and the alert agree until the app reloads.
+    Object.assign(sample, {
+      acknowledgedAt: on ? new Date().toISOString() : null,
+      acknowledgedBy: on ? 'demo' : '',
+      acknowledgedByName: on ? 'You' : '',
+    });
+    return { ...sample };
+  }
+  return call<Alert>(
+    'patch',
+    `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
+    { acknowledged: on },
+  );
+}
+
 /** Stops this monitor's alerts, on email and push, with the token a push carries. */
 export async function muteMonitor(unsubscribeToken: string): Promise<void> {
   if (demo) {

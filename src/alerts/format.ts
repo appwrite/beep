@@ -221,3 +221,19 @@ export function formatAgo(iso: string, now: Date = new Date()): string {
   }
   return `${formatDuration(iso, now.toISOString())} ago`;
 }
+
+/** Who has the alert: a member by name, or an API key, which has none. */
+export function formatAcknowledger(alert: Pick<Alert, 'acknowledgedBy' | 'acknowledgedByName'>): string {
+  if (alert.acknowledgedByName) {
+    return alert.acknowledgedByName;
+  }
+  return alert.acknowledgedBy ? 'A member' : 'An API key';
+}
+
+/** `Acknowledged by Ada`, `Acknowledged by a member`, `Acknowledged with an API key` */
+export function formatAcknowledged(alert: Pick<Alert, 'acknowledgedBy' | 'acknowledgedByName'>): string {
+  if (alert.acknowledgedByName) {
+    return `Acknowledged by ${alert.acknowledgedByName}`;
+  }
+  return alert.acknowledgedBy ? 'Acknowledged by a member' : 'Acknowledged with an API key';
+}
