@@ -172,7 +172,7 @@ The project is [`@appwrite-labs/appwrite-beep`](https://expo.dev/accounts/appwri
 | `src/alerts`        | Alerts data, formatting, the timeline                                   |
 | `src/organizations` | The organization list, picker and selection                             |
 | `src/projects`      | The project list and regions                                            |
-| `src/usage`         | Organization and project usage, series and number formats               |
+| `src/usage`         | Project usage, series and number formats                                |
 | `src/status`        | Appwrite Cloud's status page                                            |
 | `src/updates`       | The changelog feed and which entries are new                            |
 | `src/charts`        | The sparkline and the scrubbable chart, on Skia                         |
