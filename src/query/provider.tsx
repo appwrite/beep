@@ -29,7 +29,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, []);
   return (
-    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: day, buster: '3' }}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={{ persister, maxAge: day, buster: '4' }}>
       {children}
     </PersistQueryClientProvider>
   );

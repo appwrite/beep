@@ -12,10 +12,12 @@ type Props = {
   height?: number;
   /** Sweeps a heartbeat across the space until the values arrive. */
   loading?: boolean;
+  /** The least the top of the line stands for, so a handful of values stays near the baseline instead of filling the height. */
+  floor?: number;
 };
 
 /** A small trend line on a zero baseline, with no interaction; a tap on its card opens the full chart. */
-export function Sparkline({ values, height = 36, loading = false }: Props) {
+export function Sparkline({ values, height = 36, loading = false, floor = 1 }: Props) {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
   const { settled, sweep } = useHandoff(loading);
@@ -28,14 +30,14 @@ export function Sparkline({ values, height = 36, loading = false }: Props) {
     if (width === 0 || values.length < 2) {
       return builder.build();
     }
-    const top = Math.max(...values, 1);
+    const top = Math.max(...values, floor);
     const inset = 2;
     const x = (index: number) => (index / (values.length - 1)) * width;
     const y = (value: number) => height - inset - (value / top) * (height - 2 * inset);
     builder.moveTo(x(0), y(values[0]));
     values.forEach((value, index) => index > 0 && builder.lineTo(x(index), y(value)));
     return builder.build();
-  }, [values, width, height]);
+  }, [values, width, height, floor]);
 
   return (
     <View

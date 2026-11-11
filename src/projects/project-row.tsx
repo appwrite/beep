@@ -4,18 +4,24 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Sparkline } from '@/charts/sparkline';
 import { Card } from '@/components/card';
+import { Row } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { type Project, regionName } from '@/projects/api';
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
-import { compact } from '@/usage/format';
+import { compact, describeChange, formatChange } from '@/usage/format';
 import { requestsQuery } from '@/usage/queries';
-import { sum } from '@/usage/series';
+
+/**
+ * A row's line stands for at least this many requests an hour at its top, so a project that hardly gets any
+ * draws a low line instead of one stretched to the row's height, as busy as a project with millions.
+ */
+const quietHour = 60;
 
 type CardProps = {
   name: string;
   detail: string;
-  /** The figure the sparkline draws, as each line is scaled to its own peak. */
+  /** The figure the sparkline draws. */
   value?: string;
   values?: number[];
   firing?: number;
@@ -43,7 +49,7 @@ export function ProjectCard({ name, detail, value, values = [], firing = 0, labe
       <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>
         {detail}
       </Text>
-      <Sparkline values={values} height={36} loading={loading} />
+      <Sparkline values={values} height={36} loading={loading} floor={quietHour} />
     </Card>
   );
 }
@@ -51,17 +57,34 @@ export function ProjectCard({ name, detail, value, values = [], firing = 0, labe
 /** A row loads its own requests when it scrolls into view, as the API has no per-organization equivalent. */
 export function ProjectRow({ project, firing }: { project: Project; firing: number }) {
   const requests = useQuery(requestsQuery(project));
-  const total = requests.data === undefined ? null : sum(requests.data);
+  const total = requests.data?.total ?? null;
+  // Neutral rather than coloured: more requests is neither good nor bad news on its own.
+  const change = requests.data?.change == null ? '' : ` · ${formatChange(requests.data.change)}`;
+  const spoken = requests.data?.change == null ? '' : `, ${describeChange(requests.data.change)} on the day before`;
   return (
     <ProjectCard
       id={project.id}
       name={project.name}
-      detail={`${regionName(project.region)} · requests in 24h`}
+      detail={`${regionName(project.region)} · requests in 24h${change}`}
       value={total === null ? undefined : compact(total)}
-      values={requests.data?.map((point) => point.value)}
+      values={requests.data?.points.map((point) => point.value)}
       loading={requests.data === undefined && !requests.isError}
       firing={firing}
-      label={`${project.name}, ${regionName(project.region)}${total === null ? '' : `, ${compact(total)} requests in 24 hours`}`}
+      label={`${project.name}, ${regionName(project.region)}${total === null ? '' : `, ${compact(total)} requests in 24 hours${spoken}`}`}
+    />
+  );
+}
+
+/** A project as one line of a grouped list, with its requests over the last day once they load. */
+export function ProjectLine({ project, firing }: { project: Project; firing: number }) {
+  const requests = useQuery(requestsQuery(project));
+  const total = requests.data === undefined ? '' : ` · ${compact(requests.data.total)} requests in 24h`;
+  return (
+    <Row
+      title={project.name}
+      subtitle={`${regionName(project.region)}${total}`}
+      accessory={firing > 0 ? <StatusPill status="firing" /> : undefined}
+      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project.id } })}
     />
   );
 }

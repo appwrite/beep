@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ActivityCard } from '@/alerts/activity-card';
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { Card } from '@/components/card';
@@ -16,8 +17,8 @@ import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
-import { projectsQuery, regionName } from '@/projects/api';
-import { ProjectCard, ProjectRow } from '@/projects/project-row';
+import { projectsQuery } from '@/projects/api';
+import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
 import { PermissionCard } from '@/push/permission-card';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
@@ -26,20 +27,11 @@ import { usePalette } from '@/theme/use-palette';
 import { updatesQuery } from '@/updates/api';
 import { useUnread } from '@/updates/seen';
 import { UpdatePlaceholder, UpdateRow } from '@/updates/update-row';
-import { bytes, compact } from '@/usage/format';
-import { MetricCard } from '@/usage/metric-card';
-import type { OrganizationMetric } from '@/usage/organization';
-import { organizationUsageQuery } from '@/usage/queries';
-import { TrendCard } from '@/usage/trend-card';
 
 /** Home holds the space of what's still loading, so nothing already on screen moves when it arrives. */
-/** Bandwidth leads the usage card as its chart; these sit under it as tiles. */
-const tileLabels = ['Executions', 'Storage', 'Users'];
 const projectSlots = ['first', 'second', 'third'];
-/** Usage fans out to every project's region, so a large organization can take a while before anything shows. */
-const slowAfter = 2_000;
 
-/** Is anything wrong, how is usage going, and what's new: in that order. */
+/** Is anything wrong, how often things go wrong, which projects to look at, and what's new: in that order. */
 export default function Home() {
   const palette = usePalette();
   const layout = useLayout();
@@ -50,7 +42,6 @@ export default function Home() {
   const alerts = useQuery(alertsQuery(organizationId));
   const monitors = useQuery(monitorsQuery(organizationId));
   const status = useQuery(statusQuery);
-  const usage = useQuery(organizationUsageQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
   const updates = useQuery(updatesQuery);
   const { isUnread } = useUnread();
@@ -70,77 +61,27 @@ export default function Home() {
   const critical = firing.filter((alert) => alert.critical).length;
   // Nothing has fired either way; only the monitors tell whether anything is watching.
   const unset = firing.length === 0 && monitors.data?.length === 0;
-  const quiet = unset ? 'No alerts set yet' : 'All clear';
+  const quiet = unset ? 'No monitors' : 'All clear';
   const incident = status.data?.incidents[0];
 
-  const names = new Map((projects.data ?? []).map((project) => [project.id, project]));
-  const top = [...(usage.data?.projects ?? [])].sort((a, b) => b.bandwidth - a.bandwidth).slice(0, 3);
-
-  const usageLoading = usage.data === undefined && !usage.isError;
-  // The organization whose usage has been loading long enough to say so; a new one starts the wait again.
-  const [slow, setSlow] = useState<string | null>(null);
-  useEffect(() => {
-    if (!usageLoading) {
-      return;
-    }
-    const timer = setTimeout(() => setSlow(organizationId), slowAfter);
-    return () => clearTimeout(timer);
-  }, [usageLoading, organizationId]);
-  const regions = new Set((projects.data ?? []).map((project) => project.region)).size;
+  const firingIn = (projectId: string) => firing.filter((alert) => projectOf(alert) === projectId).length;
+  // Firing projects first, then the Projects tab's own order, so Home and the tab agree.
+  const featured = [...(projects.data ?? [])].sort((a, b) => firingIn(b.id) - firingIn(a.id)).slice(0, 3);
+  const projectsLoading = projects.data === undefined && !projects.isError;
   const updatesLoading = updates.data === undefined && !updates.isError;
-  const card = (metric: OrganizationMetric) => (
-    <MetricCard
-      key={metric.label}
-      label={metric.label}
-      value={metric.unit === 'bytes' ? bytes(metric.total) : compact(metric.total)}
-      values={metric.points.map((point) => point.value)}
-      onPress={() => router.push({ pathname: '/usage/[metric]', params: { metric: metric.id } })}
-    />
-  );
-  const bandwidth = usage.data?.metrics[0];
+  const seeAll = { title: 'See all', onPress: () => router.navigate('/projects') };
+  // Monitors are set per project; without a project, the organization's page is the way in.
+  const setUp = () =>
+    openConsole(
+      featured[0] === undefined
+        ? `${consoleUrl}/organization-${organizationId ?? ''}`
+        : `${consoleUrl}/projects/${encodeURIComponent(featured[0].id)}/usage/monitors`,
+    );
 
-  // One structure at every width, so a window that widens or a Duo that opens lays the same cards out in columns.
-  const usageSection = (
+  const activitySection = (
     <View style={styles.block}>
-      <Heading>Usage this cycle</Heading>
-      <TrendCard
-        metric={bandwidth}
-        onPress={
-          bandwidth === undefined
-            ? undefined
-            : () => router.push({ pathname: '/usage/[metric]', params: { metric: bandwidth.id } })
-        }>
-        <View style={styles.tiles}>
-          {/* One tile per slot throughout, so each heartbeat hands off to its own numbers. */}
-          {tileLabels.map((label) => {
-            const metric = usage.data?.metrics.find((entry) => entry.label === label);
-            return metric === undefined ? (
-              <MetricCard
-                key={label}
-                label={label}
-                value={label === 'Storage' && usage.data !== undefined ? bytes(usage.data.storage) : ' '}
-                loading={usageLoading}
-                // Storage has a total but no daily trend to chart, so it opens the console's usage page instead.
-                onPress={
-                  label === 'Storage' && usage.data !== undefined
-                    ? () => openConsole(`${consoleUrl}/organization-${organizationId}/usage`)
-                    : undefined
-                }
-              />
-            ) : (
-              card(metric)
-            );
-          })}
-        </View>
-      </TrendCard>
-      {usageLoading && organizationId !== null && slow === organizationId && (
-        <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.foreground.tertiary }]}>
-          {regions > 1 ? `Loading usage across ${regions} regions…` : 'Still loading usage…'}
-        </Text>
-      )}
-      {usage.isError && usage.data === undefined && (
-        <Text style={[styles.note, { color: palette.foreground.tertiary }]}>Couldn’t load usage. Pull to retry.</Text>
-      )}
+      <Heading>Activity</Heading>
+      <ActivityCard organizationId={organizationId} monitors={monitors.data} onSetUp={setUp} />
     </View>
   );
 
@@ -226,10 +167,9 @@ export default function Home() {
       <PermissionCard />
 
       {layout.wide ? (
-        <>
-          <View style={styles.row}>
-            <View style={styles.main}>{usageSection}</View>
-            <View style={[styles.side, styles.block]}>
+        <View style={styles.row}>
+          <View style={styles.side}>
+            <View style={styles.block}>
               <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
@@ -257,57 +197,34 @@ export default function Home() {
                 ))
               )}
             </View>
+            {activitySection}
           </View>
-          <View style={styles.row}>
-            <View style={[styles.side, styles.block]}>
-              <Heading>Top projects</Heading>
-              {usageLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
-              {top.map((share) => {
-                const project = names.get(share.projectId);
-                return project === undefined ? (
-                  <ProjectCard
-                    key={share.projectId}
-                    id={share.projectId}
-                    name={share.projectId}
-                    detail={`${bytes(share.bandwidth)} bandwidth`}
-                  />
-                ) : (
-                  <ProjectRow
-                    key={project.id}
-                    project={project}
-                    firing={firing.filter((alert) => projectOf(alert) === project.id).length}
-                  />
-                );
-              })}
-            </View>
-            <View style={[styles.side, styles.block]}>
-              <Heading>Latest from Appwrite</Heading>
-              {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
-              {(updates.data ?? []).slice(0, 2).map((update) => (
-                <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
-              ))}
-            </View>
+          <View style={[styles.side, styles.block]}>
+            <Heading action={seeAll}>Projects</Heading>
+            {projectsLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
+            {featured.map((project) => (
+              <ProjectRow key={project.id} project={project} firing={firingIn(project.id)} />
+            ))}
           </View>
-        </>
+          <View style={[styles.side, styles.block]}>
+            <Heading>Latest from Appwrite</Heading>
+            {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
+            {(updates.data ?? []).slice(0, 2).map((update) => (
+              <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
+            ))}
+          </View>
+        </View>
       ) : (
         <>
-          {usageSection}
-          {(usageLoading || top.length > 0) && (
+          {activitySection}
+          {(projectsLoading || featured.length > 0) && (
             <View style={styles.block}>
-              <Heading>Top projects</Heading>
+              <Heading action={seeAll}>Projects</Heading>
               <Section>
-                {usageLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
-                {top.map((share) => {
-                  const project = names.get(share.projectId);
-                  return (
-                    <Row
-                      key={share.projectId}
-                      title={project?.name ?? share.projectId}
-                      subtitle={`${project === undefined ? '' : `${regionName(project.region)} · `}${bytes(share.bandwidth)} bandwidth`}
-                      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: share.projectId } })}
-                    />
-                  );
-                })}
+                {projectsLoading && projectSlots.map((slot) => <Row key={slot} title=" " subtitle=" " />)}
+                {featured.map((project) => (
+                  <ProjectLine key={project.id} project={project} firing={firingIn(project.id)} />
+                ))}
               </Section>
             </View>
           )}
@@ -379,10 +296,6 @@ const styles = StyleSheet.create({
     gap: space.m,
     marginTop: space.m,
   },
-  tiles: {
-    flexDirection: 'row',
-    gap: space.s,
-  },
   row: {
     flexDirection: 'row',
     gap: space.m,
@@ -392,10 +305,6 @@ const styles = StyleSheet.create({
   },
   side: {
     flex: 1,
-    flexBasis: 0,
-  },
-  main: {
-    flex: 2,
     flexBasis: 0,
   },
   note: {

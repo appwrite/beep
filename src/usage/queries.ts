@@ -1,18 +1,8 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 
 import type { ProjectScope } from '@/appwrite/client';
-import { loadOrganizationUsage } from '@/usage/organization';
 import { loadProjectUsage, loadRequests, loadResources } from '@/usage/project';
 import type { RangeId } from '@/usage/series';
-
-export const organizationUsageQuery = (organizationId: string | null) =>
-  queryOptions({
-    queryKey: ['organizationUsage', organizationId],
-    queryFn: () => loadOrganizationUsage(organizationId ?? ''),
-    enabled: organizationId !== null,
-    // Every read fans out to each project's region, and the numbers move by the hour.
-    staleTime: 15 * 60_000,
-  });
 
 export const projectUsageQuery = (project: ProjectScope | null, range: RangeId) =>
   queryOptions({

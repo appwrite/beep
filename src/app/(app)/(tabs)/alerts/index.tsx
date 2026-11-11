@@ -92,7 +92,7 @@ export default function Alerts() {
       : monitors.isError
         ? 'Couldn’t load monitors'
         : unset
-          ? 'No alerts set yet'
+          ? 'No monitors'
           : 'All clear';
 
   const toggleScope = (scope: string) => setFilter({ ...filter, scope: filter.scope === scope ? 'all' : scope });
@@ -189,7 +189,7 @@ export default function Alerts() {
                 : !ready
                   ? 'Loading alerts…'
                   : unset && (alerts ?? []).length === 0
-                    ? 'No alerts set yet. Monitors you set in the console show up here.'
+                    ? 'No monitors yet. Monitors you set in the console show up here.'
                     : 'No alerts or monitors match.')}
           </Text>
           {ready && narrowed && (

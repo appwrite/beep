@@ -57,6 +57,10 @@ export default function Projects() {
   const shown = (projects.data ?? []).filter(
     (project) => term === '' || project.name.toLowerCase().includes(term) || project.id.toLowerCase().includes(term),
   );
+  // Projects with something firing are pinned over the rest, which keep their most recently updated order.
+  const pinned = shown.filter((project) => firing(project.id) > 0);
+  const rest = shown.filter((project) => firing(project.id) === 0);
+  const count = (total: number) => <Text style={{ color: palette.foreground.tertiary }}>{total}</Text>;
 
   const message =
     projects.error?.message ??
@@ -87,7 +91,7 @@ export default function Projects() {
         key={layout.wide ? 'grid' : 'list'}
         numColumns={layout.wide ? 2 : 1}
         columnWrapperStyle={layout.wide ? styles.columns : undefined}
-        data={shown}
+        data={rest}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, size) => setContent(size)}
         keyExtractor={(project) => project.id}
@@ -95,11 +99,31 @@ export default function Projects() {
         ListHeaderComponent={
           <View style={styles.header}>
             <OrganizationPicker />
-            {shown.length > 0 && <Heading>Recently updated</Heading>}
+            {pinned.length > 0 && (
+              <>
+                <Heading>Firing {count(pinned.length)}</Heading>
+                <View style={[styles.pinned, layout.wide && styles.grid]}>
+                  {pinned.map((project) => (
+                    <View key={project.id} style={layout.wide && styles.half}>
+                      <ProjectRow project={project} firing={firing(project.id)} />
+                    </View>
+                  ))}
+                </View>
+              </>
+            )}
+            {rest.length > 0 && (
+              <Heading>
+                {pinned.length > 0 ? 'All projects' : 'Projects'} {count(rest.length)}
+              </Heading>
+            )}
           </View>
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListEmptyComponent={<Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>}
+        ListEmptyComponent={
+          shown.length === 0 ? (
+            <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>
+          ) : undefined
+        }
         renderItem={({ item }) => (
           <View style={[styles.cell, layout.wide && styles.half]}>
             <ProjectRow project={item} firing={firing(item.id)} />
@@ -129,6 +153,15 @@ const styles = StyleSheet.create({
   // Half the row, so an odd last project doesn't stretch across both columns.
   half: {
     maxWidth: '49.4%',
+  },
+  pinned: {
+    gap: space.s,
+    marginBottom: space.s,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: space.m,
   },
   separator: {
     height: space.xxs,
