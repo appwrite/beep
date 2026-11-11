@@ -18,7 +18,7 @@ on:
           - production
           - listing
       status:
-        description: Release status. A new app that has never been reviewed only accepts draft
+        description: Release status
         type: choice
         default: completed
         options:
