@@ -18,9 +18,19 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
     resourceType: 'project',
     resourceId: '',
     notifications: 1,
+    acknowledgedAt: null,
+    acknowledgedBy: '',
+    acknowledgedByName: '',
     ...fields,
   };
 }
+
+/** Acknowledged by a teammate, so the sample data shows both kinds of firing alert. */
+const ada = (minutesAgo: number) => ({
+  acknowledgedAt: minutes(minutesAgo),
+  acknowledgedBy: 'ada',
+  acknowledgedByName: 'Ada',
+});
 
 /**
  * Project alerts for development. The organization route returns budget alerts only until it is widened,
@@ -52,6 +62,7 @@ export const mockProjectAlerts: Alert[] = [
     projectName: 'checkout-api',
     notifications: 3,
     $createdAt: minutes(60 * 31),
+    ...ada(120),
   }),
   alert({
     $id: '6a2f0c1e9b7d6',
@@ -65,6 +76,7 @@ export const mockProjectAlerts: Alert[] = [
     projectName: 'storefront-prod',
     $createdAt: minutes(190),
     resolvedAt: minutes(140),
+    ...ada(170),
   }),
   alert({
     $id: '6a2f0c1e9b7d7',

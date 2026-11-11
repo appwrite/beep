@@ -41,11 +41,18 @@ describe('projects', () => {
 });
 
 describe('sections', () => {
-  it('puts firing alerts first, then resolved alerts by day', () => {
-    const result = sections([resolved, firing]);
-    expect(result).toHaveLength(2);
+  it('puts firing alerts first, then acknowledged ones, then resolved alerts by day', () => {
+    const acknowledged = alert({ $id: 'acknowledged', acknowledgedAt: '2026-11-04T13:30:00.000+00:00' });
+    const handled = { ...resolved, acknowledgedAt: '2026-11-04T13:30:00.000+00:00' };
+    const result = sections([handled, acknowledged, firing]);
+    expect(result.map((section) => section.title.replace(/^(?!Firing|Acknowledged).*/, 'day'))).toEqual([
+      'Firing',
+      'Acknowledged',
+      'day',
+    ]);
     expect(result[0].data).toEqual([firing]);
-    expect(result[1].data).toEqual([resolved]);
+    expect(result[1].data).toEqual([acknowledged]);
+    expect(result[2].data).toEqual([handled]);
   });
 
   it('leaves out the firing section when nothing fires', () => {

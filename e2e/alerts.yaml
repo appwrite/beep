@@ -1,4 +1,5 @@
-# Demo mode: the timeline, an alert, one that outlasted its monitor, a filter, and what the organization watches.
+# Demo mode: the timeline, an alert, acknowledging it, one that outlasted its monitor, a filter, and what the
+# organization watches.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -8,12 +9,17 @@ name: Alerts
     env:
       LINK: beep://alerts
 - extendedWaitUntil:
-    visible: 3 firing
+    visible: 2 firing · 1 acknowledged
     timeout: 10000
 - assertVisible: Egress spike.*
 - assertVisible: Function executions.*
 - tapOn: Egress spike.*
 - assertVisible: 6\.2 GB
+# Acknowledging is shared and reversible: the button turns into who has it, and Undo brings it back.
+- tapOn: Acknowledge
+- assertVisible: Acknowledged by .* · just now
+- tapOn: Undo the acknowledgement
+- assertVisible: Acknowledge
 - scrollUntilVisible:
     element: .*Open in console
     direction: DOWN
@@ -23,6 +29,8 @@ name: Alerts
 - runFlow: helpers/back.yaml
 # Firing for longer than its monitor's 24 hours: the alert says so and leads to the threshold.
 - tapOn: Function executions.*
+- assertVisible: Acknowledged by Ada · 2 h.* ago
+- assertNotVisible: Acknowledge
 - assertVisible: Firing for 1 d 7 h
 - assertVisible: .*usual level, not a spike.*4\.1× the threshold.*
 - assertVisible: Adjust threshold

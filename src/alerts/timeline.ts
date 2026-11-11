@@ -1,5 +1,5 @@
 import { formatDay } from '@/alerts/format';
-import { type Alert, isBudget, type Monitor, projectOf } from '@/alerts/model';
+import { type Alert, isAcknowledged, isBudget, isUnhandled, type Monitor, projectOf } from '@/alerts/model';
 
 export type Filter = {
   firing: boolean;
@@ -39,9 +39,13 @@ export function projects(subjects: (Alert | Monitor)[], names = new Map<string, 
 
 export type Section = { title: string; data: Alert[] };
 
-/** Firing alerts first, newest first; then resolved alerts grouped by the day they resolved. */
+/**
+ * Firing alerts nobody has acknowledged first, then acknowledged ones that still fire, newest first; then resolved
+ * alerts grouped by the day they resolved.
+ */
 export function sections(alerts: Alert[]): Section[] {
-  const firing = alerts.filter((alert) => alert.status === 'firing');
+  const firing = alerts.filter(isUnhandled);
+  const acknowledged = alerts.filter(isAcknowledged);
   const resolved = alerts
     .filter((alert) => alert.status === 'resolved')
     .sort((a, b) => resolvedAt(b).localeCompare(resolvedAt(a)));
@@ -49,6 +53,9 @@ export function sections(alerts: Alert[]): Section[] {
   const result: Section[] = [];
   if (firing.length > 0) {
     result.push({ title: 'Firing', data: firing });
+  }
+  if (acknowledged.length > 0) {
+    result.push({ title: 'Acknowledged', data: acknowledged });
   }
   for (const alert of resolved) {
     const title = formatDay(resolvedAt(alert));

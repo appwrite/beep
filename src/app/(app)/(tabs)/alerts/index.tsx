@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
-import { type Alert, isBudget, isMonitor, type Monitor } from '@/alerts/model';
+import { type Alert, isAcknowledged, isBudget, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
@@ -64,12 +64,12 @@ export default function Alerts() {
     () => (ready ? (monitors.data ?? []).filter((monitor) => matches(monitor, filter)) : []),
     [ready, monitors.data, filter],
   );
-  // Firing alerts come first; what's watched sits between them and the history.
+  // Firing alerts come first, then acknowledged ones; what's watched sits between them and the history.
   const shown = useMemo((): { title: string; data: (Alert | Monitor)[] }[] => {
     if (watching.length === 0) {
       return timeline;
     }
-    const at = timeline[0]?.title === 'Firing' ? 1 : 0;
+    const at = timeline.filter((section) => section.title === 'Firing' || section.title === 'Acknowledged').length;
     return [...timeline.slice(0, at), { title: 'Watching', data: watching }, ...timeline.slice(at)];
   }, [timeline, watching]);
   const names = useMemo(
@@ -80,15 +80,18 @@ export default function Alerts() {
     () => projects([...(alerts ?? []), ...(monitors.data ?? [])], names),
     [alerts, monitors.data, names],
   );
-  const firing = (alerts ?? []).filter((alert) => alert.status === 'firing').length;
+  const firing = (alerts ?? []).filter(isUnhandled).length;
+  const acknowledged = (alerts ?? []).filter(isAcknowledged).length;
   const unset = monitors.data?.length === 0;
   const narrowed = filter.firing || filter.critical || filter.scope !== 'all';
 
   // Without the monitors there's no telling "nothing set" from "nothing firing".
   const summary = !ready
     ? ' '
-    : firing > 0
-      ? `${firing} firing`
+    : firing + acknowledged > 0
+      ? [firing > 0 && `${firing} firing`, acknowledged > 0 && `${acknowledged} acknowledged`]
+          .filter(Boolean)
+          .join(' · ')
       : monitors.isError
         ? 'Couldn’t load monitors'
         : unset

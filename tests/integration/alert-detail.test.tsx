@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 
@@ -15,6 +15,8 @@ jest.mock('expo-router', () => {
 
 // The chart draws on Skia and Reanimated, which need the native app.
 jest.mock('@/alerts/history', () => ({ AlertHistory: () => null }));
+
+jest.mock('@/auth/session', () => ({ useSession: () => ({ user: { $id: 'user-1', name: 'Ada' } }) }));
 
 jest.mock('@/organizations/context', () => ({
   useOrganization: () => ({ organization: { $id: 'acme', name: 'Acme Inc' } }),
@@ -51,6 +53,61 @@ describe('alert detail', () => {
     expect(await screen.findByText('Fired for')).toBeTruthy();
     expect(screen.getAllByText('Resolved').length).toBeGreaterThan(0);
     expect(screen.getByText('9 min')).toBeTruthy();
+  });
+
+  it('acknowledges a firing alert for the team, and undoes it', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
+    const nobody = { acknowledgedAt: null, acknowledgedBy: '', acknowledgedByName: '' };
+    const calls = fakeServer((call) => {
+      if (call.path !== '/organizations/acme/alerts/alert-1') {
+        return undefined;
+      }
+      const on = call.method === 'PATCH' && (call.body as { acknowledged: boolean }).acknowledged;
+      return {
+        body: alert(
+          on
+            ? { acknowledgedAt: new Date().toISOString(), acknowledgedBy: 'user-1', acknowledgedByName: 'Ada' }
+            : nobody,
+        ),
+      };
+    });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    fireEvent.press(await screen.findByText('Acknowledge'));
+    expect(await screen.findByText('Acknowledged by Ada · just now')).toBeTruthy();
+    fireEvent.press(screen.getByText('Undo'));
+    expect(await screen.findByText('Acknowledge')).toBeTruthy();
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
+      { acknowledged: true },
+      { acknowledged: false },
+    ]);
+  });
+
+  it('keeps who acknowledged a resolved alert, with nothing to press', async () => {
+    serve({
+      status: 'resolved',
+      resolvedAt: '2026-11-04T13:09:00.000+00:00',
+      acknowledgedAt: '2026-11-04T13:05:00.000+00:00',
+      acknowledgedBy: '',
+      acknowledgedByName: '',
+    });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Acknowledged')).toBeTruthy();
+    expect(screen.getByText(/^An API key, /)).toBeTruthy();
+    expect(screen.queryByText('Acknowledge')).toBeNull();
+    expect(screen.queryByText('Undo')).toBeNull();
+  });
+
+  it('hides acknowledging on a server without it', async () => {
+    serve({});
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Egress spike')).toBeTruthy();
+    expect(screen.queryByText('Acknowledge')).toBeNull();
   });
 
   it('offers mute only when a push supplied a token', async () => {

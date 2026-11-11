@@ -1,7 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatAgo, formatComparison, formatDuration, formatTime, metricLabel, ratio } from '@/alerts/format';
-import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import {
+  formatAcknowledged,
+  formatAgo,
+  formatComparison,
+  formatDuration,
+  formatTime,
+  metricLabel,
+  ratio,
+} from '@/alerts/format';
+import { type Alert, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -16,7 +24,7 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${alert.name}, ${alert.status}`}
+      accessibilityLabel={`${alert.name}, ${alert.status}${isAcknowledged(alert) ? ', acknowledged' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -62,6 +70,11 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
         />
         <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
       </View>
+      {isAcknowledged(alert) && (
+        <Text style={[styles.acknowledged, { color: palette.foreground.tertiary }]} numberOfLines={1}>
+          {formatAcknowledged(alert)} · {formatAgo(alert.acknowledgedAt!)}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -117,6 +130,10 @@ const styles = StyleSheet.create({
   },
   duration: {
     fontSize: 13,
+  },
+  acknowledged: {
+    fontSize: 13,
+    marginTop: space.xs,
   },
   track: {
     height: 4,

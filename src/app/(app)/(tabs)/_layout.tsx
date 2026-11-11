@@ -1,17 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { isUnhandled } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
 import { palettes, pink } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-/** Firing alerts are the only thing that badges the tab bar: anything noisier would teach people to ignore it. */
+/**
+ * Firing alerts nobody has acknowledged are the only thing that badges the tab bar: anything noisier would teach
+ * people to ignore it.
+ */
 export default function TabsLayout() {
   const palette = usePalette();
   const { organization } = useOrganization();
   const { data } = useQuery(alertsQuery(organization?.$id ?? null));
-  const firing = (data ?? []).filter((alert) => alert.status === 'firing').length;
+  const firing = (data ?? []).filter(isUnhandled).length;
   return (
     <NativeTabs
       labelVisibilityMode="labeled"

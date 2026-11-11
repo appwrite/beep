@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Acknowledgement } from '@/alerts/acknowledgement';
 import { getAlert, muteMonitor } from '@/alerts/api';
 import { Baseline } from '@/alerts/baseline';
 import {
   comparatorSymbol,
   formatDateTime,
+  formatAcknowledger,
   formatDuration,
   formatValue,
   metricLabel,
@@ -52,13 +54,20 @@ export default function AlertDetail() {
   const [muting, setMuting] = useState(false);
   const [muted, setMuted] = useState(false);
   const monitors = useQuery(monitorsQuery(organizationId || null));
+  // Counts changes made on this screen, so a read that started before one can't undo it when it lands.
+  const changes = useRef(0);
 
   useEffect(() => {
     if (organizationId === '') {
       return;
     }
+    const started = changes.current;
     getAlert(organizationId, params.id)
-      .then(setAlert)
+      .then((loaded) => {
+        if (changes.current === started) {
+          setAlert(loaded);
+        }
+      })
       .catch((caught: Error) => setError(caught.message));
   }, [organizationId, params.id]);
 
@@ -79,6 +88,15 @@ export default function AlertDetail() {
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
   const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+
+  // The list shows the same alert, so it changes with this screen.
+  function change(next: Alert) {
+    changes.current += 1;
+    setAlert(next);
+    client.setQueryData(alertsQuery(organizationId).queryKey, (list) =>
+      list?.map((entry) => (entry.$id === next.$id ? next : entry)),
+    );
+  }
 
   function confirmMute() {
     Dialog.alert('Mute this monitor?', `You stop getting “${alert?.name}” alerts by notification and email.`, [
@@ -117,6 +135,8 @@ export default function AlertDetail() {
         <Text style={[styles.name, { color: palette.foreground.primary }]}>{alert.name}</Text>
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
       </View>
+
+      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} />
 
       <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
         <Text style={[styles.label, { color: palette.foreground.secondary }]}>
@@ -162,6 +182,9 @@ export default function AlertDetail() {
         <Row title="Location" value={location} />
         {!budget && project !== '' && <Row title="Project ID" value={project} />}
         <Row title="Started" value={formatDateTime(alert.$createdAt)} />
+        {!firing && alert.acknowledgedAt && (
+          <Row title="Acknowledged" value={`${formatAcknowledger(alert)}, ${formatDateTime(alert.acknowledgedAt)}`} />
+        )}
         {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
         {alert.resolvedAt !== null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
         {alert.resolvedAt !== null && (

@@ -12,7 +12,7 @@ import { Card } from '@/components/card';
 import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
-import { projectOf } from '@/alerts/model';
+import { isAcknowledged, isUnhandled, projectOf } from '@/alerts/model';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
@@ -57,11 +57,19 @@ export default function Home() {
     setRefreshing(false);
   }
 
-  const firing = (alerts.data ?? []).filter((alert) => alert.status === 'firing');
+  // Acknowledged alerts still fire, but someone has them, so they leave the count, the list and the project pills.
+  const firing = (alerts.data ?? []).filter(isUnhandled);
+  const acknowledged = (alerts.data ?? []).filter(isAcknowledged).length;
   const critical = firing.filter((alert) => alert.critical).length;
+  const detail = [
+    critical > 0 && `${critical} critical`,
+    firing.length > 0 && acknowledged > 0 && `${acknowledged} acknowledged`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   // Nothing has fired either way; only the monitors tell whether anything is watching.
-  const unset = firing.length === 0 && monitors.data?.length === 0;
-  const quiet = unset ? 'No monitors' : 'All clear';
+  const unset = firing.length === 0 && acknowledged === 0 && monitors.data?.length === 0;
+  const quiet = unset ? 'No monitors' : acknowledged > 0 ? `${acknowledged} acknowledged` : 'All clear';
   const incident = status.data?.incidents[0];
 
   const firingIn = (projectId: string) => firing.filter((alert) => projectOf(alert) === projectId).length;
@@ -109,7 +117,7 @@ export default function Home() {
       <View style={layout.wide ? styles.row : styles.stack}>
         <Card
           style={layout.wide && styles.side}
-          label={firing.length === 0 ? quiet : `${firing.length} firing${critical > 0 ? `, ${critical} critical` : ''}`}
+          label={firing.length === 0 ? quiet : `${firing.length} firing${detail === '' ? '' : `, ${detail}`}`}
           onPress={() => router.navigate('/alerts')}>
           <Label>Alerts</Label>
           <View style={styles.health}>
@@ -123,7 +131,7 @@ export default function Home() {
               }
               size={24}
               tintColor={
-                unset || offline
+                unset || offline || (firing.length === 0 && acknowledged > 0)
                   ? palette.foreground.tertiary
                   : firing.length === 0
                     ? palette.foreground.success
@@ -137,8 +145,8 @@ export default function Home() {
                   ? quiet
                   : `${firing.length} firing`}
             </Text>
-            {critical > 0 && (
-              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{critical} critical</Text>
+            {detail !== '' && (
+              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
             )}
           </View>
         </Card>
