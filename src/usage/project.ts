@@ -13,6 +13,7 @@ import {
   type RangeId,
   ranges,
   steps,
+  sum,
 } from '@/usage/series';
 
 /** The console's project overview tabs. Bandwidth and compute each add up two of the API's metrics. */
@@ -151,15 +152,22 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
   return usage;
 }
 
-/** The last 24 whole hours of requests, one point an hour, for a project's row. */
-export async function loadRequests(project: ProjectScope): Promise<Point[]> {
+/** A project's requests over the last 24 whole hours, one point an hour, and how that compares with the 24 before. */
+export type Requests = { points: Point[]; total: number; change: number | null };
+
+/** The last 48 whole hours in one read, so a project's row can say how its day compares with the one before. */
+export async function loadRequests(project: ProjectScope): Promise<Requests> {
+  const span = ranges['24h'].span;
   const to = Math.floor(Date.now() / steps['1h']) * steps['1h'];
-  const from = to - ranges['24h'].span;
+  const from = to - 2 * span;
   const source = 'network.requests';
   const raw = demo
     ? sample(project, source, from, to, steps['1h'])
     : ((await read('events', project, [source], from, to, '1h'))[source] ?? []);
-  return fill(raw, from, to, '1h', false);
+  const filled = fill(raw, from, to, '1h', false);
+  const points = filled.filter((point) => point.time >= to - span);
+  const total = sum(points);
+  return { points, total, change: change(sum(filled.filter((point) => point.time < to - span)), total) };
 }
 
 export type Resources = { label: string; count: number }[];
