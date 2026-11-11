@@ -4,22 +4,17 @@ import { mockBudgetAlerts, mockMonitors, mockProjectAlerts } from '@/alerts/mock
 import { type Alert, type AlertList, isBudget, type Monitor, type MonitorList } from '@/alerts/model';
 import { call, demo } from '@/appwrite/client';
 
-/**
- * The organization's alerts, newest first. The route returns budget alerts only until the cloud PR that
- * widens it to project alerts lands; development builds add sample project alerts meanwhile.
- */
+const samples = [...mockBudgetAlerts, ...mockProjectAlerts];
+
+/** The organization's alerts, budget and project alike, newest first. */
 export async function listAlerts(organizationId: string): Promise<Alert[]> {
-  const alerts = demo
-    ? mockBudgetAlerts
-    : (
-        await call<AlertList>('get', `/organizations/${encodeURIComponent(organizationId)}/alerts`, {
-          queries: [Query.orderDesc('$createdAt'), Query.limit(100)],
-        })
-      ).alerts;
-  if (!__DEV__) {
-    return alerts;
+  if (demo) {
+    return [...samples].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  return [...alerts, ...mockProjectAlerts].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+  const reply = await call<AlertList>('get', `/organizations/${encodeURIComponent(organizationId)}/alerts`, {
+    queries: [Query.orderDesc('$createdAt'), Query.limit(100)],
+  });
+  return reply.alerts;
 }
 
 const page = 100;
@@ -32,7 +27,7 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
   const from = since.toISOString();
   const recent = (alerts: Alert[]) => alerts.filter((alert) => alert.$createdAt >= from);
   if (demo) {
-    return recent([...mockBudgetAlerts, ...mockProjectAlerts]);
+    return recent(samples);
   }
   const alerts: Alert[] = [];
   let cursor: string | null = null;
@@ -52,7 +47,7 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
     alerts.push(...reply.alerts);
     cursor = reply.alerts.length === page ? reply.alerts[page - 1].$id : null;
   } while (cursor !== null);
-  return __DEV__ ? [...alerts, ...recent(mockProjectAlerts)] : alerts;
+  return alerts;
 }
 
 /** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
@@ -67,8 +62,8 @@ export async function listMonitors(organizationId: string): Promise<Monitor[]> {
 }
 
 export async function getAlert(organizationId: string, alertId: string): Promise<Alert> {
-  const sample = [...mockProjectAlerts, ...(demo ? mockBudgetAlerts : [])].find((alert) => alert.$id === alertId);
-  if (__DEV__ && sample !== undefined) {
+  const sample = demo ? samples.find((alert) => alert.$id === alertId) : undefined;
+  if (sample !== undefined) {
     return sample;
   }
   return call<Alert>(
@@ -82,8 +77,8 @@ export async function getAlert(organizationId: string, alertId: string): Promise
  * with `alert_resolved`, and a member who can read the alert but not change it with a 401.
  */
 export async function acknowledgeAlert(organizationId: string, alertId: string, on: boolean): Promise<Alert> {
-  const sample = [...mockProjectAlerts, ...(demo ? mockBudgetAlerts : [])].find((alert) => alert.$id === alertId);
-  if (__DEV__ && sample !== undefined) {
+  const sample = demo ? samples.find((alert) => alert.$id === alertId) : undefined;
+  if (sample !== undefined) {
     // Samples change in place, so the list and the alert agree until the app reloads.
     Object.assign(sample, {
       acknowledgedAt: on ? new Date().toISOString() : null,
