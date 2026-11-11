@@ -175,10 +175,20 @@ export default function Home() {
       <PermissionCard />
 
       {layout.wide ? (
-        <>
-          <View style={styles.row}>
-            <View style={styles.main}>{activitySection}</View>
-            <View style={[styles.side, styles.block]}>
+        // Two columns that each flow on their own, so a long list on one side leaves no gap on the other.
+        <View style={styles.row}>
+          <View style={styles.main}>
+            {activitySection}
+            <View style={styles.block}>
+              <Heading action={seeAll}>Projects</Heading>
+              {projectsLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
+              {featured.map((project) => (
+                <ProjectRow key={project.id} project={project} firing={firingIn(project.id)} />
+              ))}
+            </View>
+          </View>
+          <View style={styles.side}>
+            <View style={styles.block}>
               <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
@@ -206,16 +216,7 @@ export default function Home() {
                 ))
               )}
             </View>
-          </View>
-          <View style={styles.row}>
-            <View style={[styles.side, styles.block]}>
-              <Heading action={seeAll}>Projects</Heading>
-              {projectsLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
-              {featured.map((project) => (
-                <ProjectRow key={project.id} project={project} firing={firingIn(project.id)} />
-              ))}
-            </View>
-            <View style={[styles.side, styles.block]}>
+            <View style={styles.block}>
               <Heading>Latest from Appwrite</Heading>
               {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
               {(updates.data ?? []).slice(0, 2).map((update) => (
@@ -223,7 +224,7 @@ export default function Home() {
               ))}
             </View>
           </View>
-        </>
+        </View>
       ) : (
         <>
           {activitySection}
