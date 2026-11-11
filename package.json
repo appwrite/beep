@@ -56,7 +56,7 @@
     "ios": "expo run:ios",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "doctor": "npx expo-doctor",
+    "doctor": "npx expo-doctor@1.21.6",
     "format": "prettier --write .",
     "android": "expo run:android",
     "format:check": "prettier --check .",
