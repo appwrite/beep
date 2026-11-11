@@ -167,9 +167,10 @@ export default function Home() {
       <PermissionCard />
 
       {layout.wide ? (
-        <View style={styles.row}>
-          <View style={styles.side}>
-            <View style={styles.block}>
+        <>
+          <View style={styles.row}>
+            <View style={styles.main}>{activitySection}</View>
+            <View style={[styles.side, styles.block]}>
               <Heading>Firing now</Heading>
               {firing.length === 0 ? (
                 <Card>
@@ -197,23 +198,24 @@ export default function Home() {
                 ))
               )}
             </View>
-            {activitySection}
           </View>
-          <View style={[styles.side, styles.block]}>
-            <Heading action={seeAll}>Projects</Heading>
-            {projectsLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
-            {featured.map((project) => (
-              <ProjectRow key={project.id} project={project} firing={firingIn(project.id)} />
-            ))}
+          <View style={styles.row}>
+            <View style={[styles.side, styles.block]}>
+              <Heading action={seeAll}>Projects</Heading>
+              {projectsLoading && projectSlots.map((slot) => <ProjectCard key={slot} name=" " detail=" " loading />)}
+              {featured.map((project) => (
+                <ProjectRow key={project.id} project={project} firing={firingIn(project.id)} />
+              ))}
+            </View>
+            <View style={[styles.side, styles.block]}>
+              <Heading>Latest from Appwrite</Heading>
+              {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
+              {(updates.data ?? []).slice(0, 2).map((update) => (
+                <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
+              ))}
+            </View>
           </View>
-          <View style={[styles.side, styles.block]}>
-            <Heading>Latest from Appwrite</Heading>
-            {updatesLoading && projectSlots.slice(0, 2).map((slot) => <UpdatePlaceholder key={slot} />)}
-            {(updates.data ?? []).slice(0, 2).map((update) => (
-              <UpdateRow key={update.slug} update={update} unread={isUnread(update)} />
-            ))}
-          </View>
-        </View>
+        </>
       ) : (
         <>
           {activitySection}
@@ -305,6 +307,10 @@ const styles = StyleSheet.create({
   },
   side: {
     flex: 1,
+    flexBasis: 0,
+  },
+  main: {
+    flex: 2,
     flexBasis: 0,
   },
   note: {
