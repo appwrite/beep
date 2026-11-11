@@ -106,14 +106,14 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      # A new app that has never been reviewed only accepts draft releases, which are rolled out by hand in the
-      # Play Console. Set the PLAY_RELEASE_STATUS repository variable to completed once Google has reviewed it.
+      # Internal testing needs no review, so the release goes straight to testers. Set the PLAY_RELEASE_STATUS
+      # repository variable to draft to roll releases out by hand in the Play Console instead.
       - name: Upload to Google Play
         if: matrix.profile == 'production'
         env:
           BUNDLE_GEMFILE: fastlane/Gemfile
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
-          SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+          SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
         run: |
           curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$RUNNER_TEMP/beep.aab"
           bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
