@@ -1,6 +1,6 @@
 Beep is the Appwrite Cloud companion. See whether anything is wrong, how each project is doing and what's new in Appwrite, and get a push when a monitor fires.
 
-• Home: what's firing, Appwrite Cloud's status, usage this cycle, your top projects and the latest update. On a tablet or an open foldable it becomes a dashboard.
+• Home: what's firing, Appwrite Cloud's status, how often alerts fired over two weeks, the projects that need a look and the latest update. On a tablet or an open foldable it becomes a dashboard.
 • Projects: bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days.
 • Alerts: what's firing now and what has resolved, by organization, with the reading against its threshold.
 • Notifications when an alert fires and when it resolves. Tap one to open its alert.

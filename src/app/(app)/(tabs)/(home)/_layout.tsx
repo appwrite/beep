@@ -11,7 +11,6 @@ export default function HomeLayout() {
   return (
     <Stack screenOptions={header}>
       <Stack.Screen name="index" options={{ title: 'Home', headerLargeTitle: Platform.OS === 'ios' }} />
-      <Stack.Screen name="usage/[metric]" options={{ title: 'Usage' }} />
     </Stack>
   );
 }

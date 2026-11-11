@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { fonts, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -10,13 +10,34 @@ export function Label({ children, inset = false }: { children: ReactNode; inset?
   return <Text style={[styles.label, inset && styles.inset, { color: palette.foreground.secondary }]}>{children}</Text>;
 }
 
-/** A section's title over its cards, level with their edges. */
-export function Heading({ children }: { children: ReactNode }) {
+/** A section's title over its cards, level with their edges, with an optional link to where the rest of it is. */
+export function Heading({
+  children,
+  action,
+}: {
+  children: ReactNode;
+  action?: { title: string; onPress: () => void };
+}) {
   const palette = usePalette();
-  return (
+  const heading = (
     <Text accessibilityRole="header" style={[styles.heading, { color: palette.foreground.primary }]}>
       {children}
     </Text>
+  );
+  if (action === undefined) {
+    return heading;
+  }
+  return (
+    <View style={styles.row}>
+      {heading}
+      <Pressable
+        accessibilityRole="link"
+        hitSlop={space.m}
+        onPress={action.onPress}
+        style={({ pressed }) => pressed && { opacity: 0.6 }}>
+        <Text style={[styles.action, { color: palette.foreground.accent }]}>{action.title}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -33,5 +54,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontSize: 20,
     letterSpacing: -0.2,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  action: {
+    fontSize: 15,
+    fontWeight: '500',
   },
 });
