@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
@@ -54,13 +54,20 @@ export default function AlertDetail() {
   const [muting, setMuting] = useState(false);
   const [muted, setMuted] = useState(false);
   const monitors = useQuery(monitorsQuery(organizationId || null));
+  // Counts changes made on this screen, so a read that started before one can't undo it when it lands.
+  const changes = useRef(0);
 
   useEffect(() => {
     if (organizationId === '') {
       return;
     }
+    const started = changes.current;
     getAlert(organizationId, params.id)
-      .then(setAlert)
+      .then((loaded) => {
+        if (changes.current === started) {
+          setAlert(loaded);
+        }
+      })
       .catch((caught: Error) => setError(caught.message));
   }, [organizationId, params.id]);
 
@@ -84,6 +91,7 @@ export default function AlertDetail() {
 
   // The list shows the same alert, so it changes with this screen.
   function change(next: Alert) {
+    changes.current += 1;
     setAlert(next);
     client.setQueryData(alertsQuery(organizationId).queryKey, (list) =>
       list?.map((entry) => (entry.$id === next.$id ? next : entry)),
