@@ -1,20 +1,22 @@
 import { formatDay } from '@/alerts/format';
 import { type Alert, isAcknowledged, isBudget, isUnhandled, type Monitor, projectOf } from '@/alerts/model';
+import { type Severity, severityOf } from '@/alerts/severity';
 
 export type Filter = {
   firing: boolean;
-  critical: boolean;
+  /** One level, or null for every level. */
+  severity: Severity | null;
   /** `all`, `budget`, or a project ID. */
   scope: string;
 };
 
-export const everything: Filter = { firing: false, critical: false, scope: 'all' };
+export const everything: Filter = { firing: false, severity: null, scope: 'all' };
 
 export function matches(subject: Alert | Monitor, filter: Filter): boolean {
   if (filter.firing && subject.status !== 'firing') {
     return false;
   }
-  if (filter.critical && !subject.critical) {
+  if (filter.severity !== null && severityOf(subject) !== filter.severity) {
     return false;
   }
   if (filter.scope === 'budget') {

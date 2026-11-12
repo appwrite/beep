@@ -18,6 +18,7 @@ import {
 } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { severityOf } from '@/alerts/severity';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
@@ -129,7 +130,7 @@ export default function AlertDetail() {
       <View style={styles.hero}>
         <View style={styles.pills}>
           <StatusPill status={alert.status} />
-          {alert.critical && <StatusPill status="critical" />}
+          <StatusPill status={severityOf(alert)} />
           {budget && <StatusPill status="budget" />}
         </View>
         <Text style={[styles.name, { color: palette.foreground.primary }]}>{alert.name}</Text>

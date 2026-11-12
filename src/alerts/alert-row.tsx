@@ -10,6 +10,7 @@ import {
   ratio,
 } from '@/alerts/format';
 import { type Alert, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
+import { severityLabels, severityOf } from '@/alerts/severity';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -24,7 +25,7 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${alert.name}, ${alert.status}${isAcknowledged(alert) ? ', acknowledged' : ''}`}
+      accessibilityLabel={`${alert.name}, ${alert.status}, ${severityLabels[severityOf(alert)]}${isAcknowledged(alert) ? ', acknowledged' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -37,7 +38,7 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
       <View style={styles.top}>
         <View style={styles.pills}>
           <StatusPill status={alert.status} />
-          {alert.critical && <StatusPill status="critical" />}
+          <StatusPill status={severityOf(alert)} />
           {isBudget(alert) && <StatusPill status="budget" />}
         </View>
         <Text style={[styles.time, { color: palette.foreground.tertiary }]}>

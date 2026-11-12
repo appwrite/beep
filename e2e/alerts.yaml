@@ -29,6 +29,8 @@ name: Alerts
 - runFlow: helpers/back.yaml
 # Firing for longer than its monitor's 24 hours: the alert says so and leads to the threshold.
 - tapOn: Function executions.*
+# Its monitor's severity, as the console set it.
+- assertVisible: Error
 - assertVisible: Acknowledged by Ada · 2 h.* ago
 - assertNotVisible: Acknowledge
 - assertVisible: Firing for 1 d 7 h
@@ -36,6 +38,11 @@ name: Alerts
 - assertVisible: Adjust threshold
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
+# A chip for each level in use narrows the list to it.
+- tapOn: Error
+- assertVisible: Function executions.*
+- assertNotVisible: Egress spike.*
+- tapOn: Error
 - tapOn: Critical
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*

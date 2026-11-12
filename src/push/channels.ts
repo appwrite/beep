@@ -36,7 +36,7 @@ export async function createChannels(): Promise<void> {
   // Disturb" on (which only the person can turn on) it also rings in Do Not Disturb.
   await Notifications.setNotificationChannelAsync(channels.critical, {
     name: 'Critical alerts',
-    description: 'Monitors your team marked critical, which ring through silent mode',
+    description: 'Monitors your team set to Critical, which ring through silent mode',
     importance: AndroidImportance.MAX,
     sound: 'critical.wav',
     bypassDnd: true,

@@ -1,18 +1,23 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { type Severity, severityLabels } from '@/alerts/severity';
 import { radius } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-export type Status = 'firing' | 'resolved' | 'critical' | 'budget';
+export type Status = 'firing' | 'resolved' | 'budget' | Severity;
 
-/** The console's status badge: a tinted pill that names the state. */
+/** The console's status badge: a tinted pill that names the state, or an alert's severity. */
 export function StatusPill({ status }: { status: Status }) {
   const palette = usePalette();
   const tone = {
     firing: { background: palette.background.errorWeak, foreground: palette.foreground.error, label: 'Firing' },
     resolved: { background: palette.background.successWeak, foreground: palette.foreground.success, label: 'Resolved' },
-    critical: { background: palette.background.critical, foreground: palette.foreground.onAccent, label: 'Critical' },
-    budget: { background: palette.background.warningWeak, foreground: palette.foreground.warning, label: 'Budget' },
+    // Neutral, so it doesn't read as the warning severity beside it.
+    budget: { background: palette.background.neutralWeak, foreground: palette.foreground.secondary, label: 'Budget' },
+    info: { ...palette.severity.info, label: severityLabels.info },
+    warning: { ...palette.severity.warning, label: severityLabels.warning },
+    error: { ...palette.severity.error, label: severityLabels.error },
+    critical: { ...palette.severity.critical, label: severityLabels.critical },
   }[status];
   return (
     <View style={[styles.pill, { backgroundColor: tone.background }]}>

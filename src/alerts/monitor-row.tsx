@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { formatReading, formatWatched } from '@/alerts/format';
 import { isBudget, type Monitor } from '@/alerts/model';
+import { severityLabels, severityOf } from '@/alerts/severity';
 import { Card } from '@/components/card';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, space } from '@/theme/tokens';
@@ -22,7 +23,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
   return (
     <Card
       onPress={onPress}
-      label={`${watched}, ${reading}, ${monitor.name}${firing ? ', firing' : ''}`}
+      label={`${watched}, ${reading}, ${monitor.name}, ${severityLabels[severityOf(monitor)]}${firing ? ', firing' : ''}`}
       style={styles.inset}>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
@@ -30,7 +31,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
         </Text>
         <View style={styles.pills}>
           {firing && <StatusPill status="firing" />}
-          {monitor.critical && <StatusPill status="critical" />}
+          <StatusPill status={severityOf(monitor)} />
         </View>
       </View>
       <Text

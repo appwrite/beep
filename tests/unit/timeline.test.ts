@@ -17,10 +17,19 @@ describe('matches', () => {
     expect([firing, resolved, budget].every((entry) => matches(entry, everything))).toBe(true);
   });
 
-  it('filters by firing and critical', () => {
+  it('filters by firing and severity', () => {
     expect(matches(resolved, { ...everything, firing: true })).toBe(false);
-    expect(matches(budget, { ...everything, critical: true })).toBe(false);
-    expect(matches(firing, { ...everything, firing: true, critical: true })).toBe(true);
+    expect(matches(budget, { ...everything, severity: 'critical' })).toBe(false);
+    expect(matches(firing, { ...everything, firing: true, severity: 'critical' })).toBe(true);
+    const error = alert({ $id: 'error', severity: 'error' });
+    expect(matches(error, { ...everything, severity: 'error' })).toBe(true);
+    expect(matches(error, { ...everything, severity: 'critical' })).toBe(false);
+  });
+
+  it('reads alerts from servers without severities by their critical flag', () => {
+    // `firing` carries only `critical`, as servers from before severities send it; anything else is a warning.
+    expect(matches(firing, { ...everything, severity: 'critical' })).toBe(true);
+    expect(matches(budget, { ...everything, severity: 'warning' })).toBe(true);
   });
 
   it('filters by budget or by project', () => {

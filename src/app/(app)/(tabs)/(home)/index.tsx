@@ -13,6 +13,7 @@ import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { isAcknowledged, isUnhandled, projectOf } from '@/alerts/model';
+import { severityOf } from '@/alerts/severity';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
@@ -60,9 +61,12 @@ export default function Home() {
   // Acknowledged alerts still fire, but someone has them, so they leave the count, the list and the project pills.
   const firing = (alerts.data ?? []).filter(isUnhandled);
   const acknowledged = (alerts.data ?? []).filter(isAcknowledged).length;
-  const critical = firing.filter((alert) => alert.critical).length;
+  // The two levels that need someone now; warnings and info show in the list, not the headline.
+  const critical = firing.filter((alert) => severityOf(alert) === 'critical').length;
+  const errors = firing.filter((alert) => severityOf(alert) === 'error').length;
   const detail = [
     critical > 0 && `${critical} critical`,
+    errors > 0 && `${errors} ${errors === 1 ? 'error' : 'errors'}`,
     firing.length > 0 && acknowledged > 0 && `${acknowledged} acknowledged`,
   ]
     .filter(Boolean)
