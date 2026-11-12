@@ -120,8 +120,12 @@ export default function Projects() {
         }
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={
+          // In a fragment, as the list reports any other empty component's layout as its own, and the loading
+          // message's would then stand in for the list's height so the search never showed.
           shown.length === 0 ? (
-            <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>
+            <>
+              <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>
+            </>
           ) : undefined
         }
         renderItem={({ item }) => (
