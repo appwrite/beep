@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useDerivedValue } from 'react-native-reanimated';
 import { Canvas, Group, Path, Skia } from 'react-native-skia';
+import { type PointsArray, useLinePath } from 'victory-native';
 
 import { useHandoff } from '@/charts/handoff';
 import { Heartbeat } from '@/charts/heartbeat';
+import { curve } from '@/charts/usage-chart';
 import { usePalette } from '@/theme/use-palette';
 
 type Props = {
@@ -25,19 +27,20 @@ export function Sparkline({ values, height = 36, loading = false, floor = 1 }: P
   const clip = useDerivedValue(() => Skia.XYWHRect(0, 0, width * sweep.value, height));
   const fade = useDerivedValue(() => 1 - sweep.value);
 
-  const line = useMemo(() => {
-    const builder = Skia.PathBuilder.Make();
+  const points = useMemo<PointsArray>(() => {
     if (width === 0 || values.length < 2) {
-      return builder.build();
+      return [];
     }
     const top = Math.max(...values, floor);
     const inset = 2;
-    const x = (index: number) => (index / (values.length - 1)) * width;
-    const y = (value: number) => height - inset - (value / top) * (height - 2 * inset);
-    builder.moveTo(x(0), y(values[0]));
-    values.forEach((value, index) => index > 0 && builder.lineTo(x(index), y(value)));
-    return builder.build();
+    return values.map((value, index) => ({
+      x: (index / (values.length - 1)) * width,
+      xValue: index,
+      y: height - inset - (value / top) * (height - 2 * inset),
+      yValue: value,
+    }));
   }, [values, width, height, floor]);
+  const { path: line } = useLinePath(points, { curveType: curve });
 
   return (
     <View

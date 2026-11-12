@@ -14,8 +14,6 @@ const sample = [0, 0.3, 0, 0.6, 0, 0, 0.3, 1, 0, 0.3, 0, 0, 0.3, 0];
 /** A day with nothing fired keeps a mark this tall on the baseline, so the days still read as days. */
 const tick = 3;
 
-const corner = 3;
-
 type Props = {
   days: Day[];
   height?: number;
@@ -45,7 +43,10 @@ export function Bars({ days, height = 96, loading = false, placeholder = false }
       return <Rect key={index} x={x} y={height - tick} width={bar} height={tick} color={palette.border.strong} />;
     }
     const tall = Math.max(share * height, tick * 2);
-    const shape = Skia.RRectXY(Skia.XYWHRect(x, height - tall, bar, tall), corner, corner);
+    // A round top and a square foot, like the console's bars: the shape runs one radius under the baseline,
+    // where the canvas ends.
+    const radius = Math.min(bar / 2, tall);
+    const shape = Skia.RRectXY(Skia.XYWHRect(x, height - tall, bar, tall + radius), radius, radius);
     if (placeholder) {
       return (
         <Group key={index} clip={shape}>

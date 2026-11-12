@@ -21,7 +21,7 @@ import {
   useFont,
   vec,
 } from 'react-native-skia';
-import { CartesianChart, Line, useChartPressState } from 'victory-native';
+import { CartesianChart, type CurveType, Line, useChartPressState } from 'victory-native';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useHandoff } from '@/charts/handoff';
@@ -34,6 +34,12 @@ import { usePalette } from '@/theme/use-palette';
 const axisFont = require('@/assets/fonts/AeonikPro-Regular.ttf');
 
 const toggleHeight = 44;
+
+/**
+ * Rounded like the console's charts, but monotone: the line bends through every point without passing above
+ * or below them, so a spike next to a quiet hour never draws usage under zero.
+ */
+export const curve: CurveType = 'monotoneX';
 
 /** Room under the plot for the first and last dates. */
 const dates = 24;
@@ -265,12 +271,17 @@ export function UsageChart({
                 {({ points: plotted }) => (
                   <Group clip={clip}>
                     {compared && (
-                      <Line points={plotted.previous} color={palette.chart.comparison} strokeWidth={1.5}>
+                      <Line
+                        points={plotted.previous}
+                        curveType={curve}
+                        color={palette.chart.comparison}
+                        strokeWidth={1.5}>
                         <DashPathEffect intervals={[4, 4]} />
                       </Line>
                     )}
                     <Line
                       points={plotted.value}
+                      curveType={curve}
                       color={palette.chart.line}
                       strokeWidth={2}
                       strokeJoin="round"
