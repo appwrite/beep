@@ -1,3 +1,5 @@
+import type { Severity } from '@/alerts/severity';
+
 /**
  * The console's `Alert` model, as `GET /v1/organizations/:organizationId/alerts` returns it. Budget alerts
  * come from organization monitors (`type: 'budget'`, `resourceType: 'organization'`) and measure the
@@ -15,6 +17,9 @@ export type Alert = {
   /** Null while it fires. */
   resolvedAt: string | null;
   rules: string[];
+  /** The monitor's severity when the alert fired. Absent on servers from before severities; read it with `severityOf`. */
+  severity?: Severity;
+  /** Deprecated by `severity`: whether that severity is `critical`. */
   critical: boolean;
   metric: string;
   comparator: 'greaterThan' | 'greaterThanEqual' | 'lessThan' | 'lessThanEqual';
@@ -70,6 +75,9 @@ export type Monitor = {
   /** Whether the monitor is evaluated. */
   enabled: boolean;
   notify: string[];
+  /** How urgent its alerts are. Absent on servers from before severities; read it with `severityOf`. */
+  severity?: Severity;
+  /** Deprecated by `severity`: whether that severity is `critical`. */
   critical: boolean;
   status: 'ok' | 'firing';
   /**

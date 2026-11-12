@@ -11,7 +11,7 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
     status: 'firing',
     resolvedAt: null,
     rules: [],
-    critical: false,
+    severity: 'warning',
     comparator: 'greaterThan',
     peak: fields.value,
     type: 'usage',
@@ -22,6 +22,8 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
     acknowledgedBy: '',
     acknowledgedByName: '',
     ...fields,
+    // The server derives the deprecated flag from the severity.
+    critical: fields.severity === 'critical',
   };
 }
 
@@ -45,7 +47,7 @@ export const mockProjectAlerts: Alert[] = [
     threshold: 5_000_000_000,
     value: 6_200_000_000,
     peak: 6_900_000_000,
-    critical: true,
+    severity: 'critical',
     resourceId: 'storefront-prod',
     projectName: 'storefront-prod',
     $createdAt: minutes(4),
@@ -54,6 +56,7 @@ export const mockProjectAlerts: Alert[] = [
     $id: '6a2f0c1e9b7d5',
     monitorId: 'function-executions',
     name: 'Function executions',
+    severity: 'error',
     metric: 'executions',
     threshold: 100_000,
     value: 412_600,
@@ -81,6 +84,7 @@ export const mockProjectAlerts: Alert[] = [
   alert({
     $id: '6a2f0c1e9b7d7',
     name: 'Storage almost full',
+    severity: 'info',
     metric: 'storage',
     threshold: 150_000_000_000,
     value: 120_000_000_000,
@@ -94,6 +98,7 @@ export const mockProjectAlerts: Alert[] = [
   alert({
     $id: '6a2f0c1e9b7d8',
     name: 'Sign-up burst',
+    severity: 'info',
     metric: 'users',
     threshold: 5_000,
     value: 3_100,
@@ -107,6 +112,7 @@ export const mockProjectAlerts: Alert[] = [
   alert({
     $id: '6a2f0c1e9b7d9',
     name: 'Checkout jobs',
+    severity: 'error',
     metric: 'executions',
     threshold: 100_000,
     value: 64_000,
@@ -124,7 +130,7 @@ export const mockProjectAlerts: Alert[] = [
     threshold: 5_000_000_000,
     value: 3_100_000_000,
     peak: 7_400_000_000,
-    critical: true,
+    severity: 'critical',
     status: 'resolved',
     resourceId: 'storefront-prod',
     projectName: 'storefront-prod',
@@ -147,6 +153,7 @@ export const mockProjectAlerts: Alert[] = [
   alert({
     $id: '6a2f0c1e9b7dc',
     name: 'Uploads filling up',
+    severity: 'info',
     metric: 'storage',
     threshold: 150_000_000_000,
     value: 118_000_000_000,
@@ -181,7 +188,7 @@ export const mockBudgetAlerts: Alert[] = [
     metric: 'budget',
     threshold: 100,
     value: 102.4,
-    critical: true,
+    severity: 'critical',
     type: 'budget',
     resourceType: 'organization',
     resourceId: 'acme',
@@ -214,13 +221,14 @@ function monitor(
     cooldown: 300,
     enabled: true,
     notify: ['owner'],
-    critical: false,
+    severity: 'warning',
     status: 'ok',
     value: null,
     evaluatedAt: minutes(5),
     alertId: '',
     triggeredAt: null,
     ...fields,
+    critical: fields.severity === 'critical',
   };
 }
 
@@ -256,7 +264,7 @@ export const mockMonitors: Monitor[] = [
     {
       $id: 'budget-100',
       name: 'Budget cap reached',
-      critical: true,
+      severity: 'critical',
       status: 'firing',
       alertId: '7b31d8a20f6c1',
       triggeredAt: minutes(18),
@@ -271,7 +279,7 @@ export const mockMonitors: Monitor[] = [
       name: 'Egress spike',
       projectId: 'storefront-prod',
       window: 86_400,
-      critical: true,
+      severity: 'critical',
       status: 'firing',
       value: 6_200_000_000,
       alertId: '6a2f0c1e9b7d4',
@@ -285,6 +293,7 @@ export const mockMonitors: Monitor[] = [
     {
       $id: 'function-executions',
       name: 'Function executions',
+      severity: 'error',
       projectId: 'checkout-api',
       window: 86_400,
       status: 'firing',
@@ -296,7 +305,13 @@ export const mockMonitors: Monitor[] = [
     100_000,
   ),
   usage(
-    { $id: 'storage-almost-full', name: 'Storage almost full', projectId: 'media-uploads', window: 3600 },
+    {
+      $id: 'storage-almost-full',
+      name: 'Storage almost full',
+      projectId: 'media-uploads',
+      window: 3600,
+      severity: 'info',
+    },
     'storage',
     150_000_000_000,
   ),

@@ -84,8 +84,8 @@ export default function CriticalSetup() {
         </Text>
         <Text style={[styles.body, { color: palette.foreground.secondary }]}>
           {android
-            ? 'Monitors your team marks critical ring this phone like an alarm, even on silent and in Do Not Disturb. Everything else stays a normal notification.'
-            : `Monitors your team marks critical can ring this ${deviceName} even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal notification.`}
+            ? 'Monitors your team sets to Critical ring this phone like an alarm, even on silent and in Do Not Disturb. Everything else stays a normal notification.'
+            : `Monitors your team sets to Critical can ring this ${deviceName} even on silent, in Do Not Disturb and in Sleep. The sound plays for up to 30 seconds. Everything else stays a normal notification.`}
         </Text>
       </View>
 
@@ -97,7 +97,10 @@ export default function CriticalSetup() {
 
       {critical !== null && (
         <Section title="How it works">
-          <Row title="1. Mark monitors critical" subtitle="In the console, on a usage monitor or a budget threshold" />
+          <Row
+            title="1. Set monitors to Critical"
+            subtitle="In the console, as a usage monitor's severity or on a budget threshold"
+          />
           {steps.map((step) => (
             <Row key={step.title} title={step.title} subtitle={step.subtitle} />
           ))}

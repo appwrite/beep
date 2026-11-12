@@ -70,6 +70,16 @@ const light = {
     raised: neutral[40],
     edge: neutral[50],
   },
+  /**
+   * An alert's severity, as a tinted pill: blue, amber, orange and solid red, the console's colors for the levels.
+   * Only critical is solid, because only critical rings through silent mode.
+   */
+  severity: {
+    info: { background: 'rgba(59, 130, 246, 0.12)', foreground: '#1D4ED8' },
+    warning: { background: 'rgba(245, 158, 11, 0.16)', foreground: '#92400E' },
+    error: { background: 'rgba(249, 115, 22, 0.14)', foreground: '#9A3412' },
+    critical: { background: '#D92D20', foreground: neutral[0] },
+  },
   chart: {
     line: pink[500],
     /** The period before, drawn dashed under the line. */
@@ -121,6 +131,12 @@ const dark: Palette = {
     nested: '#242427',
     raised: neutral[800],
     edge: 'transparent',
+  },
+  severity: {
+    info: { background: 'rgba(96, 165, 250, 0.16)', foreground: '#93C5FD' },
+    warning: { background: 'rgba(251, 191, 36, 0.14)', foreground: '#FCD34D' },
+    error: { background: 'rgba(251, 146, 60, 0.16)', foreground: '#FDBA74' },
+    critical: { background: '#D92D20', foreground: neutral[0] },
   },
   chart: {
     line: pink[500],

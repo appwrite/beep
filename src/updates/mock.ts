@@ -38,7 +38,7 @@ appwrite init apns --create-key
     tags: ['console'],
     cover: null,
     url: `${site}/changelog`,
-    body: 'Set a threshold on any usage metric and choose who hears about it. Mark a monitor as **critical** to ring through silent mode.',
+    body: 'Set a threshold on any usage metric and choose who hears about it. Give it a severity from **info** to **critical**; critical ones ring through silent mode.',
   },
   {
     slug: 'postgres-18',

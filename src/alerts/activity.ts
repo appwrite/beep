@@ -1,4 +1,5 @@
 import type { Alert } from '@/alerts/model';
+import { severityOf } from '@/alerts/severity';
 
 /** How many days the activity chart covers, today included. */
 export const span = 14;
@@ -29,7 +30,7 @@ export function days(alerts: Alert[], now: Date = new Date()): Day[] {
     const day = result.find((entry) => entry.time === started);
     if (day !== undefined) {
       day.fired++;
-      if (alert.critical) {
+      if (severityOf(alert) === 'critical') {
         day.critical++;
       }
     }

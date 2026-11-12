@@ -7,6 +7,7 @@ import { AlertRow } from '@/alerts/alert-row';
 import { type Alert, isAcknowledged, isBudget, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
+import { severities, severityLabels, severityOf } from '@/alerts/severity';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
@@ -83,7 +84,12 @@ export default function Alerts() {
   const firing = (alerts ?? []).filter(isUnhandled).length;
   const acknowledged = (alerts ?? []).filter(isAcknowledged).length;
   const unset = monitors.data?.length === 0;
-  const narrowed = filter.firing || filter.critical || filter.scope !== 'all';
+  const narrowed = filter.firing || filter.severity !== null || filter.scope !== 'all';
+  // Only the levels in use get a chip, and the chosen one keeps its chip while the list it narrowed is empty.
+  const levels = useMemo(() => {
+    const used = new Set([...(alerts ?? []), ...(monitors.data ?? [])].map(severityOf));
+    return severities.filter((level) => used.has(level) || level === filter.severity);
+  }, [alerts, monitors.data, filter.severity]);
 
   // Without the monitors there's no telling "nothing set" from "nothing firing".
   const summary = !ready
@@ -124,11 +130,14 @@ export default function Alerts() {
                 selected={filter.firing}
                 onPress={() => setFilter({ ...filter, firing: !filter.firing })}
               />
-              <Chip
-                label="Critical"
-                selected={filter.critical}
-                onPress={() => setFilter({ ...filter, critical: !filter.critical })}
-              />
+              {levels.map((level) => (
+                <Chip
+                  key={level}
+                  label={severityLabels[level]}
+                  selected={filter.severity === level}
+                  onPress={() => setFilter({ ...filter, severity: filter.severity === level ? null : level })}
+                />
+              ))}
               <Chip label="Budget" selected={filter.scope === 'budget'} onPress={() => toggleScope('budget')} />
               {scopes.length > 0 && <View style={[styles.divider, { backgroundColor: palette.border.strong }]} />}
               {scopes.map((project) => (
