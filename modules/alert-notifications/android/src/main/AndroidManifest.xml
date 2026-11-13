@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      expo-notifications sends every present request to the first receiver for this action, by priority. Its own
+      receiver sits at -1, so this one takes the requests and expo's keeps handling the boot actions.
+    -->
+    <receiver
+      android:name=".AlertNotificationsService"
+      android:enabled="true"
+      android:exported="false">
+      <intent-filter android:priority="0">
+        <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

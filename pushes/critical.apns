@@ -1,6 +1,7 @@
 {
   "Simulator Target Bundle": "io.appwrite.beep",
   "aps": {
+    "mutable-content": 1,
     "alert": {
       "title": "Firing: Budget at 100%",
       "body": "$512 of the $500 budget used this month. Acme Inc"
@@ -14,6 +15,7 @@
   "data": {
     "type": "alert",
     "status": "firing",
+    "severity": "critical",
     "alertId": "7b31d8a20f6c1",
     "monitorId": "budget",
     "organizationId": "acme",

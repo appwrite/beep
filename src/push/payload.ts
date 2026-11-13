@@ -1,11 +1,15 @@
 import type { Notification } from 'expo-notifications';
 
+import { severities, type Severity } from '@/alerts/severity';
+
 export type AlertStatus = 'firing' | 'resolved';
 
 /** The `data` of an alert push, as the console's Notifications worker sends it. Budget alerts have no project. */
 export type AlertPush = {
   type: 'alert';
   status: AlertStatus;
+  /** Servers from before severities leave it out, so a missing or unknown level reads as the console's default. */
+  severity: Severity;
   alertId: string;
   monitorId: string;
   organizationId: string;
@@ -35,6 +39,7 @@ export function readPush(notification: Notification): AlertPush | null {
   return {
     type: 'alert',
     status: fields.status === 'resolved' ? 'resolved' : 'firing',
+    severity: severities.find((severity) => severity === fields.severity) ?? 'warning',
     alertId: fields.alertId,
     monitorId: text('monitorId'),
     organizationId: text('organizationId'),

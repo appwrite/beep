@@ -8,4 +8,6 @@ xcrun simctl push booted io.appwrite.beep pushes/resolved.apns   # same alert, r
 xcrun simctl push booted io.appwrite.beep pushes/critical.apns
 ```
 
+Each payload sets `mutable-content: 1` and a `severity`, so the notification service extension (`targets/notification-service`) adds the urgency icon for the alert's level (`resolved` for resolved alerts) as a thumbnail; a development build must include the extension, so rebuild with `npx expo run:ios` after it changes. Change `severity` to `info`, `warning`, `error` or `critical` to see the other icons.
+
 The server sets `apns-collapse-id: alert:<alertId>` so the resolved push replaces the firing one; `simctl push` cannot set APNs headers, so in the simulator both stay in the list.

@@ -41,6 +41,7 @@ example
 # generated native folders
 /ios
 /android
+/modules/*/android/build
 
 # Firebase config for Android pushes, passed with GOOGLE_SERVICES_JSON
 google-services.json
