@@ -68,6 +68,8 @@ jobs:
         if: inputs.track != 'listing'
         with:
           eas-version: 27.4.1
+          # Installs EAS CLI with npm; the action's default, yarn, is no longer on the runners.
+          packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Build the app bundle on EAS
         if: inputs.track != 'listing'
