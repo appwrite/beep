@@ -1,0 +1,21 @@
+import groovy.json.JsonSlurper
+
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'io.appwrite.beep'
+version = '1.0.0'
+
+android {
+  namespace 'io.appwrite.beep.notifications'
+}
+
+// Autolinking links expo-notifications into the app as its prebuilt artifact rather than a Gradle project, so this
+// module compiles against the same artifact, at the version installed.
+def notifications = new JsonSlurper().parse(file('../../../node_modules/expo-notifications/package.json'))
+
+dependencies {
+  implementation "host.exp.exponent:expo.modules.notifications:${notifications.version}"
+}

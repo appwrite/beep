@@ -5,6 +5,7 @@ import { readPush } from '@/push/payload';
 const data = {
   type: 'alert',
   status: 'firing',
+  severity: 'error',
   alertId: 'alert-1',
   monitorId: 'monitor-1',
   organizationId: 'organization-1',
@@ -41,8 +42,10 @@ describe('readPush', () => {
     expect(readPush(notification(null, { ...data, status: 'other' }))?.status).toBe('firing');
   });
 
-  it('fills missing text fields with empty strings', () => {
+  it('fills missing fields with empty strings and the default severity', () => {
     expect(readPush(notification(null, { type: 'alert', alertId: 'alert-1' }))?.unsubscribeToken).toBe('');
+    expect(readPush(notification(null, { type: 'alert', alertId: 'alert-1' }))?.severity).toBe('warning');
+    expect(readPush(notification(null, { ...data, severity: 'other' }))?.severity).toBe('warning');
   });
 
   it.each([
