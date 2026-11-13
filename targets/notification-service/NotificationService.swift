@@ -1,6 +1,7 @@
 import UserNotifications
 
-/// Adds the urgency icon to an alert push as an attachment, which iOS shows as a thumbnail beside the text.
+/// Adds the urgency icon to an alert push as an attachment, which iOS shows as a thumbnail beside the text, and puts the
+/// push in the `alert` category so the notification content extension draws its expanded view.
 /// Anything that goes wrong delivers the push as it arrived.
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
@@ -22,6 +23,7 @@ class NotificationService: UNNotificationServiceExtension {
       return
     }
     content.attachments = [attachment]
+    content.categoryIdentifier = "alert"
     contentHandler(content)
   }
 
