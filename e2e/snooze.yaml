@@ -1,0 +1,40 @@
+# Demo mode: two alerts in half an hour offer a snooze, the snooze shows on Home and in Settings, and Resume ends it.
+appId: io.appwrite.beep
+name: Snooze
+---
+- runFlow: helpers/launch.yaml
+- extendedWaitUntil:
+    visible: .* alerts in 30 minutes
+    timeout: 10000
+- tapOn: Snooze notifications
+- extendedWaitUntil:
+    visible: All organizations
+    timeout: 10000
+- tapOn: All organizations
+- tapOn: 1 hour.*
+- extendedWaitUntil:
+    visible: Notifications snoozed
+    timeout: 10000
+- assertVisible: .*Until .* · All organizations
+- assertNotVisible: .* alerts in 30 minutes
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://settings
+- extendedWaitUntil:
+    visible: .*Pause notifications while you handle an incident.*
+    timeout: 10000
+- assertVisible: .*Snoozed until .*
+- tapOn: .*Pause notifications while you handle an incident.*
+- extendedWaitUntil:
+    visible: Resume notifications
+    timeout: 10000
+- tapOn: Resume notifications
+- extendedWaitUntil:
+    notVisible: .*Snoozed until .*
+    timeout: 10000
+- runFlow: helpers/back.yaml
+- extendedWaitUntil:
+    visible: .* alerts in 30 minutes
+    timeout: 10000
+- assertNotVisible: Notifications snoozed

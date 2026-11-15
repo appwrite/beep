@@ -49,7 +49,12 @@ describe('monitors', () => {
 });
 
 describe('prefs', () => {
-  const beep = { mutedOrganizationIds: ['acme'], mutedProjectIds: [], resolved: false };
+  const beep = {
+    mutedOrganizationIds: ['acme'],
+    mutedProjectIds: [],
+    resolved: false,
+    snoozes: { acme: '2026-11-15T18:00:00.000Z' },
+  };
 
   it('keeps the console’s own prefs when saving', async () => {
     const calls = fakeServer((call) =>
@@ -65,6 +70,11 @@ describe('prefs', () => {
   it('reads malformed prefs as the defaults', async () => {
     fakeServer((call) => (call.path === '/account/prefs' ? { body: { beep: 'bad' } } : undefined));
 
-    await expect(loadPrefs()).resolves.toEqual({ mutedOrganizationIds: [], mutedProjectIds: [], resolved: true });
+    await expect(loadPrefs()).resolves.toEqual({
+      mutedOrganizationIds: [],
+      mutedProjectIds: [],
+      resolved: true,
+      snoozes: {},
+    });
   });
 });

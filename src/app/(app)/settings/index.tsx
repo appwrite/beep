@@ -14,7 +14,10 @@ import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
+import { snoozeOf } from '@/settings/prefs';
+import { formatUntil } from '@/settings/snooze';
 import { toggle, usePrefs } from '@/settings/use-prefs';
+import { useSnooze } from '@/settings/use-snooze';
 import { deviceName, settingsName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -37,6 +40,7 @@ export default function Settings() {
   const { user, signOut } = useSession();
   const { organizations, organization } = useOrganization();
   const { prefs, update } = usePrefs();
+  const { snooze } = useSnooze();
   const [permission, setPermission] = useState<Permission | null>(null);
   const [critical, setCritical] = useState<Critical | null>(null);
   const [sharing, setShared] = useState(isSharing);
@@ -62,6 +66,11 @@ export default function Settings() {
     const muted = (prefs?.mutedProjectIds ?? []).filter((id) => !known.has(id)).map((id) => ({ id, name: id }));
     return [...projects, ...muted];
   }, [projects, prefs]);
+
+  function snoozedLabel(organizationId: string): string | undefined {
+    const held = prefs === null ? null : snoozeOf(prefs, organizationId);
+    return held === null ? undefined : `Snoozed until ${formatUntil(held.until)}`;
+  }
 
   async function notifications() {
     // Android 13 and later say `denied` until the first ask, so only a refusal that sticks goes to system settings.
@@ -109,6 +118,12 @@ export default function Settings() {
         title="Notifications"
         footer="These settings belong to your console account and apply on all your devices. Emails are unaffected.">
         <Row
+          title="Snooze"
+          subtitle="Pause notifications while you handle an incident"
+          value={snooze === null ? 'Off' : `Until ${formatUntil(snooze.until)}`}
+          onPress={() => router.push('/snooze')}
+        />
+        <Row
           title="Resolved alerts"
           subtitle="Get a notification when an alert stops firing"
           accessory={
@@ -128,6 +143,7 @@ export default function Settings() {
           <Row
             key={entry.$id}
             title={entry.name}
+            subtitle={snoozedLabel(entry.$id)}
             accessory={
               <Toggle
                 accessibilityLabel={`Notifications from ${entry.name}`}

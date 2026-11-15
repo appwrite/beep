@@ -1,29 +1,40 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { Alert } from 'react-native';
 
 import { type BeepPrefs, loadPrefs, savePrefs } from '@/settings/prefs';
 
-/** `prefs.beep` with optimistic updates; a failed save restores what the server has. */
-export function usePrefs() {
-  const [prefs, setPrefs] = useState<BeepPrefs | null>(null);
+export const prefsQuery = {
+  queryKey: ['prefs'],
+  queryFn: loadPrefs,
+};
 
-  useEffect(() => {
-    loadPrefs().then(setPrefs, (error: Error) => Alert.alert('Couldn’t load your settings', error.message));
-  }, []);
+/**
+ * `prefs.beep` with optimistic updates, shared by every screen that shows it, so a snooze set from Home shows in
+ * Settings and the other way round. A failed save restores what the server has.
+ */
+export function usePrefs() {
+  const client = useQueryClient();
+  const { data } = useQuery(prefsQuery);
+  const prefs = data ?? null;
 
   const update = useCallback(
-    (change: (current: BeepPrefs) => BeepPrefs) => {
-      if (prefs === null) {
-        return;
+    (change: (current: BeepPrefs) => BeepPrefs): Promise<void> => {
+      const current = client.getQueryData<BeepPrefs>(prefsQuery.queryKey);
+      if (current === undefined) {
+        return Promise.resolve();
       }
-      const next = change(prefs);
-      setPrefs(next);
-      savePrefs(next).catch((error: Error) => {
-        Alert.alert('Couldn’t save your settings', error.message);
-        loadPrefs().then(setPrefs, () => setPrefs(prefs));
-      });
+      const next = change(current);
+      client.setQueryData(prefsQuery.queryKey, next);
+      return savePrefs(next).then(
+        () => undefined,
+        (error: Error) => {
+          Alert.alert('Couldn’t save your settings', error.message);
+          client.invalidateQueries({ queryKey: prefsQuery.queryKey });
+        },
+      );
     },
-    [prefs],
+    [client],
   );
 
   return { prefs, update };
