@@ -36,6 +36,9 @@ export function readPrefs(prefs: Models.Preferences): BeepPrefs {
   };
 }
 
+/** Exactly an ISO 8601 date and time with its offset, as the server requires. */
+const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+
 /** Keeps the entries the server would honour: a key and an absolute date and time. */
 function readSnoozes(value: unknown): Record<string, string> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -46,7 +49,7 @@ function readSnoozes(value: unknown): Record<string, string> {
       (entry): entry is [string, string] =>
         entry[0] !== '' &&
         typeof entry[1] === 'string' &&
-        /^\d{4}-\d{2}-\d{2}T/.test(entry[1]) &&
+        isoTime.test(entry[1]) &&
         !Number.isNaN(Date.parse(entry[1])),
     ),
   );

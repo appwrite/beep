@@ -31,7 +31,17 @@ describe('snoozes', () => {
   const prefs = (snoozes: Record<string, string>) => ({ ...readPrefs({}), snoozes });
 
   it('keeps only entries the server honours', () => {
-    const beep = { snoozes: { acme: later, all: 'soon', other: '+1 day', bad: 42, '': later } };
+    const beep = {
+      snoozes: {
+        acme: later,
+        all: 'soon',
+        other: '+1 day',
+        trailing: `${later} +10 years`,
+        local: '2026-11-15T13:00:00',
+        bad: 42,
+        '': later,
+      },
+    };
     expect(readPrefs({ beep }).snoozes).toEqual({ acme: later });
     expect(readPrefs({ beep: { snoozes: [later] } }).snoozes).toEqual({});
   });
