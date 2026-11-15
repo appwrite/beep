@@ -31,7 +31,10 @@ export function useSnooze() {
     const key = everywhere ? everyOrganization : organizationId;
     const end = new Date(Date.now() + minutes * 60_000);
     setNow(new Date());
-    await update((current) => withSnooze(current, key, end));
+    // Nothing to remind about, or count, if the server never got the snooze.
+    if (!(await update((current) => withSnooze(current, key, end)))) {
+      return;
+    }
     scheduleReminder(key, everywhere ? 'all organizations' : (organization?.name ?? 'this organization'), end).catch(
       (error: Error) => console.warn('Snooze reminder failed:', error.message),
     );
@@ -41,7 +44,9 @@ export function useSnooze() {
   /** Brings this organization's pushes back, ending a snooze of every organization too. */
   async function resume(): Promise<void> {
     setNow(new Date());
-    await update((current) => withoutSnooze(current, organizationId));
+    if (!(await update((current) => withoutSnooze(current, organizationId)))) {
+      return;
+    }
     await Promise.all([cancelReminder(organizationId), cancelReminder(everyOrganization)]);
     track('alerts_resumed');
   }

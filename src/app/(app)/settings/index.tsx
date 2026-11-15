@@ -130,7 +130,7 @@ export default function Settings() {
             <Toggle
               disabled={prefs === null}
               value={prefs?.resolved ?? true}
-              onValueChange={(resolved) => update((current) => ({ ...current, resolved }))}
+              onValueChange={(resolved) => void update((current) => ({ ...current, resolved }))}
             />
           }
         />
@@ -150,7 +150,7 @@ export default function Settings() {
                 disabled={prefs === null}
                 value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
                 onValueChange={(on) =>
-                  update((current) => ({
+                  void update((current) => ({
                     ...current,
                     mutedOrganizationIds: toggle(current.mutedOrganizationIds, entry.$id, !on),
                   }))
@@ -175,7 +175,7 @@ export default function Settings() {
                   disabled={prefs === null}
                   value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}
                   onValueChange={(on) =>
-                    update((current) => ({
+                    void update((current) => ({
                       ...current,
                       mutedProjectIds: toggle(current.mutedProjectIds, project.id, !on),
                     }))

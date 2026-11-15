@@ -1,8 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { type BeepPrefs, loadPrefs, savePrefs } from '@/settings/prefs';
+
+/** The last load failure an alert has told the person about. */
+let reported: Error | null = null;
 
 export const prefsQuery = {
   queryKey: ['prefs'],
@@ -15,22 +18,32 @@ export const prefsQuery = {
  */
 export function usePrefs() {
   const client = useQueryClient();
-  const { data } = useQuery(prefsQuery);
+  const { data, error } = useQuery(prefsQuery);
   const prefs = data ?? null;
 
+  useEffect(() => {
+    // Every screen showing prefs shares this query, so the first to see a failure says so, once.
+    if (error !== null && error !== reported) {
+      reported = error;
+      Alert.alert('Couldn’t load your settings', error.message);
+    }
+  }, [error]);
+
   const update = useCallback(
-    (change: (current: BeepPrefs) => BeepPrefs): Promise<void> => {
+    /** Resolves to whether the change was saved. */
+    (change: (current: BeepPrefs) => BeepPrefs): Promise<boolean> => {
       const current = client.getQueryData<BeepPrefs>(prefsQuery.queryKey);
       if (current === undefined) {
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       const next = change(current);
       client.setQueryData(prefsQuery.queryKey, next);
       return savePrefs(next).then(
-        () => undefined,
-        (error: Error) => {
-          Alert.alert('Couldn’t save your settings', error.message);
+        () => true,
+        (failure: Error) => {
+          Alert.alert('Couldn’t save your settings', failure.message);
           client.invalidateQueries({ queryKey: prefsQuery.queryKey });
+          return false;
         },
       );
     },
