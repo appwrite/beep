@@ -1,10 +1,11 @@
-# Demo mode: two alerts in half an hour offer a snooze, the snooze shows on Home and in Settings, and Resume ends it.
+# Demo mode: a burst of pushes in half an hour offers a snooze, the snooze shows on Home and in Settings, and
+# Resume ends it.
 appId: io.appwrite.beep
 name: Snooze
 ---
 - runFlow: helpers/launch.yaml
 - extendedWaitUntil:
-    visible: .* alerts in 30 minutes
+    visible: .* notifications in 30 minutes
     timeout: 10000
 - tapOn: Snooze notifications
 - extendedWaitUntil:
@@ -16,7 +17,7 @@ name: Snooze
     visible: Notifications snoozed
     timeout: 10000
 - assertVisible: .*Until .* · All organizations
-- assertNotVisible: .* alerts in 30 minutes
+- assertNotVisible: .* notifications in 30 minutes
 - runFlow:
     file: helpers/open.yaml
     env:
@@ -35,6 +36,6 @@ name: Snooze
     timeout: 10000
 - runFlow: helpers/back.yaml
 - extendedWaitUntil:
-    visible: .* alerts in 30 minutes
+    visible: .* notifications in 30 minutes
     timeout: 10000
 - assertNotVisible: Notifications snoozed

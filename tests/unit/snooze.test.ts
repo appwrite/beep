@@ -1,17 +1,35 @@
-import type { Alert } from '@/alerts/model';
 import { formatUntil } from '@/settings/snooze';
-import { recentAlerts } from '@/settings/snooze-card';
+import { recentPushes } from '@/settings/snooze-card';
+
+import { alert } from '../support/alert';
 
 jest.mock('expo-notifications', () => ({}));
 
-describe('recentAlerts', () => {
+describe('recentPushes', () => {
   const now = Date.parse('2026-11-15T12:00:00.000Z');
-  const at = (id: string, minutesAgo: number) =>
-    ({ $id: id, $createdAt: new Date(now - minutesAgo * 60_000).toISOString() }) as Alert;
+  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  const prefs = { mutedOrganizationIds: [], mutedProjectIds: [], resolved: true, snoozes: {} };
+  const keys = (alerts: ReturnType<typeof alert>[], overrides = {}) =>
+    recentPushes(alerts, { ...prefs, ...overrides }, 'org-1', now).map((push) => push.key);
 
-  it('keeps the alerts that started in the last 30 minutes, newest first', () => {
-    const alerts = [at('old', 45), at('a', 20), at('b', 2), at('edge', 30)];
-    expect(recentAlerts(alerts, now).map((alert) => alert.$id)).toEqual(['b', 'a']);
+  it('counts each firing and resolution in the last 30 minutes, newest first', () => {
+    const alerts = [
+      alert({ $id: 'old', $createdAt: ago(45) }),
+      alert({ $id: 'edge', $createdAt: ago(30) }),
+      alert({ $id: 'flap', $createdAt: ago(20), status: 'resolved', resolvedAt: ago(5) }),
+      alert({ $id: 'late', $createdAt: ago(90), status: 'resolved', resolvedAt: ago(10) }),
+      alert({ $id: 'new', $createdAt: ago(2) }),
+    ];
+    expect(keys(alerts)).toEqual(['new:firing', 'flap:resolved', 'late:resolved', 'flap:firing']);
+  });
+
+  it('leaves out what never reached the phone', () => {
+    const flap = alert({ $id: 'flap', $createdAt: ago(20), status: 'resolved', resolvedAt: ago(5) });
+    const quiet = alert({ $id: 'quiet', $createdAt: ago(3), notifications: 0 });
+    expect(keys([flap, quiet])).toEqual(['flap:resolved', 'flap:firing']);
+    expect(keys([flap], { resolved: false })).toEqual(['flap:firing']);
+    expect(keys([flap], { mutedProjectIds: ['project-1'] })).toEqual([]);
+    expect(keys([flap], { mutedOrganizationIds: ['org-1'] })).toEqual([]);
   });
 });
 
