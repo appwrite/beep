@@ -21,6 +21,7 @@ import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
 import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
 import { PermissionCard } from '@/push/permission-card';
+import { SnoozeCard } from '@/settings/snooze-card';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -176,6 +177,7 @@ export default function Home() {
         </Card>
       </View>
 
+      <SnoozeCard alerts={alerts.data} />
       <PermissionCard />
 
       {layout.wide ? (

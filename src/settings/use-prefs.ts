@@ -1,29 +1,53 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 
 import { type BeepPrefs, loadPrefs, savePrefs } from '@/settings/prefs';
 
-/** `prefs.beep` with optimistic updates; a failed save restores what the server has. */
+/** The last load failure an alert has told the person about. */
+let reported: Error | null = null;
+
+export const prefsQuery = {
+  queryKey: ['prefs'],
+  queryFn: loadPrefs,
+};
+
+/**
+ * `prefs.beep` with optimistic updates, shared by every screen that shows it, so a snooze set from Home shows in
+ * Settings and the other way round. A failed save restores what the server has.
+ */
 export function usePrefs() {
-  const [prefs, setPrefs] = useState<BeepPrefs | null>(null);
+  const client = useQueryClient();
+  const { data, error } = useQuery(prefsQuery);
+  const prefs = data ?? null;
 
   useEffect(() => {
-    loadPrefs().then(setPrefs, (error: Error) => Alert.alert('Couldn’t load your settings', error.message));
-  }, []);
+    // Every screen showing prefs shares this query, so the first to see a failure says so, once.
+    if (error !== null && error !== reported) {
+      reported = error;
+      Alert.alert('Couldn’t load your settings', error.message);
+    }
+  }, [error]);
 
   const update = useCallback(
-    (change: (current: BeepPrefs) => BeepPrefs) => {
-      if (prefs === null) {
-        return;
+    /** Resolves to whether the change was saved. */
+    (change: (current: BeepPrefs) => BeepPrefs): Promise<boolean> => {
+      const current = client.getQueryData<BeepPrefs>(prefsQuery.queryKey);
+      if (current === undefined) {
+        return Promise.resolve(false);
       }
-      const next = change(prefs);
-      setPrefs(next);
-      savePrefs(next).catch((error: Error) => {
-        Alert.alert('Couldn’t save your settings', error.message);
-        loadPrefs().then(setPrefs, () => setPrefs(prefs));
-      });
+      const next = change(current);
+      client.setQueryData(prefsQuery.queryKey, next);
+      return savePrefs(next).then(
+        () => true,
+        (failure: Error) => {
+          Alert.alert('Couldn’t save your settings', failure.message);
+          client.invalidateQueries({ queryKey: prefsQuery.queryKey });
+          return false;
+        },
+      );
     },
-    [prefs],
+    [client],
   );
 
   return { prefs, update };

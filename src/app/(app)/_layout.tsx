@@ -13,6 +13,7 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="organizations" options={{ title: 'Organization', presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="snooze" options={{ title: 'Snooze notifications', presentation: 'modal' }} />
       </Stack>
     </OrganizationProvider>
   );
