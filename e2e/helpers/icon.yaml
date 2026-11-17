@@ -1,0 +1,11 @@
+# Long-presses Beep's icon in the launcher's app list, which opens its shortcuts.
+appId: io.appwrite.beep
+---
+- pressKey: home
+- swipe:
+    start: 50%, 85%
+    end: 50%, 15%
+- extendedWaitUntil:
+    visible: Beep
+    timeout: 10000
+- longPressOn: Beep

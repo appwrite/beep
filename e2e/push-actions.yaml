@@ -1,0 +1,74 @@
+# Demo mode, Android: an alert push's buttons, pressed in the notification shade. The demo link posts a push as the
+# server shapes it, which goes through the same presentation as a real one. Each button replaces the push with a
+# quiet notification saying what it did. Acknowledge runs with the app open, Snooze with it in the background,
+# and Mute with its process killed, where only the background task can run it.
+appId: io.appwrite.beep
+name: Push buttons
+tags:
+  - android-only
+---
+- runFlow: helpers/launch.yaml
+# With the app open.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://demo-push?alert=6a2f0c1e9b7d4
+- runFlow: helpers/shade.yaml
+- extendedWaitUntil:
+    visible: 'Firing: Egress spike'
+    timeout: 10000
+- assertVisible: Acknowledge
+- assertVisible: Snooze 1 hour
+- assertVisible: Mute this monitor
+- tapOn: Acknowledge
+- extendedWaitUntil:
+    visible: 'Acknowledged: Egress spike'
+    timeout: 15000
+- assertNotVisible: 'Firing: Egress spike'
+- pressKey: back
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts
+- extendedWaitUntil:
+    visible: 1 firing · 2 acknowledged
+    timeout: 10000
+# With the app in the background.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://demo-push?alert=6a2f0c1e9b7d4
+- pressKey: home
+- runFlow: helpers/shade.yaml
+- extendedWaitUntil:
+    visible: 'Firing: Egress spike'
+    timeout: 10000
+- tapOn: Snooze 1 hour
+- extendedWaitUntil:
+    visible: Notifications snoozed until .*
+    timeout: 20000
+- pressKey: back
+# With the app's process gone: the button starts a background task.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://demo-push?alert=6a2f0c1e9b7d4
+- pressKey: home
+- killApp
+- runFlow: helpers/shade.yaml
+- extendedWaitUntil:
+    visible: 'Firing: Egress spike'
+    timeout: 10000
+- tapOn: Mute this monitor
+- extendedWaitUntil:
+    visible: 'Muted: Egress spike'
+    timeout: 60000
+# The report leads to the alert, which offers the undo.
+- tapOn: 'Muted: Egress spike'
+- extendedWaitUntil:
+    visible: Unmute this monitor
+    timeout: 120000
+- tapOn: Unmute this monitor
+- extendedWaitUntil:
+    visible: Mute this monitor
+    timeout: 10000

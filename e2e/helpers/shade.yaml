@@ -1,0 +1,9 @@
+# Pulls the notification shade down, expanded so a notification's buttons show.
+appId: io.appwrite.beep
+---
+- swipe:
+    start: 50%, 1%
+    end: 50%, 70%
+- swipe:
+    start: 50%, 1%
+    end: 50%, 70%
