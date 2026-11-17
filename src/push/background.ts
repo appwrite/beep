@@ -34,4 +34,9 @@ if (Platform.OS === 'android') {
 
 registerCategories().catch((error: Error) => console.warn('Push categories failed:', error.message));
 Notifications.addNotificationResponseReceivedListener(respond);
-respond(Notifications.getLastNotificationResponse());
+// Cleared once read, so a later launch doesn't find it again after `handleAction` has forgotten it ran.
+const launch = Notifications.getLastNotificationResponse();
+if (launch !== null && launch.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+  respond(launch);
+  Notifications.clearLastNotificationResponse();
+}
