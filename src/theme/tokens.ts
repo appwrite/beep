@@ -88,6 +88,15 @@ const light = {
     label: neutral[500],
     /** The rule under the finger while scrubbing. */
     cursor: neutral[200],
+    /** Stand-in marks while a chart's data loads. */
+    skeleton: neutral[100],
+    /** Solid fills for the severity pills' hues, for marks too small to carry a tint and a label. */
+    severity: {
+      info: '#3B82F6',
+      warning: '#F59E0B',
+      error: '#F97316',
+      critical: '#D92D20',
+    },
   },
 };
 
@@ -144,6 +153,13 @@ const dark: Palette = {
     grid: 'rgba(255, 255, 255, 0.07)',
     label: neutral[400],
     cursor: 'rgba(255, 255, 255, 0.24)',
+    skeleton: neutral[800],
+    severity: {
+      info: '#60A5FA',
+      warning: '#FBBF24',
+      error: '#FB923C',
+      critical: '#D92D20',
+    },
   },
 };
 
