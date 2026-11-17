@@ -5,14 +5,18 @@ import { useEffect } from 'react';
 import { track } from '@/analytics/tracker';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
-import { readPush } from '@/push/payload';
+import { showingScreens, takeHandOff } from '@/push/handoff';
+import { type AlertPush, readPush } from '@/push/payload';
 
 /** Opens the alert a tapped push names, at `beep://alerts/<alertId>`. */
 function open(notification: Notifications.Notification) {
   const push = readPush(notification);
-  if (push === null) {
-    return;
+  if (push !== null) {
+    openPush(push);
   }
+}
+
+function openPush(push: AlertPush) {
   // Out of any open sheet first, so an alert tapped while Settings is open doesn't open inside it.
   if (router.canDismiss()) {
     router.dismissAll();
@@ -45,6 +49,12 @@ export function usePush() {
     const rotation = Notifications.addPushTokenListener(({ data }) => {
       register(String(data)).catch((error: Error) => console.warn('Push token update failed:', error.message));
     });
+
+    showingScreens();
+    const handed = takeHandOff();
+    if (handed !== null) {
+      openPush(handed);
+    }
 
     const launch = Notifications.getLastNotificationResponse();
     if (launch !== null && launch.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {

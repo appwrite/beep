@@ -3,6 +3,8 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
 import { handleAction, registerCategories } from '@/push/actions';
+import { handOff, hasScreens } from '@/push/handoff';
+import { readPush } from '@/push/payload';
 
 /**
  * Runs an alert push's buttons wherever the press lands, from the app's entry so it's ready before any screen:
@@ -20,7 +22,15 @@ TaskManager.defineTask<Record<string, unknown>>(actionTask, async ({ data, error
 });
 
 function respond(response: Notifications.NotificationResponse | null) {
-  if (response === null || response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+  if (response === null) {
+    return;
+  }
+  if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+    // A runtime with screens opens the tap in `usePush`; one without leaves it for the runtime the tap starts.
+    const push = readPush(response.notification);
+    if (!hasScreens() && push !== null) {
+      handOff(push);
+    }
     return;
   }
   handleAction(response).catch((error: Error) => console.warn('Push action failed:', error.message));
