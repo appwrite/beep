@@ -68,7 +68,12 @@ export function Bars({ days, height = 96, loading = false, placeholder = false }
     const x = index * slot + (slot - bar) / 2;
     const share = placeholder ? sample[index] : days[index].fired / top;
     if (share === 0) {
-      return <Rect key={index} x={x} y={height - tick} width={bar} height={tick} color={palette.border.strong} />;
+      // Rises with the bars too, so no tick shows through the stand-ins while the days load.
+      return (
+        <Column key={index} index={index} count={count} height={height} sweep={sweep}>
+          <Rect x={x} y={height - tick} width={bar} height={tick} color={palette.border.strong} />
+        </Column>
+      );
     }
     const tall = Math.max(share * height, tick * 2);
     if (placeholder) {
