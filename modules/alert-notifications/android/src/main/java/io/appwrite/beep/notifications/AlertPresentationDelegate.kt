@@ -26,14 +26,14 @@ class AlertPresentationDelegate(
     ): AndroidNotification {
         val built = super.createNotification(notification, notificationBehavior)
         val data = alertData(notification)
-        if (data == null || data["type"] != "alert") {
+        // What a button did is a quiet report, not an alert, so it keeps the plain template without an urgency icon.
+        if (data == null || data["type"] != "alert" || !data["outcome"].isNullOrEmpty()) {
             return built
         }
         return runCatching {
             val builder = AndroidNotification.Builder.recoverBuilder(context, built)
             BitmapFactory.decodeResource(context.resources, iconFor(data))?.let { builder.setLargeIcon(it) }
-            // The notification the app posts after a button ran says what it did, so it has no buttons of its own.
-            if (built.actions.isNullOrEmpty() && data["outcome"].isNullOrEmpty()) {
+            if (built.actions.isNullOrEmpty()) {
                 addActions(builder, notification, built, categoryFor(data))
             }
             builder.build()

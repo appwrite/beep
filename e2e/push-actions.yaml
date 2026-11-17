@@ -69,8 +69,12 @@ onFlowComplete:
 # The report leads to the alert, which offers the undo.
 - tapOn: 'Muted: Egress spike'
 - extendedWaitUntil:
-    visible: Unmute this monitor
+    visible: Egress spike
     timeout: 120000
+- scrollUntilVisible:
+    element: Unmute this monitor
+    direction: DOWN
+    centerElement: true
 - tapOn: Unmute this monitor
 - extendedWaitUntil:
     visible: Mute this monitor
