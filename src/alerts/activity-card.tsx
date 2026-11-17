@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { type Day, days, span } from '@/alerts/activity';
+import { type Day, days, span, totals } from '@/alerts/activity';
 import type { Monitor } from '@/alerts/model';
 import { activityQuery } from '@/alerts/queries';
+import { severities, severityLabels } from '@/alerts/severity';
 import { Bars } from '@/charts/bars';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -35,7 +36,9 @@ export function ActivityCard({ organizationId, monitors, onSetUp }: Props) {
   const loading = activity.data === undefined && !activity.isError;
   const counted = days(activity.data ?? []);
   const fired = counted.reduce((total, day) => total + day.fired, 0);
-  const critical = counted.reduce((total, day) => total + day.critical, 0);
+  const levels = totals(counted);
+  const critical = levels.critical;
+  const firedLevels = severities.filter((level) => levels[level] > 0);
   const unset = activity.data !== undefined && fired === 0 && monitors?.length === 0;
   const title = `Alerts fired · last ${span} days`;
 
@@ -65,10 +68,12 @@ export function ActivityCard({ organizationId, monitors, onSetUp }: Props) {
             .filter((part) => part !== null)
             .join(' · ');
 
+  const breakdown = firedLevels.map((level) => `${levels[level]} ${severityLabels[level].toLowerCase()}`).join(', ');
+
   return (
     <Card
       style={styles.card}
-      label={`${title}: ${loading ? 'loading' : `${fired}, ${detail}`}`}
+      label={`${title}: ${loading ? 'loading' : [`${fired}`, detail, breakdown].filter(Boolean).join(', ')}`}
       onPress={() => router.navigate('/alerts')}>
       <View style={styles.hero}>
         <Label>{title}</Label>
@@ -84,16 +89,16 @@ export function ActivityCard({ organizationId, monitors, onSetUp }: Props) {
         ))}
         <Text style={[styles.date, { color: palette.foreground.tertiary }]}>Today</Text>
       </View>
-      {critical > 0 && (
+      {firedLevels.length > 0 && (
         <View style={styles.legend}>
-          <View style={styles.key}>
-            <View style={[styles.swatch, { backgroundColor: palette.background.error, opacity: 0.55 }]} />
-            <Text style={[styles.date, { color: palette.foreground.secondary }]}>Fired</Text>
-          </View>
-          <View style={styles.key}>
-            <View style={[styles.swatch, { backgroundColor: palette.background.critical }]} />
-            <Text style={[styles.date, { color: palette.foreground.secondary }]}>Critical</Text>
-          </View>
+          {firedLevels.map((level) => (
+            <View key={level} style={styles.key}>
+              <View style={[styles.swatch, { backgroundColor: palette.chart.severity[level] }]} />
+              <Text style={[styles.date, { color: palette.foreground.secondary }]}>
+                {severityLabels[level]} {levels[level]}
+              </Text>
+            </View>
+          ))}
         </View>
       )}
     </Card>
@@ -126,7 +131,9 @@ const styles = StyleSheet.create({
   },
   legend: {
     flexDirection: 'row',
-    gap: space.l,
+    flexWrap: 'wrap',
+    columnGap: space.l,
+    rowGap: space.xs,
   },
   key: {
     flexDirection: 'row',
