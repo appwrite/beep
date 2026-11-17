@@ -33,12 +33,23 @@ type RowProps = {
   /** A control on the trailing edge, such as a Switch. */
   accessory?: ReactNode;
   onPress?: () => void;
+  /** Opens the row's menu; see `ContextMenu`. */
+  onLongPress?: () => void;
   destructive?: boolean;
   /** The current choice in a list of options, as the organization picker's. */
   selected?: boolean;
 };
 
-export function Row({ title, subtitle, value, accessory, onPress, destructive = false, selected }: RowProps) {
+export function Row({
+  title,
+  subtitle,
+  value,
+  accessory,
+  onPress,
+  onLongPress,
+  destructive = false,
+  selected,
+}: RowProps) {
   const palette = usePalette();
   const content = (
     <View style={styles.row}>
@@ -70,6 +81,7 @@ export function Row({ title, subtitle, value, accessory, onPress, destructive = 
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => pressed && { backgroundColor: palette.overlay.pressed }}>
       {content}
     </Pressable>

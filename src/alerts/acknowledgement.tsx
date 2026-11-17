@@ -47,23 +47,10 @@ export function Acknowledgement({ alert, organizationId, onChange }: Props) {
       track('alert_acknowledged', { path: '/alerts/:id', props: { acknowledged: String(on) } });
     } catch (caught) {
       onChange(before);
-      if (caught instanceof AppwriteException && caught.type === 'alert_resolved') {
-        Dialog.alert('This alert has resolved', 'Only a firing alert can be acknowledged.');
+      if (explainAcknowledgement(caught, alert, on)) {
         getAlert(organizationId, alert.$id)
           .then(onChange)
           .catch(() => undefined);
-      } else if (caught instanceof AppwriteException && caught.code === 401) {
-        Dialog.alert(
-          'You can’t acknowledge this alert',
-          isBudget(alert)
-            ? 'Ask someone who can see the organization’s billing.'
-            : 'Ask an owner, developer or editor of the project.',
-        );
-      } else {
-        Dialog.alert(
-          on ? 'Couldn’t acknowledge the alert' : 'Couldn’t undo the acknowledgement',
-          caught instanceof Error ? caught.message : String(caught),
-        );
       }
     } finally {
       setBusy(false);
@@ -98,6 +85,31 @@ export function Acknowledgement({ alert, organizationId, onChange }: Props) {
       </Pressable>
     </View>
   );
+}
+
+/**
+ * Tells the person why acknowledging, or undoing it, failed. Returns whether the alert has resolved, so the caller
+ * can read it again.
+ */
+export function explainAcknowledgement(caught: unknown, alert: Alert, on: boolean): boolean {
+  if (caught instanceof AppwriteException && caught.type === 'alert_resolved') {
+    Dialog.alert('This alert has resolved', 'Only a firing alert can be acknowledged.');
+    return true;
+  }
+  if (caught instanceof AppwriteException && caught.code === 401) {
+    Dialog.alert(
+      'You can’t acknowledge this alert',
+      isBudget(alert)
+        ? 'Ask someone who can see the organization’s billing.'
+        : 'Ask an owner, developer or editor of the project.',
+    );
+  } else {
+    Dialog.alert(
+      on ? 'Couldn’t acknowledge the alert' : 'Couldn’t undo the acknowledgement',
+      caught instanceof Error ? caught.message : String(caught),
+    );
+  }
+  return false;
 }
 
 const styles = StyleSheet.create({

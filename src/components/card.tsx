@@ -7,6 +7,8 @@ import { usePalette } from '@/theme/use-palette';
 type Props = {
   children: ReactNode;
   onPress?: () => void;
+  /** Opens the card's menu; see `ContextMenu`. */
+  onLongPress?: () => void;
   label?: string;
   style?: StyleProp<ViewStyle>;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -15,7 +17,7 @@ type Props = {
 };
 
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
-export function Card({ children, onPress, label, style, onLayout, nested = false }: Props) {
+export function Card({ children, onPress, onLongPress, label, style, onLayout, nested = false }: Props) {
   const palette = usePalette();
   const surface = nested
     ? { backgroundColor: palette.surface.nested, borderColor: 'transparent' }
@@ -29,6 +31,7 @@ export function Card({ children, onPress, label, style, onLayout, nested = false
       accessibilityRole={pressable ? 'button' : undefined}
       accessibilityLabel={pressable ? label : undefined}
       onPress={onPress}
+      onLongPress={onLongPress}
       onLayout={onLayout}
       style={({ pressed }) => [
         styles.card,
