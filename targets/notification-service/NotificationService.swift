@@ -1,8 +1,9 @@
 import UserNotifications
 
 /// Adds the urgency icon to an alert push as an attachment, which iOS shows as a thumbnail beside the text, and puts the
-/// push in the `alert` category so the notification content extension draws its expanded view.
-/// Anything that goes wrong delivers the push as it arrived.
+/// push in its status's category: the app registers each category's buttons (Acknowledge, Snooze and Mute while it
+/// fires, Mute once it resolves), and the notification content extension draws the expanded view for both.
+/// Anything else that goes wrong delivers the push as it arrived.
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
   private var original: UNNotificationContent?
@@ -16,14 +17,16 @@ class NotificationService: UNNotificationServiceExtension {
 
     guard let data = request.content.userInfo["data"] as? [String: Any],
       data["type"] as? String == "alert",
-      let attachment = attachment(for: level(of: data)),
       let content = request.content.mutableCopy() as? UNMutableNotificationContent
     else {
       contentHandler(request.content)
       return
     }
-    content.attachments = [attachment]
-    content.categoryIdentifier = "alert"
+    // The buttons don't depend on the icon, so a push whose icon can't be attached still gets them.
+    if let attachment = attachment(for: level(of: data)) {
+      content.attachments = [attachment]
+    }
+    content.categoryIdentifier = data["status"] as? String == "resolved" ? "alert_resolved" : "alert_firing"
     contentHandler(content)
   }
 

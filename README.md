@@ -22,6 +22,10 @@ Beep is for reading and triage. Everything else stays in the console.
 - **Alerts**: pick an organization to see what's firing, what someone has acknowledged, then resolved alerts by day. Filter by firing, critical, budget or project.
 - **Alert detail**: the reading against its threshold and peak, hourly usage around the alert for project alerts, where it fired, when it started and resolved, and **Open in console**. **Acknowledge** tells everyone in the organization that you have a firing alert; it keeps firing, but leaves the badge and the counts. An alert opened from a push also offers **Mute this monitor**.
 - **Pushes** when an alert fires and resolves. Tapping one opens its alert, and the resolved push replaces the firing one.
+- **Quick actions**, without opening anything:
+  - **Push buttons:** long-press (iOS) or expand (Android) a firing push for **Acknowledge**, **Snooze 1 hour** and **Mute this monitor**; a resolved one offers Mute. They run in the background, even when the app isn't running, and the push is replaced by a quiet one saying what happened, or why it couldn't. Mute asks to unlock first, and tapping its report opens the alert with **Unmute**.
+  - **Long press on an alert or project:** the system context menu over a preview on iOS, a sheet on Android. Alerts offer Acknowledge or its undo, Snooze for 30 minutes to 24 hours (or Resume), Mute project, View project, Open in console and Share link; projects offer Mute project, Open in console and Share link.
+  - **App icon shortcuts:** Firing alerts (with the count on iOS), Snooze for 1 hour or Resume notifications, Projects and What's new.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android, with a test ring on both. Where critical alerts aren't allowed, they arrive as normal pushes.
 - **Updates**: the Appwrite changelog in native articles, with new entries marked, and any ongoing Cloud incidents.
 - **Adaptive layouts**: on an iPad or an open foldable, Home becomes a dashboard with firing alerts and the alerts chart, project trends and updates side by side. Layouts follow the window width, so they change as a window resizes or a foldable opens.
@@ -60,7 +64,8 @@ flowchart LR
 | Cloud status  | `https://appwrite.online/index.json`, read defensively because it has no documented contract                                                                                                        |
 | Cache         | TanStack Query, saved to SQLite for 24 hours and cleared on sign-out                                                                                                                                |
 | Analytics     | `analytics.createEvent` on the project and property the build names, with no session and a user agent naming the system                                                                             |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`                                                                                                                            |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`, and `DELETE` on the same route to unmute                                                                                  |
+| Push buttons  | Categories `alert_firing` and `alert_resolved`: iOS's service extension sets them from the push's status, Android's presentation delegate adds them; presses run in `src/push/background.ts`        |
 
 </details>
 

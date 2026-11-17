@@ -5,6 +5,7 @@ import { AppwriteException, ID } from 'react-native-appwrite';
 
 import { account, bundleId, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
+import { readPush } from '@/push/payload';
 
 /** This install's push target on the console project. */
 const targetKey = 'pushTarget';
@@ -15,12 +16,15 @@ const targetKey = 'pushTarget';
  */
 const apns = Platform.OS === 'ios' ? { bundleId, environment: __DEV__ ? 'sandbox' : 'production' } : {};
 
-/** Alerts show as banners and play their sound while the app is open, like in the background. */
+/**
+ * Alerts show as banners and play their sound while the app is open, like in the background. What a push's button
+ * did shows without a sound.
+ */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
+  handleNotification: async (notification) => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: true,
+    shouldPlaySound: readPush(notification)?.outcome === undefined,
     shouldSetBadge: false,
   }),
 });

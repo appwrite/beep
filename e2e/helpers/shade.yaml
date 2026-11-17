@@ -1,0 +1,8 @@
+# Pulls the notification shade down. One swipe shows the notifications; a second would open Quick Settings over them.
+appId: io.appwrite.beep
+---
+- swipe:
+    start: 50%, 1%
+    end: 50%, 60%
+- waitForAnimationToEnd:
+    timeout: 3000

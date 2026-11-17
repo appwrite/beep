@@ -1,0 +1,97 @@
+# Demo mode, Android: a long press on an alert or a project opens its quick actions in a sheet. Acknowledging and
+# its undo, the snooze and its resume, and muting a project and unmuting it all work from there. iOS shows the
+# system context menu, which these flows don't drive.
+appId: io.appwrite.beep
+name: Quick actions on rows
+tags:
+  - android-only
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts
+- extendedWaitUntil:
+    visible: 2 firing · 1 acknowledged
+    timeout: 10000
+# Acknowledge, for the team, without opening the alert.
+- longPressOn: Egress spike.*
+- extendedWaitUntil:
+    visible: Snooze notifications
+    timeout: 5000
+- assertVisible: Acknowledge
+- assertVisible: Mute project
+- assertVisible: View project
+- assertVisible: Open in console
+- assertVisible: Share link
+- tapOn: Acknowledge
+- extendedWaitUntil:
+    visible: 1 firing · 2 acknowledged
+    timeout: 10000
+- assertVisible: Acknowledged by .* · just now
+# And take it back.
+- longPressOn: Egress spike.*
+- tapOn: Undo acknowledgement
+- extendedWaitUntil:
+    visible: 2 firing · 1 acknowledged
+    timeout: 10000
+# Snooze this organization's pushes from the submenu, see it on Home, and resume from the same menu.
+- longPressOn: Egress spike.*
+- tapOn: Snooze notifications
+- extendedWaitUntil:
+    visible: For 1 hour
+    timeout: 5000
+- assertVisible: For 30 minutes
+- assertVisible: For 24 hours
+- tapOn: For 1 hour
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://
+- extendedWaitUntil:
+    visible: Notifications snoozed
+    timeout: 10000
+- assertVisible: Until .* · Acme Inc
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts
+- longPressOn: Egress spike.*
+- tapOn: Resume notifications
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://
+- extendedWaitUntil:
+    notVisible: Notifications snoozed
+    timeout: 10000
+# A project mutes and unmutes from its row, and the next long press says which it is.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://projects
+- extendedWaitUntil:
+    visible: checkout-api.*
+    timeout: 10000
+- longPressOn: checkout-api.*
+- extendedWaitUntil:
+    visible: Mute project
+    timeout: 5000
+- assertVisible: Open in console
+- assertVisible: Share link
+- tapOn: Mute project
+- longPressOn: checkout-api.*
+- extendedWaitUntil:
+    visible: Unmute project
+    timeout: 5000
+- tapOn: Unmute project
+- longPressOn: checkout-api.*
+- extendedWaitUntil:
+    visible: Mute project
+    timeout: 5000
+# Tapping outside closes the sheet without doing anything.
+- tapOn:
+    point: 50%,10%
+- extendedWaitUntil:
+    notVisible: Mute project
+    timeout: 5000

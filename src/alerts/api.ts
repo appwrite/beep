@@ -101,3 +101,11 @@ export async function muteMonitor(unsubscribeToken: string): Promise<void> {
   }
   await call('post', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
 }
+
+/** Takes back `muteMonitor`: the monitor's alerts reach this person again, on email and push. */
+export async function unmuteMonitor(unsubscribeToken: string): Promise<void> {
+  if (demo) {
+    return;
+  }
+  await call('delete', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
+}

@@ -16,18 +16,29 @@ export type AlertPush = {
   projectId: string;
   url: string;
   unsubscribeToken: string;
+  /**
+   * Set only on the notification Beep posts after one of an alert push's buttons ran: what the button did, so the
+   * alert can say so when that notification is tapped.
+   */
+  outcome?: Outcome;
 };
+
+/** What a push's button did: the notification Beep posts after it says so, and leads to the alert. */
+export type Outcome = 'acknowledged' | 'snoozed' | 'muted' | 'failed';
+
+const outcomes: Outcome[] = ['acknowledged', 'snoozed', 'muted', 'failed'];
 
 /**
  * Reads the alert from a push. APNs delivers the payload's `data` beside `aps`, which expo-notifications
  * exposes on the push trigger rather than as `content.data`. FCM delivers the same fields flat as the
- * message's data, on the trigger while the app runs and as `content.data` when a tap launches it.
+ * message's data, on the trigger while the app runs and as `content.data` when a tap launches it. A response handed to
+ * a background task on Android carries a notification Beep posted itself as `content.dataString`, as JSON.
  */
 export function readPush(notification: Notification): AlertPush | null {
   const trigger = notification.request.trigger;
   const push = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger : undefined;
   const content = notification.request.content.data;
-  const data = push?.payload?.data ?? push?.remoteMessage?.data ?? content?.data ?? content;
+  const data = push?.payload?.data ?? push?.remoteMessage?.data ?? content?.data ?? parse(notification) ?? content;
   if (typeof data !== 'object' || data === null) {
     return null;
   }
@@ -46,5 +57,18 @@ export function readPush(notification: Notification): AlertPush | null {
     projectId: text('projectId'),
     url: text('url'),
     unsubscribeToken: text('unsubscribeToken'),
+    ...(outcomes.includes(fields.outcome as Outcome) ? { outcome: fields.outcome as Outcome } : {}),
   };
+}
+
+function parse(notification: Notification): unknown {
+  const serialized = (notification.request.content as { dataString?: unknown }).dataString;
+  if (typeof serialized !== 'string') {
+    return undefined;
+  }
+  try {
+    return JSON.parse(serialized);
+  } catch {
+    return undefined;
+  }
 }

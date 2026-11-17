@@ -110,3 +110,11 @@ export async function savePrefs(beep: BeepPrefs): Promise<BeepPrefs> {
   }
   return beep;
 }
+
+/**
+ * Reads `prefs.beep` from the server, changes it and saves it, for changes made away from any screen, such as from a
+ * notification's button, where no copy is cached to start from.
+ */
+export async function changePrefs(change: (current: BeepPrefs) => BeepPrefs): Promise<BeepPrefs> {
+  return savePrefs(change(await loadPrefs()));
+}

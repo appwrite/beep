@@ -5,6 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Sparkline } from '@/charts/sparkline';
 import { Card } from '@/components/card';
 import { Row } from '@/components/section';
+import { ContextMenu } from '@/menu/context-menu';
+import { useProjectMenu } from '@/menu/menus';
 import { StatusPill } from '@/components/status-pill';
 import { type Project, regionName } from '@/projects/api';
 import { fonts, space } from '@/theme/tokens';
@@ -28,15 +30,33 @@ type CardProps = {
   label?: string;
   id?: string;
   loading?: boolean;
+  /** Opens the row's menu; see `ContextMenu`. */
+  onLongPress?: () => void;
+  /** Set by `ContextMenu` on iOS, where the link opens the project. */
+  onPress?: () => void;
 };
 
 /** The same shape loading as loaded, so a row doesn't move anything when its data arrives. */
-export function ProjectCard({ name, detail, value, values = [], firing = 0, label, id, loading }: CardProps) {
+export function ProjectCard({
+  name,
+  detail,
+  value,
+  values = [],
+  firing = 0,
+  label,
+  id,
+  loading,
+  onPress,
+  onLongPress,
+}: CardProps) {
   const palette = usePalette();
   return (
     <Card
       label={label}
-      onPress={id === undefined ? undefined : () => router.push({ pathname: '/projects/[id]', params: { id } })}>
+      onLongPress={onLongPress}
+      onPress={
+        onPress ?? (id === undefined ? undefined : () => router.push({ pathname: '/projects/[id]', params: { id } }))
+      }>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
           {name}
@@ -61,17 +81,20 @@ export function ProjectRow({ project, firing }: { project: Project; firing: numb
   // Neutral rather than coloured: more requests is neither good nor bad news on its own.
   const change = requests.data?.change == null ? '' : ` · ${formatChange(requests.data.change)}`;
   const spoken = requests.data?.change == null ? '' : `, ${describeChange(requests.data.change)} on the day before`;
+  const menu = useProjectMenu(project);
   return (
-    <ProjectCard
-      id={project.id}
-      name={project.name}
-      detail={`${regionName(project.region)} · requests in 24h${change}`}
-      value={total === null ? undefined : compact(total)}
-      values={requests.data?.points.map((point) => point.value)}
-      loading={requests.data === undefined && !requests.isError}
-      firing={firing}
-      label={`${project.name}, ${regionName(project.region)}${total === null ? '' : `, ${compact(total)} requests in 24 hours${spoken}`}`}
-    />
+    <ContextMenu href={{ pathname: '/projects/[id]', params: { id: project.id } }} title={project.name} items={menu}>
+      <ProjectCard
+        id={project.id}
+        name={project.name}
+        detail={`${regionName(project.region)} · requests in 24h${change}`}
+        value={total === null ? undefined : compact(total)}
+        values={requests.data?.points.map((point) => point.value)}
+        loading={requests.data === undefined && !requests.isError}
+        firing={firing}
+        label={`${project.name}, ${regionName(project.region)}${total === null ? '' : `, ${compact(total)} requests in 24 hours${spoken}`}`}
+      />
+    </ContextMenu>
   );
 }
 
@@ -79,13 +102,16 @@ export function ProjectRow({ project, firing }: { project: Project; firing: numb
 export function ProjectLine({ project, firing }: { project: Project; firing: number }) {
   const requests = useQuery(requestsQuery(project));
   const total = requests.data === undefined ? '' : ` · ${compact(requests.data.total)} requests in 24h`;
+  const menu = useProjectMenu(project);
   return (
-    <Row
-      title={project.name}
-      subtitle={`${regionName(project.region)}${total}`}
-      accessory={firing > 0 ? <StatusPill status="firing" /> : undefined}
-      onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project.id } })}
-    />
+    <ContextMenu href={{ pathname: '/projects/[id]', params: { id: project.id } }} title={project.name} items={menu}>
+      <Row
+        title={project.name}
+        subtitle={`${regionName(project.region)}${total}`}
+        accessory={firing > 0 ? <StatusPill status="firing" /> : undefined}
+        onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project.id } })}
+      />
+    </ContextMenu>
   );
 }
 

@@ -12,10 +12,46 @@ import {
 import { type Alert, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
 import { severityLabels, severityOf } from '@/alerts/severity';
 import { StatusPill } from '@/components/status-pill';
+import { ContextMenu } from '@/menu/context-menu';
+import { useAlertMenu } from '@/menu/menus';
+import { useOrganization } from '@/organizations/context';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPress: () => void; inset?: boolean }) {
+type Props = {
+  alert: Alert;
+  onPress?: () => void;
+  inset?: boolean;
+  /** The organization the alert is in; the selected one when left out. */
+  organizationId?: string;
+};
+
+/** An alert as a card, whose long press offers acknowledging it, snoozing, muting its project and more. */
+export function AlertRow({ alert, onPress, inset = true, organizationId }: Props) {
+  const { organization } = useOrganization();
+  const id = organizationId || organization?.$id || '';
+  const menu = useAlertMenu(alert, id);
+  return (
+    <ContextMenu
+      href={{ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: id } }}
+      title={alert.name}
+      items={menu}>
+      <Card alert={alert} onPress={onPress} inset={inset} />
+    </ContextMenu>
+  );
+}
+
+function Card({
+  alert,
+  onPress,
+  onLongPress,
+  inset,
+}: {
+  alert: Alert;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  inset: boolean;
+}) {
   const palette = usePalette();
   const firing = alert.status === 'firing';
   const where = isBudget(alert) ? 'Organization budget' : alert.projectName || projectOf(alert);
@@ -27,6 +63,7 @@ export function AlertRow({ alert, onPress, inset = true }: { alert: Alert; onPre
       accessibilityRole="button"
       accessibilityLabel={`${alert.name}, ${alert.status}, ${severityLabels[severityOf(alert)]}${isAcknowledged(alert) ? ', acknowledged' : ''}`}
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [
         styles.card,
         inset && styles.inset,
