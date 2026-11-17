@@ -6,6 +6,9 @@ appId: io.appwrite.beep
 name: Push buttons
 tags:
   - android-only
+# A failure can leave the shade open over whatever runs next.
+onFlowComplete:
+  - pressKey: back
 ---
 - runFlow: helpers/launch.yaml
 # With the app open.
