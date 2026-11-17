@@ -68,7 +68,11 @@ export function ActivityCard({ organizationId, monitors, onSetUp }: Props) {
             .filter((part) => part !== null)
             .join(' · ');
 
-  const breakdown = firedLevels.map((level) => `${levels[level]} ${severityLabels[level].toLowerCase()}`).join(', ');
+  // The detail already says how many were critical.
+  const breakdown = firedLevels
+    .filter((level) => level !== 'critical')
+    .map((level) => `${levels[level]} ${severityLabels[level].toLowerCase()}`)
+    .join(', ');
 
   return (
     <Card

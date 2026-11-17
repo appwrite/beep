@@ -90,8 +90,9 @@ export function Bars({ days, height = 96, loading = false, placeholder = false }
     const segments = present.map((level, order) => {
       const piece = (day.levels[level] / day.fired) * tall;
       foot -= piece;
-      // Every piece but the top one gives up a seam to the piece above it.
-      const gap = order === present.length - 1 ? 0 : seam;
+      // Every piece but the top one gives up a seam to the piece above it, never more than half of itself, so a
+      // rare level on a busy day still shows.
+      const gap = order === present.length - 1 ? 0 : Math.min(seam, piece / 2);
       return (
         <Rect key={level} x={x} y={foot + gap} width={bar} height={piece - gap} color={palette.chart.severity[level]} />
       );
