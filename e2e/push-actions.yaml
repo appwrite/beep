@@ -79,3 +79,15 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: Mute this monitor
     timeout: 10000
+# The snooze lasts past this flow, so it ends here and the other flows start with notifications on.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://
+- extendedWaitUntil:
+    visible: Notifications snoozed
+    timeout: 10000
+- tapOn: Resume
+- extendedWaitUntil:
+    notVisible: Notifications snoozed
+    timeout: 10000
