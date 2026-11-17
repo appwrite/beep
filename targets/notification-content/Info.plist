@@ -7,7 +7,10 @@
       <key>NSExtensionAttributes</key>
       <dict>
         <key>UNNotificationExtensionCategory</key>
-        <string>alert</string>
+        <array>
+          <string>alert_firing</string>
+          <string>alert_resolved</string>
+        </array>
         <key>UNNotificationExtensionDefaultContentHidden</key>
         <true/>
         <key>UNNotificationExtensionInitialContentSizeRatio</key>

@@ -119,6 +119,30 @@ describe('alert detail', () => {
     expect(await screen.findByText('Mute this monitor')).toBeTruthy();
   });
 
+  it('offers to unmute when the push’s Mute button already muted the monitor', async () => {
+    const calls = fakeServer((call) => {
+      if (call.path === '/organizations/acme/alerts/alert-1') {
+        return { body: alert({}) };
+      }
+      return call.path === '/console/alerts/unsubscribe' ? { status: 204, body: {} } : undefined;
+    });
+    jest
+      .mocked(useLocalSearchParams)
+      .mockReturnValue({ id: 'alert-1', token: 'push-token', organizationId: 'acme', outcome: 'muted' });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+    await fireEvent.press(await screen.findByText('Unmute this monitor'));
+
+    expect(await screen.findByText('Mute this monitor')).toBeTruthy();
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        method: 'DELETE',
+        path: '/console/alerts/unsubscribe',
+        body: { token: 'push-token', scope: 'monitor' },
+      }),
+    );
+  });
+
   it('shows the error when the alert can’t load', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'missing' });
     fakeServer(() => undefined);

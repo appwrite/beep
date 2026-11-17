@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
-import { getAlert, muteMonitor } from '@/alerts/api';
+import { getAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
 import { Baseline } from '@/alerts/baseline';
 import {
   comparatorSymbol,
@@ -36,6 +36,8 @@ type Params = {
   /** From a push: the console page of the alert, and the token that mutes its monitor. */
   url?: string;
   token?: string;
+  /** From the notification Beep posts after a push's button ran: what it did. */
+  outcome?: string;
 };
 
 export default function AlertDetail() {
@@ -53,7 +55,8 @@ export default function AlertDetail() {
   );
   const [error, setError] = useState<string | null>(null);
   const [muting, setMuting] = useState(false);
-  const [muted, setMuted] = useState(false);
+  // Muted from the push's button, the notification that said so leads here with Undo.
+  const [muted, setMuted] = useState(params.outcome === 'muted');
   const monitors = useQuery(monitorsQuery(organizationId || null));
   // Counts changes made on this screen, so a read that started before one can't undo it when it lands.
   const changes = useRef(0);
@@ -97,6 +100,19 @@ export default function AlertDetail() {
     client.setQueryData(alertsQuery(organizationId).queryKey, (list) =>
       list?.map((entry) => (entry.$id === next.$id ? next : entry)),
     );
+  }
+
+  async function unmute() {
+    setMuting(true);
+    try {
+      await unmuteMonitor(params.token ?? '');
+      setMuted(false);
+      track('monitor_unmuted');
+    } catch (caught) {
+      Dialog.alert('Couldn’t unmute the monitor', caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setMuting(false);
+    }
   }
 
   function confirmMute() {
@@ -208,13 +224,25 @@ export default function AlertDetail() {
           icon={{ ios: 'safari', android: 'open_in_new' }}
           onPress={() => openConsole(link)}
         />
-        {params.token ? (
+        {params.token && muted ? (
+          <View style={styles.muted}>
+            <Text style={[styles.footer, { color: palette.foreground.secondary }]}>
+              Monitor muted. You won’t get its alerts by notification or email.
+            </Text>
+            <Button
+              title="Unmute this monitor"
+              variant="secondary"
+              icon={{ ios: 'bell', android: 'notifications' }}
+              loading={muting}
+              onPress={unmute}
+            />
+          </View>
+        ) : params.token ? (
           <Button
-            title={muted ? 'Monitor muted' : 'Mute this monitor'}
+            title="Mute this monitor"
             icon={{ ios: 'bell.slash', android: 'notifications_off' }}
             variant="destructive"
             loading={muting}
-            disabled={muted}
             onPress={confirmMute}
           />
         ) : (
@@ -296,6 +324,9 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   actions: {
+    gap: space.m,
+  },
+  muted: {
     gap: space.m,
   },
   footer: {

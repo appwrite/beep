@@ -1,0 +1,35 @@
+# Demo mode, Android: a long press on the app icon offers the firing alerts, a snooze or its resume, the projects and
+# what's new. Snoozing from there lands on Home, which says so, and the next long press offers the resume.
+appId: io.appwrite.beep
+name: App icon shortcuts
+tags:
+  - android-only
+---
+- runFlow: helpers/launch.yaml
+- extendedWaitUntil:
+    visible: Home
+    timeout: 10000
+- runFlow: helpers/icon.yaml
+- extendedWaitUntil:
+    visible: Snooze for 1 hour
+    timeout: 10000
+- assertVisible: Firing alerts
+- assertVisible: Projects
+- assertVisible: What’s new
+- tapOn: Snooze for 1 hour
+- extendedWaitUntil:
+    visible: Notifications snoozed
+    timeout: 15000
+- runFlow: helpers/icon.yaml
+- extendedWaitUntil:
+    visible: Resume notifications
+    timeout: 10000
+- tapOn: Resume notifications
+- extendedWaitUntil:
+    notVisible: Notifications snoozed
+    timeout: 15000
+- runFlow: helpers/icon.yaml
+- tapOn: Firing alerts
+- extendedWaitUntil:
+    visible: 2 firing · 1 acknowledged
+    timeout: 15000

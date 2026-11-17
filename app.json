@@ -93,6 +93,33 @@
         }
       ],
       [
+        "expo-quick-actions",
+        {
+          "androidIcons": {
+            "shortcut_alerts": {
+              "foregroundImage": "./assets/images/shortcuts/notifications_active.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "shortcut_snooze": {
+              "foregroundImage": "./assets/images/shortcuts/snooze.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "shortcut_resume": {
+              "foregroundImage": "./assets/images/shortcuts/notifications.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "shortcut_projects": {
+              "foregroundImage": "./assets/images/shortcuts/layers.png",
+              "backgroundColor": "#FFFFFF"
+            },
+            "shortcut_updates": {
+              "foregroundImage": "./assets/images/shortcuts/newspaper.png",
+              "backgroundColor": "#FFFFFF"
+            }
+          }
+        }
+      ],
+      [
         "./plugins/critical-alerts",
         {
           "enabled": false
