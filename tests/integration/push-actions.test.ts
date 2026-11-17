@@ -1,0 +1,202 @@
+import * as Notifications from 'expo-notifications';
+
+import { actions, alertName, categories, handleAction, registerCategories } from '@/push/actions';
+
+import { alert } from '../support/alert';
+import { fakeServer } from '../support/server';
+
+jest.mock('expo-notifications', () => ({
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  setNotificationCategoryAsync: jest.fn(async () => ({})),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  dismissNotificationAsync: jest.fn(async () => undefined),
+  scheduleNotificationAsync: jest.fn(async () => 'posted'),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
+  AndroidImportance: { HIGH: 4, MAX: 5, LOW: 2 },
+  AndroidNotificationVisibility: { PUBLIC: 1, PRIVATE: 0 },
+  AndroidAudioUsage: { ALARM: 4 },
+  AndroidAudioContentType: { SONIFICATION: 4 },
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+}));
+
+// Kept in memory, as each test starts a fresh install.
+let mockStored: Record<string, string> = {};
+jest.mock('expo-sqlite/kv-store', () => ({
+  Storage: {
+    getItemSync: (key: string) => mockStored[key] ?? null,
+    setItemSync: (key: string, value: string) => {
+      mockStored[key] = value;
+    },
+  },
+}));
+
+const push = {
+  type: 'alert',
+  status: 'firing',
+  severity: 'critical',
+  alertId: 'alert-1',
+  monitorId: 'monitor-1',
+  organizationId: 'acme',
+  projectId: 'project-1',
+  url: 'https://cloud.appwrite.io/console',
+  unsubscribeToken: 'push-token',
+};
+
+let sequence = 0;
+
+/** A press on one of a push's buttons, shaped as the APNs push expo-notifications hands over. */
+function press(action: string, data: Record<string, unknown> = push, identifier = `push-${++sequence}`) {
+  return {
+    actionIdentifier: action,
+    notification: {
+      date: 0,
+      request: {
+        identifier,
+        content: { title: 'Firing: Egress spike', body: '6.2 GB > 5 GB · storefront-prod', data: {} },
+        trigger: { type: 'push', payload: { data } },
+      },
+    },
+  } as unknown as Notifications.NotificationResponse;
+}
+
+const posted = () => jest.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(([request]) => request);
+
+beforeEach(() => {
+  mockStored = {};
+  jest.clearAllMocks();
+});
+
+describe('push buttons', () => {
+  it('registers Acknowledge, Snooze and Mute for firing pushes, and Mute alone once resolved', async () => {
+    await registerCategories();
+    const calls = jest.mocked(Notifications.setNotificationCategoryAsync).mock.calls;
+    const buttons = (category: string) =>
+      calls.find(([identifier]) => identifier === category)?.[1].map((action) => action.identifier);
+    expect(buttons(categories.firing)).toEqual(['acknowledge', 'snooze', 'mute']);
+    expect(buttons(categories.resolved)).toEqual(['mute']);
+    // Muting stops email too and is undone only in the app, so the lock screen asks to unlock first.
+    const mute = calls[0][1].find((action) => action.identifier === 'mute');
+    expect(mute?.options).toMatchObject({ isDestructive: true, isAuthenticationRequired: true });
+  });
+
+  it('acknowledges the alert for the team and replaces the push with what happened', async () => {
+    const calls = fakeServer((call) =>
+      call.method === 'PATCH' && call.path === '/organizations/acme/alerts/alert-1'
+        ? { body: alert({ acknowledgedAt: '2026-11-17T12:00:00.000+00:00', acknowledgedByName: 'Ada' }) }
+        : undefined,
+    );
+
+    await handleAction(press(actions.acknowledge, push, 'push-a'));
+
+    expect(calls).toEqual([expect.objectContaining({ method: 'PATCH', body: { acknowledged: true } })]);
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('push-a');
+    expect(posted()).toEqual([
+      expect.objectContaining({
+        content: expect.objectContaining({
+          title: 'Acknowledged: Egress spike',
+          data: expect.objectContaining({ alertId: 'alert-1', outcome: 'acknowledged' }),
+        }),
+      }),
+    ]);
+  });
+
+  it('runs a press once, however many times it is delivered', async () => {
+    const calls = fakeServer(() => ({ body: alert({}) }));
+    const response = press(actions.acknowledge);
+
+    await Promise.all([handleAction(response), handleAction(response)]);
+    await handleAction(response);
+
+    expect(calls).toHaveLength(1);
+  });
+
+  it('snoozes the organization for an hour, keeping the rest of the prefs', async () => {
+    const before = Date.now();
+    const calls = fakeServer((call) => {
+      if (call.path === '/account/prefs' && call.method === 'GET') {
+        return { body: { theme: 'dark', beep: { mutedProjectIds: ['other'], snoozes: {} } } };
+      }
+      return call.path === '/account/prefs' ? { body: {} } : undefined;
+    });
+
+    await handleAction(press(actions.snooze));
+
+    const saved = calls.find((call) => call.method === 'PATCH')?.body as {
+      prefs: { theme: string; beep: { mutedProjectIds: string[]; snoozes: Record<string, string> } };
+    };
+    expect(saved.prefs.theme).toBe('dark');
+    expect(saved.prefs.beep.mutedProjectIds).toEqual(['other']);
+    const until = Date.parse(saved.prefs.beep.snoozes.acme);
+    expect(until - before).toBeGreaterThanOrEqual(60 * 60_000);
+    expect(until - before).toBeLessThan(61 * 60_000);
+    const titles = posted().map((request) => request.content.title);
+    // The reminder that the snooze ended, then what the button did.
+    expect(titles).toEqual(['Notifications are back on', expect.stringMatching(/^Notifications snoozed until /)]);
+  });
+
+  it('mutes the monitor with the push’s token', async () => {
+    const calls = fakeServer((call) => (call.path === '/console/alerts/unsubscribe' ? { body: {} } : undefined));
+
+    await handleAction(press(actions.mute));
+
+    expect(calls).toEqual([
+      expect.objectContaining({ method: 'POST', body: { token: 'push-token', scope: 'monitor' } }),
+    ]);
+    expect(posted()[0].content).toMatchObject({ title: 'Muted: Egress spike', data: { outcome: 'muted' } });
+  });
+
+  it('says when the alert resolved before the press reached the server', async () => {
+    fakeServer(() => ({
+      status: 400,
+      body: { message: 'Alert resolved', code: 400, type: 'alert_resolved' },
+    }));
+
+    await handleAction(press(actions.acknowledge));
+
+    expect(posted()[0].content).toMatchObject({ title: 'Egress spike has resolved', data: { outcome: 'failed' } });
+  });
+
+  it('says when the person’s role can’t acknowledge', async () => {
+    fakeServer(() => ({ status: 401, body: { message: 'No', code: 401, type: 'user_unauthorized' } }));
+
+    await handleAction(press(actions.acknowledge));
+
+    expect(posted()[0].content).toMatchObject({
+      title: 'Couldn’t acknowledge',
+      body: 'Your role can’t change this alert. Ask an owner or developer.',
+    });
+  });
+
+  it('asks to sign in again when the session has gone', async () => {
+    fakeServer(() => ({
+      status: 401,
+      body: { message: 'Missing scope', code: 401, type: 'general_unauthorized_scope' },
+    }));
+
+    await handleAction(press(actions.mute));
+
+    expect(posted()[0].content).toMatchObject({
+      title: 'Couldn’t mute the monitor',
+      body: 'Sign in to Beep again, then try from the alert.',
+    });
+  });
+
+  it('leaves taps, other notifications and its own reports alone', async () => {
+    const calls = fakeServer(() => ({ body: alert({}) }));
+
+    await handleAction(press(Notifications.DEFAULT_ACTION_IDENTIFIER));
+    await handleAction(press(actions.acknowledge, { type: 'snooze' }));
+    await handleAction(press(actions.acknowledge, { ...push, outcome: 'acknowledged' }));
+
+    expect(calls).toHaveLength(0);
+    expect(posted()).toHaveLength(0);
+  });
+});
+
+describe('alertName', () => {
+  it('reads the monitor’s name from the push’s title', () => {
+    expect(alertName('Firing: Egress spike')).toBe('Egress spike');
+    expect(alertName('Resolved: Budget, 75% used')).toBe('Budget, 75% used');
+    expect(alertName(null)).toBe('The alert');
+  });
+});

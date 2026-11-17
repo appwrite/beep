@@ -2,17 +2,20 @@ package io.appwrite.beep.notifications
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.os.Bundle
 import android.util.Log
 import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationBehaviorRecord
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
+import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
+import expo.modules.notifications.service.delegates.SharedPreferencesNotificationCategoriesStore
 import android.app.Notification as AndroidNotification
 
 /**
- * Builds notifications as expo-notifications does, then gives alert pushes the icon for their level as the large
- * icon, which Android shows on the right of the standard template. Anything that goes wrong keeps expo's notification.
+ * Builds notifications as expo-notifications does, then gives alerts the icon for their level as the large icon, which
+ * Android shows on the right of the standard template, and the buttons of their status's category, which the app
+ * registers: Acknowledge, Snooze and Mute while an alert fires, Mute once it resolves. The server's data-only pushes
+ * name no category, so this is where they get one. Anything that goes wrong keeps expo's notification.
  */
 class AlertPresentationDelegate(
     context: Context,
@@ -22,30 +25,66 @@ class AlertPresentationDelegate(
         notificationBehavior: NotificationBehaviorRecord?,
     ): AndroidNotification {
         val built = super.createNotification(notification, notificationBehavior)
-        // Read through the trigger's bundle, which carries the FCM data without needing Firebase's types here.
-        val trigger = notification.notificationRequest.trigger as? FirebaseNotificationTrigger
-        val data = trigger?.toBundle()?.getBundle("remoteMessage")?.getBundle("data")
-        if (data == null || data.getString("type") != "alert") {
+        val data = alertData(notification)
+        if (data == null || data["type"] != "alert") {
             return built
         }
         return runCatching {
-            val icon = BitmapFactory.decodeResource(context.resources, iconFor(data)) ?: return built
-            AndroidNotification.Builder
-                .recoverBuilder(context, built)
-                .setLargeIcon(icon)
-                .build()
+            val builder = AndroidNotification.Builder.recoverBuilder(context, built)
+            BitmapFactory.decodeResource(context.resources, iconFor(data))?.let { builder.setLargeIcon(it) }
+            // The notification the app posts after a button ran says what it did, so it has no buttons of its own.
+            if (built.actions.isNullOrEmpty() && data["outcome"].isNullOrEmpty()) {
+                addActions(builder, notification, built, categoryFor(data))
+            }
+            builder.build()
         }.getOrElse {
-            Log.w("AlertNotifications", "Showing the alert without its urgency icon", it)
+            Log.w("AlertNotifications", "Showing the alert without its icon and buttons", it)
             built
         }
     }
 
+    /**
+     * The alert's fields: a server push carries them as the FCM message's data, read through the trigger's bundle so
+     * no Firebase types are needed here, and a notification the app posts itself carries them as its JSON body.
+     */
+    private fun alertData(notification: Notification): Map<String, String?>? {
+        val request = notification.notificationRequest
+        val trigger = request.trigger as? FirebaseNotificationTrigger
+        if (trigger != null) {
+            val bundle = trigger.toBundle().getBundle("remoteMessage")?.getBundle("data") ?: return null
+            return bundle.keySet().associateWith { bundle.getString(it) }
+        }
+        val body = request.content.body ?: return null
+        return body.keys().asSequence().associateWith { body.optString(it, "").ifEmpty { null } }
+    }
+
+    private fun categoryFor(data: Map<String, String?>): String =
+        if (data["status"] == "resolved") "alert_resolved" else "alert_firing"
+
+    /** The category's buttons, each sending its press to expo-notifications as a response, as expo's own builder does. */
+    private fun addActions(
+        builder: AndroidNotification.Builder,
+        notification: Notification,
+        built: AndroidNotification,
+        category: String,
+    ) {
+        val actions = SharedPreferencesNotificationCategoriesStore(context).getNotificationCategory(category)?.actions
+        if (actions.isNullOrEmpty()) {
+            Log.w("AlertNotifications", "No buttons registered for $category yet")
+            return
+        }
+        for (action in actions) {
+            val intent = NotificationsService.createNotificationResponseIntent(context, notification, action)
+            builder.addAction(AndroidNotification.Action.Builder(built.smallIcon, action.title, intent).build())
+        }
+    }
+
     /** Resolved alerts get the check; firing ones their severity, with the console's default for a missing or unknown one. */
-    private fun iconFor(data: Bundle): Int =
-        if (data.getString("status") == "resolved") {
+    private fun iconFor(data: Map<String, String?>): Int =
+        if (data["status"] == "resolved") {
             R.drawable.urgency_resolved
         } else {
-            when (data.getString("severity")) {
+            when (data["severity"]) {
                 "info" -> R.drawable.urgency_info
                 "error" -> R.drawable.urgency_error
                 "critical" -> R.drawable.urgency_critical

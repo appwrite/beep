@@ -37,6 +37,18 @@ describe('readPush', () => {
     expect(readPush(notification(null, data))?.alertId).toBe('alert-1');
   });
 
+  it('reads the JSON a background task on Android gets for a notification Beep posted', () => {
+    const serialized = {
+      request: { trigger: null, content: { dataString: JSON.stringify({ ...data, outcome: 'muted' }) } },
+    } as unknown as Notification;
+    expect(readPush(serialized)).toEqual({ ...data, outcome: 'muted' });
+  });
+
+  it('keeps only outcomes Beep posts', () => {
+    expect(readPush(notification(null, { ...data, outcome: 'acknowledged' }))?.outcome).toBe('acknowledged');
+    expect(readPush(notification(null, { ...data, outcome: 'other' }))).toEqual(data);
+  });
+
   it('treats anything but resolved as firing', () => {
     expect(readPush(notification(null, { ...data, status: 'resolved' }))?.status).toBe('resolved');
     expect(readPush(notification(null, { ...data, status: 'other' }))?.status).toBe('firing');

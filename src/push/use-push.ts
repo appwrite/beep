@@ -19,9 +19,18 @@ function open(notification: Notifications.Notification) {
   }
   router.navigate({
     pathname: '/alerts/[id]',
-    params: { id: push.alertId, organizationId: push.organizationId, url: push.url, token: push.unsubscribeToken },
+    params: {
+      id: push.alertId,
+      organizationId: push.organizationId,
+      url: push.url,
+      token: push.unsubscribeToken,
+      ...(push.outcome === undefined ? {} : { outcome: push.outcome }),
+    },
   });
-  track('push_opened', { path: '/alerts/:id', props: { status: push.status } });
+  track('push_opened', {
+    path: '/alerts/:id',
+    props: { status: push.status, ...(push.outcome && { outcome: push.outcome }) },
+  });
   Notifications.clearLastNotificationResponse();
 }
 
