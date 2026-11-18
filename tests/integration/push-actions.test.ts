@@ -146,7 +146,10 @@ describe('push buttons', () => {
     expect(calls).toEqual([
       expect.objectContaining({ method: 'POST', body: { token: 'push-token', scope: 'monitor' } }),
     ]);
-    expect(posted()[0].content).toMatchObject({ title: 'Muted: Egress spike on storefront-prod', data: { outcome: 'muted' } });
+    expect(posted()[0].content).toMatchObject({
+      title: 'Muted: Egress spike on storefront-prod',
+      data: { outcome: 'muted' },
+    });
   });
 
   it('says when the alert resolved before the press reached the server', async () => {
@@ -157,7 +160,10 @@ describe('push buttons', () => {
 
     await handleAction(press(actions.acknowledge));
 
-    expect(posted()[0].content).toMatchObject({ title: 'Egress spike on storefront-prod has resolved', data: { outcome: 'failed' } });
+    expect(posted()[0].content).toMatchObject({
+      title: 'Egress spike on storefront-prod has resolved',
+      data: { outcome: 'failed' },
+    });
   });
 
   it('says when the person’s role can’t acknowledge', async () => {
