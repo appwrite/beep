@@ -109,7 +109,9 @@ export function ProjectLine({ project, firing }: { project: Project; firing: num
         title={project.name}
         subtitle={`${regionName(project.region)}${total}`}
         accessory={firing > 0 ? <StatusPill status="firing" /> : undefined}
-        onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project.id } })}
+        onPress={() =>
+          router.navigate({ pathname: '/projects/[id]', params: { id: project.id } }, { withAnchor: true })
+        }
       />
     </ContextMenu>
   );

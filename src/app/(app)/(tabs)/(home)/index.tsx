@@ -213,10 +213,11 @@ export default function Home() {
                     alert={alert}
                     inset={false}
                     onPress={() =>
-                      router.navigate({
-                        pathname: '/alerts/[id]',
-                        params: { id: alert.$id, organizationId: organizationId ?? '' },
-                      })
+                      // With the anchor, the Alerts tab keeps its list under the alert: Back and the tab lead to it.
+                      router.navigate(
+                        { pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: organizationId ?? '' } },
+                        { withAnchor: true },
+                      )
                     }
                   />
                 ))

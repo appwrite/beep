@@ -21,16 +21,20 @@ function openPush(push: AlertPush) {
   if (router.canDismiss()) {
     router.dismissAll();
   }
-  router.navigate({
-    pathname: '/alerts/[id]',
-    params: {
-      id: push.alertId,
-      organizationId: push.organizationId,
-      url: push.url,
-      token: push.unsubscribeToken,
-      ...(push.outcome === undefined ? {} : { outcome: push.outcome }),
+  router.navigate(
+    {
+      pathname: '/alerts/[id]',
+      params: {
+        id: push.alertId,
+        organizationId: push.organizationId,
+        url: push.url,
+        token: push.unsubscribeToken,
+        ...(push.outcome === undefined ? {} : { outcome: push.outcome }),
+      },
     },
-  });
+    // A push can land before the Alerts tab has opened; the anchor puts its list under the alert.
+    { withAnchor: true },
+  );
   track('push_opened', {
     path: '/alerts/:id',
     props: { status: push.status, ...(push.outcome && { outcome: push.outcome }) },

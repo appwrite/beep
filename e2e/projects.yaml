@@ -1,4 +1,4 @@
-# Demo mode: searching projects, then a project's usage across ranges and as a table.
+# Demo mode: searching projects, then a project's usage across ranges and as a table, and one of its alerts.
 appId: io.appwrite.beep
 name: Projects
 ---
@@ -34,6 +34,19 @@ name: Projects
 # scroll and push the heading off the top.
 - extendedWaitUntil:
     visible: Newest first|NEWEST FIRST
+    timeout: 10000
+# A project's alert opens in the Alerts tab, which hasn't been opened yet: Back still leads to the tab's list.
+- scrollUntilVisible:
+    element: Function executions.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Function executions.*
+- extendedWaitUntil:
+    visible: Firing for 1 d 7 h
+    timeout: 10000
+- runFlow: helpers/back.yaml
+- extendedWaitUntil:
+    visible: Egress spike.*
     timeout: 10000
 # A project belongs to one organization, so switching away from it goes back to the new one's list.
 - runFlow:
