@@ -1,9 +1,14 @@
+import type { ProbeResult } from '@/alerts/probe';
 import type { Severity } from '@/alerts/severity';
+
+export type Comparator = 'greaterThan' | 'greaterThanEqual' | 'lessThan' | 'lessThanEqual';
 
 /**
  * The console's `Alert` model, as `GET /v1/organizations/:organizationId/alerts` returns it. Budget alerts
  * come from organization monitors (`type: 'budget'`, `resourceType: 'organization'`) and measure the
- * share of the budget used, in percent.
+ * share of the budget used, in percent. Probe monitors (`type` `http`, `dns`, `tcp` or `smtp`) compare no metric:
+ * their alerts have no `metric` or `comparator`, a `threshold` of 0, their check's latency in milliseconds as the
+ * reading, and what the failing check found as `result`.
  */
 export type Alert = {
   $id: string;
@@ -21,10 +26,12 @@ export type Alert = {
   severity?: Severity;
   /** Deprecated by `severity`: whether that severity is `critical`. */
   critical: boolean;
-  metric: string;
-  comparator: 'greaterThan' | 'greaterThanEqual' | 'lessThan' | 'lessThanEqual';
+  /** Null for a probe monitor's alert. */
+  metric: string | null;
+  /** Null for a probe monitor's alert. */
+  comparator: Comparator | null;
   threshold: number;
-  /** Latest reading while the alert fired. */
+  /** Latest reading while the alert fired: the metric's value, or a probe's latency in milliseconds. */
   value: number;
   /** Reading furthest past the threshold. */
   peak: number;
@@ -46,6 +53,8 @@ export type Alert = {
   /** Set on project alerts once the organization route returns them. */
   projectId?: string;
   projectName?: string;
+  /** What a probe monitor's failing check found when the alert opened. Null or absent for usage and budget alerts. */
+  result?: ProbeResult | null;
 };
 
 export type AlertList = {
@@ -55,7 +64,9 @@ export type AlertList = {
 
 /**
  * The console's `Monitor` model, as `GET /v1/organizations/:organizationId/monitors` returns it. Cloud creates
- * the `budget` monitors from the organization's budget settings; `usage` monitors watch a project.
+ * the `budget` monitors from the organization's budget settings; `usage` monitors watch a project, and probe
+ * monitors (`http`, `dns`, `tcp`, `smtp`) check a target of the project's on their own interval. The probe fields are
+ * absent on servers from before probes.
  */
 export type Monitor = {
   $id: string;
@@ -89,6 +100,33 @@ export type Monitor = {
   /** Set while the monitor fires. */
   alertId: string;
   triggeredAt: string | null;
+  /** Probe monitors: seconds between two checks, and how long one may take. */
+  interval?: number;
+  timeout?: number;
+  /** HTTP monitors: what is requested and which status codes pass (empty for any 2xx). */
+  url?: string;
+  method?: string;
+  statusCodes?: number[];
+  /** HTTP monitors: days before the certificate expires from which the check fails; 0 never warns. */
+  certificateDays?: number;
+  /** DNS monitors: the record queried, the resolver (empty for the server's) and the answer expected (empty for any). */
+  domain?: string;
+  record?: string;
+  resolver?: string;
+  answer?: string;
+  /** TCP and SMTP monitors. */
+  host?: string;
+  port?: number;
+  /** SMTP monitors: `none`, `starttls` or `implicit`; empty follows the port. */
+  tlsMode?: string;
+  /** Probe monitors: what the last check found, null before the first. */
+  result?: ProbeResult | null;
+  /** Probe monitors: milliseconds the last check took. */
+  latency?: number | null;
+  /** Probe monitors: the HTTP status, SMTP reply or DNS response code of the last check. */
+  code?: number | null;
+  /** Probe monitors: when the certificate the last check saw expires; null without TLS. */
+  certificateExpiresAt?: string | null;
 };
 
 export type MonitorList = {
@@ -97,9 +135,13 @@ export type MonitorList = {
 };
 
 /** What a monitor compares, in an alert's terms, so the alert formatting applies to it. */
-export type Condition = Pick<Alert, 'type' | 'resourceType' | 'metric' | 'comparator' | 'threshold'>;
+export type Condition = Pick<Alert, 'type' | 'resourceType'> & {
+  metric: string;
+  comparator: Comparator;
+  threshold: number;
+};
 
-const comparators: Alert['comparator'][] = ['greaterThan', 'greaterThanEqual', 'lessThan', 'lessThanEqual'];
+const comparators: Comparator[] = ['greaterThan', 'greaterThanEqual', 'lessThan', 'lessThanEqual'];
 
 type Rule = { method?: string; attribute?: string; values?: unknown[] };
 

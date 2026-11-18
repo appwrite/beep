@@ -17,7 +17,7 @@ Beep is for reading and triage. Anything else opens the console.
 
 - **Home**: firing alerts, Cloud status, alerts per day over two weeks, projects that need a look and the latest changelog entry.
 - **Projects**: requests per project, then bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days.
-- **Alerts**: firing, acknowledged and resolved alerts per organization, with filters. Acknowledge an alert for your team, or open it in the console.
+- **Alerts**: firing, acknowledged and resolved alerts per organization, with filters, from usage and budget monitors and from HTTP, DNS, TCP and SMTP checks. Acknowledge an alert for your team, or open it in the console.
 - **Pushes** when an alert fires and resolves, with Acknowledge, Snooze and Mute buttons that work without opening the app.
 - **Snooze** an organization's pushes while you handle an incident, from Settings, a push or the app icon.
 - **Long press** an alert or project for quick actions, or the app icon for shortcuts.
@@ -49,7 +49,7 @@ Signing in to a real server needs `appwrite-ios`, `appwrite-android` and `appwri
 Simulate pushes on iOS with the payloads in `pushes/`:
 
 ```sh
-xcrun simctl push booted io.appwrite.beep pushes/firing.apns   # or resolved, critical
+xcrun simctl push booted io.appwrite.beep pushes/firing.apns   # or resolved, critical, probe
 ```
 
 ## How it works

@@ -31,5 +31,5 @@ tags:
 - runFlow: helpers/icon.yaml
 - tapOn: Firing alerts
 - extendedWaitUntil:
-    visible: 2 firing · 1 acknowledged
+    visible: 3 firing · 2 acknowledged
     timeout: 15000
