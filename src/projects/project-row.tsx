@@ -55,7 +55,10 @@ export function ProjectCard({
       label={label}
       onLongPress={onLongPress}
       onPress={
-        onPress ?? (id === undefined ? undefined : () => router.push({ pathname: '/projects/[id]', params: { id } }))
+        onPress ??
+        (id === undefined
+          ? undefined
+          : () => router.push({ pathname: '/projects/[id]', params: { id } }, { withAnchor: true }))
       }>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
@@ -109,7 +112,9 @@ export function ProjectLine({ project, firing }: { project: Project; firing: num
         title={project.name}
         subtitle={`${regionName(project.region)}${total}`}
         accessory={firing > 0 ? <StatusPill status="firing" /> : undefined}
-        onPress={() => router.navigate({ pathname: '/projects/[id]', params: { id: project.id } })}
+        onPress={() =>
+          router.navigate({ pathname: '/projects/[id]', params: { id: project.id } }, { withAnchor: true })
+        }
       />
     </ContextMenu>
   );

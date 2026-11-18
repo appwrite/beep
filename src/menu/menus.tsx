@@ -124,7 +124,7 @@ export function useAlertMenu(alert: Alert, organizationId: string): MenuItem[] {
       icon: { ios: 'square.stack.3d.up', android: 'layers' },
       onPress: () => {
         used('view_project');
-        router.navigate({ pathname: '/projects/[id]', params: { id: project } });
+        router.navigate({ pathname: '/projects/[id]', params: { id: project } }, { withAnchor: true });
       },
     });
   }

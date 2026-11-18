@@ -90,7 +90,8 @@ export function Shortcuts() {
       if (router.canDismiss()) {
         router.dismissAll();
       }
-      router.navigate(href as Href);
+      // A shortcut to a detail opens it over its tab's list, like a push.
+      router.navigate(href as Href, { withAnchor: true });
     } else if (ready && organization !== null) {
       toggleSnooze(action.id);
     } else {
