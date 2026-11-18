@@ -77,15 +77,17 @@ export async function getAlert(organizationId: string, alertId: string): Promise
  * with `alert_resolved`, and a member who can read the alert but not change it with a 401.
  */
 export async function acknowledgeAlert(organizationId: string, alertId: string, on: boolean): Promise<Alert> {
-  const sample = demo ? samples.find((alert) => alert.$id === alertId) : undefined;
-  if (sample !== undefined) {
-    // Samples change in place, so the list and the alert agree until the app reloads.
-    Object.assign(sample, {
+  const index = demo ? samples.findIndex((alert) => alert.$id === alertId) : -1;
+  if (index !== -1) {
+    // The sample is replaced, not changed in place: a refetch then hands the query new objects, which it can tell
+    // from the ones it holds, so every screen that counts acknowledged alerts sees the change, not just the rows.
+    samples[index] = {
+      ...samples[index],
       acknowledgedAt: on ? new Date().toISOString() : null,
       acknowledgedBy: on ? 'demo' : '',
       acknowledgedByName: on ? 'You' : '',
-    });
-    return { ...sample };
+    };
+    return { ...samples[index] };
   }
   return call<Alert>(
     'patch',
