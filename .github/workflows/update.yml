@@ -44,7 +44,9 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       # Where usage analytics go is inlined into the bundle, as in a release; unset, the update sends none.
+      # The preview APK is built as its own app (APP_VARIANT), which its runtime fingerprint covers too.
       - env:
+          APP_VARIANT: ${{ inputs.channel == 'preview' && 'preview' || '' }}
           EXPO_PUBLIC_ANALYTICS_ENDPOINT: ${{ vars.ANALYTICS_ENDPOINT }}
           EXPO_PUBLIC_ANALYTICS_PROJECT_ID: ${{ vars.ANALYTICS_PROJECT_ID }}
           EXPO_PUBLIC_ANALYTICS_PROPERTY_ID: ${{ vars.ANALYTICS_PROPERTY_ID }}
