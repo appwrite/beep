@@ -13,6 +13,7 @@ import {
   resultLabel,
 } from '@/alerts/probe';
 import { severityLabels, severityOf } from '@/alerts/severity';
+import { TargetLine } from '@/alerts/target-line';
 import { Card } from '@/components/card';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, space } from '@/theme/tokens';
@@ -74,16 +75,18 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
         ]}>
         {reading}
       </Text>
-      <Text
-        style={[styles.where, { color: palette.foreground.tertiary }]}
-        numberOfLines={1}
-        ellipsizeMode={probe ? 'middle' : 'tail'}>
-        {probe
-          ? [project, target, monitor.interval ? `every ${formatInterval(monitor.interval)}` : '']
-              .filter(Boolean)
-              .join(' · ')
-          : `${budget ? 'Organization' : project} · ${monitor.name}`}
-      </Text>
+      {probe ? (
+        <TargetLine
+          before={project}
+          target={target || monitor.name}
+          after={monitor.interval ? `every ${formatInterval(monitor.interval)}` : undefined}
+          style={[styles.where, { color: palette.foreground.tertiary }]}
+        />
+      ) : (
+        <Text style={[styles.where, { color: palette.foreground.tertiary }]} numberOfLines={1}>
+          {budget ? 'Organization' : project} · {monitor.name}
+        </Text>
+      )}
     </Card>
   );
 }

@@ -15,6 +15,7 @@ import { type Alert, isAcknowledged, isBudget, type Monitor, projectOf } from '@
 import { formatCode, formatLatency, isProbe, probeIcon, probeShortTarget } from '@/alerts/probe';
 import { monitorsQuery } from '@/alerts/queries';
 import { severityLabels, severityOf } from '@/alerts/severity';
+import { TargetLine } from '@/alerts/target-line';
 import { StatusPill } from '@/components/status-pill';
 import { ContextMenu } from '@/menu/context-menu';
 import { useAlertMenu } from '@/menu/menus';
@@ -104,12 +105,11 @@ function Card({
               {alert.name}
             </Text>
           </View>
-          <Text
+          <TargetLine
+            target={target || metricLabel(alert)}
+            after={where}
             style={[styles.where, { color: palette.foreground.secondary }]}
-            numberOfLines={1}
-            ellipsizeMode="middle">
-            {target === '' ? `${metricLabel(alert)} · ${where}` : `${target} · ${where}`}
-          </Text>
+          />
         </>
       ) : (
         <>
