@@ -81,6 +81,19 @@ export function probeTarget(monitor: Target): string {
   }
 }
 
+/**
+ * The target where a row has one line for it: `api.example.com/health`, `POST api.example.com/hooks`,
+ * `MX example.com`, `redis:6379`. No scheme, and the method only when it isn't GET.
+ */
+export function probeShortTarget(monitor: Target): string {
+  if (monitor.type !== 'http' || !monitor.url) {
+    return probeTarget(monitor);
+  }
+  const url = monitor.url.replace(/^https?:\/\//, '');
+  const method = monitor.method || 'GET';
+  return method === 'GET' ? url : `${method} ${url}`;
+}
+
 /** `182 ms`, `1.25 s` */
 export function formatLatency(milliseconds: number): string {
   return milliseconds < 1000 ? `${Math.round(milliseconds)} ms` : `${parseFloat((milliseconds / 1000).toFixed(2))} s`;

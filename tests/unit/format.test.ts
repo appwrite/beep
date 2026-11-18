@@ -10,7 +10,14 @@ import {
   ratio,
 } from '@/alerts/format';
 import type { Monitor } from '@/alerts/model';
-import { formatCertificate, formatCode, formatLatency, probeTarget, resultLabel } from '@/alerts/probe';
+import {
+  formatCertificate,
+  formatCode,
+  formatLatency,
+  probeShortTarget,
+  probeTarget,
+  resultLabel,
+} from '@/alerts/probe';
 
 import { alert } from '../support/alert';
 
@@ -75,6 +82,14 @@ describe('probe alerts', () => {
     expect(probeTarget({ type: 'dns', domain: 'example.com', record: 'MX' })).toBe('MX example.com');
     expect(probeTarget({ type: 'tcp', host: 'redis', port: 6379 })).toBe('redis:6379');
     expect(probeTarget({ type: 'usage' })).toBe('');
+    // Rows drop the scheme, and the method unless it is something other than GET.
+    expect(probeShortTarget({ type: 'http', url: 'https://example.com/health', method: 'GET' })).toBe(
+      'example.com/health',
+    );
+    expect(probeShortTarget({ type: 'http', url: 'http://example.com/hooks', method: 'POST' })).toBe(
+      'POST example.com/hooks',
+    );
+    expect(probeShortTarget({ type: 'tcp', host: 'redis', port: 6379 })).toBe('redis:6379');
   });
 
   it('words results, codes and certificates', () => {

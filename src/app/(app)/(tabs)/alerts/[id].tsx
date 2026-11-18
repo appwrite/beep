@@ -164,20 +164,12 @@ export default function AlertDetail() {
       {probe ? (
         // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
         <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
-          <Text style={[styles.label, { color: palette.foreground.secondary }]}>
-            {firing ? 'Failing' : 'Failed'} · {metricLabel(alert)}
-          </Text>
+          <Text style={[styles.label, { color: palette.foreground.secondary }]}>{firing ? 'Failing' : 'Failed'}</Text>
           <Text style={[styles.result, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
             {resultLabel(alert.result)}
           </Text>
           <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            {[
-              code,
-              firing ? `${formatLatency(alert.value)} latency` : 'Passing again',
-              `peak ${formatLatency(alert.peak)}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            {firing ? [code, formatLatency(alert.value)].filter(Boolean).join(' · ') : 'Passing again'}
           </Text>
         </View>
       ) : (

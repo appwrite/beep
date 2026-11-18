@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -11,7 +12,7 @@ import {
   ratio,
 } from '@/alerts/format';
 import { type Alert, isAcknowledged, isBudget, type Monitor, projectOf } from '@/alerts/model';
-import { formatCode, formatLatency, isProbe, probeTarget, type ProbeType } from '@/alerts/probe';
+import { formatCode, formatLatency, isProbe, probeIcon, probeShortTarget } from '@/alerts/probe';
 import { monitorsQuery } from '@/alerts/queries';
 import { severityLabels, severityOf } from '@/alerts/severity';
 import { StatusPill } from '@/components/status-pill';
@@ -66,7 +67,7 @@ function Card({
   // The gauge runs to 125% of the threshold, so the threshold mark sits at 80%.
   const fill = Math.min(ratio(alert, firing ? alert.value : alert.peak), 1.25) / 1.25;
   const probe = isProbe(alert);
-  const target = monitor === undefined ? '' : probeTarget(monitor);
+  const target = monitor === undefined ? '' : probeShortTarget(monitor);
   // The code the target answered with lives on the monitor, so it's only this alert's while the same failure fires.
   const code = firing && monitor?.result === alert.result ? formatCode(alert.type, monitor?.code) : '';
 
@@ -89,22 +90,36 @@ function Card({
           <StatusPill status={alert.status} />
           <StatusPill status={severityOf(alert)} />
           {isBudget(alert) && <StatusPill status="budget" />}
-          {probe && <StatusPill status={alert.type as ProbeType} />}
         </View>
         <Text style={[styles.time, { color: palette.foreground.tertiary }]}>
           {firing ? formatAgo(alert.$createdAt) : formatTime(alert.resolvedAt || alert.$updatedAt)}
         </Text>
       </View>
-      <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
-        {alert.name}
-      </Text>
-      <Text style={[styles.where, { color: palette.foreground.secondary }]} numberOfLines={1}>
-        {metricLabel(alert)} · {where}
-      </Text>
-      {target !== '' && (
-        <Text style={[styles.target, { color: palette.foreground.tertiary }]} numberOfLines={1} ellipsizeMode="middle">
-          {target}
-        </Text>
+      {probe ? (
+        // The type is an icon before the name, and the target takes the line a usage alert gives its metric.
+        <>
+          <View style={styles.title}>
+            <SymbolView name={probeIcon(alert.type)} size={16} tintColor={palette.foreground.secondary} />
+            <Text style={[styles.name, styles.shrink, { color: palette.foreground.primary }]} numberOfLines={1}>
+              {alert.name}
+            </Text>
+          </View>
+          <Text
+            style={[styles.where, { color: palette.foreground.secondary }]}
+            numberOfLines={1}
+            ellipsizeMode="middle">
+            {target === '' ? `${metricLabel(alert)} · ${where}` : `${target} · ${where}`}
+          </Text>
+        </>
+      ) : (
+        <>
+          <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
+            {alert.name}
+          </Text>
+          <Text style={[styles.where, { color: palette.foreground.secondary }]} numberOfLines={1}>
+            {metricLabel(alert)} · {where}
+          </Text>
+        </>
       )}
       <View style={styles.reading}>
         <Text
@@ -185,9 +200,13 @@ const styles = StyleSheet.create({
   where: {
     fontSize: 14,
   },
-  target: {
-    fontFamily: fonts.mono,
-    fontSize: 13,
+  title: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s,
+  },
+  shrink: {
+    flexShrink: 1,
   },
   reading: {
     flexDirection: 'row',

@@ -173,9 +173,10 @@ describe('alert detail', () => {
 
     await render(<AlertDetail />, { wrapper: Queries });
 
-    expect(await screen.findByText('Unexpected status code')).toBeTruthy();
     expect(await screen.findByText('GET https://example.com/health')).toBeTruthy();
-    expect(screen.getByText('HTTP 503 · 412 ms latency · peak 1.84 s')).toBeTruthy();
+    // Said once, in the reading, not again as the last check.
+    expect(screen.getAllByText(/Unexpected status code/)).toHaveLength(1);
+    expect(screen.getByText('HTTP 503 · 412 ms')).toBeTruthy();
     expect(screen.getByText('Any 2xx')).toBeTruthy();
     expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
     expect(screen.queryByText(/threshold/)).toBeNull();

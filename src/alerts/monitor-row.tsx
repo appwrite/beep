@@ -9,8 +9,7 @@ import {
   formatLatency,
   isProbe,
   probeIcon,
-  probeLabel,
-  probeTarget,
+  probeShortTarget,
   resultLabel,
 } from '@/alerts/probe';
 import { severityLabels, severityOf } from '@/alerts/severity';
@@ -23,7 +22,7 @@ import { usePalette } from '@/theme/use-palette';
  * A monitor the organization has set: what it watches and how close the reading is to firing. Cloud names
  * budget monitors after the threshold (`Budget cap reached`), which reads like something that already fired,
  * so the row leads with the metric and the reading and keeps the name as a footnote. A probe monitor's name says what
- * it checks, so it leads with that, reads as what its last check found, and spells its target out underneath.
+ * it checks, so it leads with that and reads as what its last check found, with its target in the footnote.
  */
 export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; project: string; onPress?: () => void }) {
   const palette = usePalette();
@@ -31,7 +30,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
   const budget = isBudget(monitor);
   const probe = isProbe(monitor);
   const watched = budget ? 'Budget' : probe ? monitor.name : formatWatched(monitor);
-  const target = probe ? probeTarget(monitor) : '';
+  const target = probe ? probeShortTarget(monitor) : '';
   const reading = probe
     ? probeReading(monitor)
     : monitor.enabled
@@ -45,12 +44,18 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
       label={`${probe ? `${watched}, ${target}, ${reading}` : `${watched}, ${reading}, ${monitor.name}`}, ${severityLabels[severityOf(monitor)]}${firing ? ', firing' : ''}`}
       style={styles.inset}>
       <View style={styles.top}>
-        <View style={styles.title}>
-          {probe && <SymbolView name={probeIcon(monitor.type)} size={15} tintColor={palette.foreground.secondary} />}
+        {probe ? (
+          <View style={styles.title}>
+            <SymbolView name={probeIcon(monitor.type)} size={15} tintColor={palette.foreground.secondary} />
+            <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
+              {watched}
+            </Text>
+          </View>
+        ) : (
           <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
             {watched}
           </Text>
-        </View>
+        )}
         <View style={styles.pills}>
           {firing && <StatusPill status="firing" />}
           <StatusPill status={severityOf(monitor)} />
@@ -69,18 +74,12 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
         ]}>
         {reading}
       </Text>
-      {target !== '' && (
-        <Text style={[styles.target, { color: palette.foreground.secondary }]} numberOfLines={1} ellipsizeMode="middle">
-          {target}
-        </Text>
-      )}
-      <Text style={[styles.where, { color: palette.foreground.tertiary }]} numberOfLines={1}>
+      <Text
+        style={[styles.where, { color: palette.foreground.tertiary }]}
+        numberOfLines={1}
+        ellipsizeMode={probe ? 'middle' : 'tail'}>
         {probe
-          ? [
-              `${probeLabel(monitor.type)} check`,
-              monitor.interval ? `every ${formatInterval(monitor.interval)}` : '',
-              project,
-            ]
+          ? [project, target, monitor.interval ? `every ${formatInterval(monitor.interval)}` : '']
               .filter(Boolean)
               .join(' · ')
           : `${budget ? 'Organization' : project} · ${monitor.name}`}
@@ -123,10 +122,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexShrink: 1,
     gap: space.s,
-  },
-  target: {
-    fontFamily: fonts.mono,
-    fontSize: 13,
   },
   name: {
     flexShrink: 1,
