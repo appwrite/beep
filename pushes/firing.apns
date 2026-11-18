@@ -3,7 +3,7 @@
   "aps": {
     "mutable-content": 1,
     "alert": {
-      "title": "[Critical] Egress spike on storefront-prod",
+      "title": "[Warning] Egress spike on storefront-prod",
       "body": "6.2 GB outbound in 1 h, above 5 GB. storefront-prod · Acme Inc"
     },
     "sound": "default"
