@@ -150,10 +150,11 @@ export default function Home() {
                   ? quiet
                   : `${firing.length} firing`}
             </Text>
-            {detail !== '' && (
-              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
-            )}
           </View>
+          {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level. */}
+          {detail !== '' && (
+            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
+          )}
         </Card>
 
         <Card
@@ -292,7 +293,6 @@ const styles = StyleSheet.create({
   },
   healthDetail: {
     fontSize: 15,
-    marginLeft: 'auto',
   },
   status: {
     flexDirection: 'row',

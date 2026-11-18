@@ -14,7 +14,7 @@ export function Baseline({ alert, monitor, onAdjust }: { alert: Alert; monitor: 
   const palette = usePalette();
   const multiple = formatMultiple(alert);
   // A monitor that fires below its threshold is cleared by lowering it, and what it caught was a dip.
-  const below = alert.comparator.startsWith('less');
+  const below = alert.comparator?.startsWith('less') ?? false;
 
   return (
     <View style={[styles.card, { backgroundColor: palette.background.warningWeak }]}>

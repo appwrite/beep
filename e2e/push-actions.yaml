@@ -34,7 +34,7 @@ onFlowComplete:
     env:
       LINK: beep://alerts
 - extendedWaitUntil:
-    visible: 1 firing · 2 acknowledged
+    visible: 2 firing · 3 acknowledged
     timeout: 10000
 # With the app in the background.
 - runFlow:

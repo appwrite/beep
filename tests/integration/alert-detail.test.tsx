@@ -143,6 +143,45 @@ describe('alert detail', () => {
     );
   });
 
+  it('shows what a probe’s check found and what it checks, with no metric or threshold', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
+    const probe = { type: 'http', metric: null, comparator: null, threshold: 0, value: 412, peak: 1840 };
+    fakeServer((call) => {
+      if (call.path === '/organizations/acme/alerts/alert-1') {
+        return { body: alert({ ...probe, result: 'status_mismatch' }) };
+      }
+      if (call.path === '/organizations/acme/monitors') {
+        const monitor = {
+          $id: 'monitor-1',
+          type: 'http',
+          enabled: true,
+          url: 'https://example.com/health',
+          method: 'GET',
+          statusCodes: [],
+          interval: 60,
+          timeout: 10,
+          result: 'status_mismatch',
+          latency: 412,
+          code: 503,
+          evaluatedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
+          certificateExpiresAt: null,
+        };
+        return { body: { total: 1, monitors: [monitor] } };
+      }
+      return undefined;
+    });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('GET https://example.com/health')).toBeTruthy();
+    // Said once, in the reading, not again as the last check.
+    expect(screen.getAllByText(/Unexpected status code/)).toHaveLength(1);
+    expect(screen.getByText('HTTP 503 · 412 ms · checked 2 min ago')).toBeTruthy();
+    expect(screen.getByText('Any 2xx')).toBeTruthy();
+    expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
+    expect(screen.queryByText(/threshold/)).toBeNull();
+  });
+
   it('shows the error when the alert can’t load', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'missing' });
     fakeServer(() => undefined);

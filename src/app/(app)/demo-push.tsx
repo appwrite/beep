@@ -4,8 +4,9 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { formatComparison } from '@/alerts/format';
-import { mockBudgetAlerts, mockProjectAlerts } from '@/alerts/mock';
-import { isBudget, projectOf } from '@/alerts/model';
+import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
+import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { isProbe, probeLabel, probeTarget } from '@/alerts/probe';
 import { severityLabels, severityOf } from '@/alerts/severity';
 import { demo } from '@/appwrite/client';
 import { categories } from '@/push/actions';
@@ -23,7 +24,9 @@ export default function DemoPush() {
     if (!demo) {
       return;
     }
-    const alert = [...mockProjectAlerts, ...mockBudgetAlerts].find((entry) => entry.$id === alertId);
+    const alert = [...mockProjectAlerts, ...mockBudgetAlerts, ...mockProbeAlerts].find(
+      (entry) => entry.$id === alertId,
+    );
     if (alert === undefined) {
       return;
     }
@@ -34,7 +37,7 @@ export default function DemoPush() {
       content: {
         // As the server words it: the severity, or that it resolved, then the monitor and where it fired.
         title: `[${resolved ? 'Resolved' : severityLabels[severityOf(alert)]}] ${alert.name} on ${isBudget(alert) ? mockOrganizations[0].name : where}`,
-        body: `${formatComparison(alert)} · ${where}`,
+        body: isProbe(alert) ? probeBody(alert, resolved, where) : `${formatComparison(alert)} · ${where}`,
         data: {
           type: 'alert',
           status: resolved ? 'resolved' : 'firing',
@@ -55,4 +58,20 @@ export default function DemoPush() {
   }, [alertId, status]);
 
   return <Redirect href="/" />;
+}
+
+/** The server's wording for a probe's push: `The HTTP check of https://… failed: unexpected status code (503).` */
+function probeBody(alert: Alert, resolved: boolean, where: string): string {
+  const monitor = mockMonitors.find((entry) => entry.$id === alert.monitorId);
+  const target =
+    monitor === undefined ? alert.name : monitor.type === 'http' ? (monitor.url ?? '') : probeTarget(monitor);
+  const check = `The ${probeLabel(alert.type)} check of ${target}`;
+  if (resolved) {
+    return `${check} passes again. ${where}`;
+  }
+  // Mid-sentence, as the server words it; `TLS` keeps its capitals.
+  const label = formatComparison(alert);
+  const found = label.startsWith('TLS') ? label : label.charAt(0).toLowerCase() + label.slice(1);
+  const code = monitor?.code == null ? '' : ` (${monitor.code})`;
+  return `${check} failed: ${found}${code}. ${where}`;
 }

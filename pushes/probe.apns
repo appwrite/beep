@@ -1,0 +1,22 @@
+{
+  "Simulator Target Bundle": "io.appwrite.beep",
+  "aps": {
+    "mutable-content": 1,
+    "alert": {
+      "title": "[Error] Checkout API health on checkout-api",
+      "body": "The HTTP check of https://api.checkout.example.com/v1/health failed: unexpected status code (503). checkout-api · Acme Inc · Frankfurt"
+    },
+    "sound": "default"
+  },
+  "data": {
+    "type": "alert",
+    "status": "firing",
+    "severity": "error",
+    "alertId": "8c42e9b31a7f1",
+    "monitorId": "checkout-health",
+    "organizationId": "acme",
+    "projectId": "checkout-api",
+    "url": "https://cloud.appwrite.io/console/project-fra-checkout-api/usage/alerts?alert=8c42e9b31a7f1",
+    "unsubscribeToken": "demo-token"
+  }
+}

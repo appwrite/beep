@@ -8,6 +8,7 @@ import { getAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
 import { Baseline } from '@/alerts/baseline';
 import {
   comparatorSymbol,
+  formatAgo,
   formatDateTime,
   formatAcknowledger,
   formatDuration,
@@ -18,6 +19,8 @@ import {
 } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { formatCode, formatLatency, isProbe, type ProbeType, resultLabel } from '@/alerts/probe';
+import { ProbeCheck } from '@/alerts/probe-check';
 import { severityOf } from '@/alerts/severity';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
@@ -92,6 +95,9 @@ export default function AlertDetail() {
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
   const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+  const probe = isProbe(alert);
+  // The code the target answered with lives on the monitor, so it's only this alert's while the same failure fires.
+  const code = firing && monitor?.result === alert.result ? formatCode(alert.type, monitor?.code) : '';
 
   // The list shows the same alert, so it changes with this screen.
   function change(next: Alert) {
@@ -148,6 +154,7 @@ export default function AlertDetail() {
           <StatusPill status={alert.status} />
           <StatusPill status={severityOf(alert)} />
           {budget && <StatusPill status="budget" />}
+          {probe && <StatusPill status={alert.type as ProbeType} />}
         </View>
         <Text style={[styles.name, { color: palette.foreground.primary }]}>{alert.name}</Text>
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
@@ -155,30 +162,51 @@ export default function AlertDetail() {
 
       <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} />
 
-      <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
-        <Text style={[styles.label, { color: palette.foreground.secondary }]}>
-          {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
-        </Text>
-        <Text style={[styles.value, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
-          {formatValue(alert, alert.value)}
-        </Text>
-        <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-          {comparatorSymbol(alert)} {formatValue(alert, alert.threshold)} threshold · peak{' '}
-          {formatValue(alert, alert.peak)}
-        </Text>
-        <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
-          <View
-            style={[
-              styles.fill,
-              {
-                width: `${fill * 100}%`,
-                backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
-              },
-            ]}
-          />
-          <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
+      {probe ? (
+        // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
+        <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+          <Text style={[styles.label, { color: palette.foreground.secondary }]}>{firing ? 'Failing' : 'Failed'}</Text>
+          <Text style={[styles.result, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
+            {resultLabel(alert.result)}
+          </Text>
+          <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
+            {[
+              ...(firing ? [code, formatLatency(alert.value)] : ['Passing again']),
+              // When the probe last ran, which the monitor keeps: the alert itself only knows when it opened.
+              monitor?.evaluatedAt ? `checked ${formatAgo(monitor.evaluatedAt)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
         </View>
-      </View>
+      ) : (
+        <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+          <Text style={[styles.label, { color: palette.foreground.secondary }]}>
+            {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
+          </Text>
+          <Text style={[styles.value, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
+            {formatValue(alert, alert.value)}
+          </Text>
+          <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
+            {comparatorSymbol(alert)} {formatValue(alert, alert.threshold)} threshold · peak{' '}
+            {formatValue(alert, alert.peak)}
+          </Text>
+          <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
+            <View
+              style={[
+                styles.fill,
+                {
+                  width: `${fill * 100}%`,
+                  backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
+                },
+              ]}
+            />
+            <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
+          </View>
+        </View>
+      )}
+
+      {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
 
       {monitor !== undefined && outlasts(alert, monitor) && (
         <Baseline
@@ -193,7 +221,7 @@ export default function AlertDetail() {
         />
       )}
 
-      {project !== '' && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
+      {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 
       <Section title="Details">
         <Row title="Location" value={location} />
@@ -300,6 +328,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontSize: 44,
     letterSpacing: -1,
+  },
+  result: {
+    fontFamily: fonts.brand,
+    fontWeight: '500',
+    fontSize: 28,
+    letterSpacing: -0.5,
+    marginVertical: space.xxs,
   },
   threshold: {
     fontSize: 15,

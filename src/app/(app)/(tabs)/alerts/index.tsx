@@ -6,6 +6,7 @@ import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, Vi
 import { AlertRow } from '@/alerts/alert-row';
 import { type Alert, isAcknowledged, isBudget, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
+import { isProbe } from '@/alerts/probe';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { severities, severityLabels, severityOf } from '@/alerts/severity';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
@@ -164,15 +165,15 @@ export default function Alerts() {
             // A firing monitor leads to the alert it's firing for; the rest to where the console shows the reading.
             const alertId = item.enabled && item.status === 'firing' ? item.alertId : '';
             const page = isBudget(item) ? 'billing' : 'usage';
+            // A probe's last check shows on its monitor in the project.
+            const link = isProbe(item)
+              ? `${consoleUrl}/projects/${encodeURIComponent(item.projectId)}/usage/monitors?monitor=${encodeURIComponent(item.$id)}`
+              : `${consoleUrl}/organization-${organizationId ?? ''}/${page}`;
             return (
               <MonitorRow
                 monitor={item}
                 project={names.get(item.projectId) ?? item.projectId}
-                onPress={
-                  alertId === ''
-                    ? () => openConsole(`${consoleUrl}/organization-${organizationId ?? ''}/${page}`)
-                    : () => open(alertId)
-                }
+                onPress={alertId === '' ? () => openConsole(link) : () => open(alertId)}
               />
             );
           }

@@ -31,12 +31,13 @@ export function AlertHistory({
 
   const history = useQuery({
     queryKey: ['alertHistory', alert.$id, alert.resolvedAt],
-    queryFn: () => loadAlertHistory(project!, alert.metric, alert.$createdAt, alert.resolvedAt),
-    enabled: project !== undefined,
+    queryFn: () => loadAlertHistory(project!, alert.metric!, alert.$createdAt, alert.resolvedAt),
+    // A probe's alert reads no usage metric, so it has no history to show.
+    enabled: project !== undefined && !!alert.metric,
     staleTime: 5 * 60_000,
   });
 
-  if (history.isError || projects.isError || (projects.data !== undefined && project === undefined)) {
+  if (!alert.metric || history.isError || projects.isError || (projects.data !== undefined && project === undefined)) {
     return null;
   }
   const points = history.data ?? [];
