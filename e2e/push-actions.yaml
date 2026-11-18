@@ -18,7 +18,7 @@ onFlowComplete:
       LINK: beep://demo-push?alert=6a2f0c1e9b7d4
 - runFlow: helpers/shade.yaml
 - extendedWaitUntil:
-    visible: 'Firing: Egress spike'
+    visible: '\[Critical\] Egress spike on storefront-prod'
     timeout: 10000
 - assertVisible: Acknowledge
 - assertVisible: Snooze 1 hour
@@ -27,7 +27,7 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: 'Acknowledged: Egress spike'
     timeout: 15000
-- assertNotVisible: 'Firing: Egress spike'
+- assertNotVisible: '\[Critical\] Egress spike on storefront-prod'
 - pressKey: back
 - runFlow:
     file: helpers/open.yaml
@@ -44,7 +44,7 @@ onFlowComplete:
 - pressKey: home
 - runFlow: helpers/shade.yaml
 - extendedWaitUntil:
-    visible: 'Firing: Egress spike'
+    visible: '\[Critical\] Egress spike on storefront-prod'
     timeout: 10000
 - tapOn: Snooze 1 hour
 - extendedWaitUntil:
@@ -60,14 +60,14 @@ onFlowComplete:
 - killApp
 - runFlow: helpers/shade.yaml
 - extendedWaitUntil:
-    visible: 'Firing: Egress spike'
+    visible: '\[Critical\] Egress spike on storefront-prod'
     timeout: 10000
 - tapOn: Mute this monitor
 - extendedWaitUntil:
-    visible: 'Muted: Egress spike'
+    visible: 'Muted: Egress spike on storefront-prod'
     timeout: 60000
 # The report leads to the alert, which offers the undo.
-- tapOn: 'Muted: Egress spike'
+- tapOn: 'Muted: Egress spike on storefront-prod'
 - extendedWaitUntil:
     visible: Egress spike
     timeout: 120000

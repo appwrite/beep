@@ -3,7 +3,7 @@
   "aps": {
     "mutable-content": 1,
     "alert": {
-      "title": "Resolved: Egress spike",
+      "title": "[Resolved] Egress spike on storefront-prod",
       "body": "Outbound back to 3.1 GB in 1 h, below 5 GB. storefront-prod · Acme Inc"
     },
     "sound": "default"
