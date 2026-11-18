@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { formatComparison } from '@/alerts/format';
 import { mockBudgetAlerts, mockProjectAlerts } from '@/alerts/mock';
 import { isBudget, projectOf } from '@/alerts/model';
-import { severityOf } from '@/alerts/severity';
+import { severityLabels, severityOf } from '@/alerts/severity';
 import { demo } from '@/appwrite/client';
 import { categories } from '@/push/actions';
 import { channels } from '@/push/channels';
@@ -32,7 +32,8 @@ export default function DemoPush() {
     Notifications.scheduleNotificationAsync({
       identifier: `alert:${alert.$id}`,
       content: {
-        title: `${resolved ? 'Resolved' : 'Firing'}: ${alert.name}`,
+        // As the server words it: the severity, or that it resolved, then the monitor and where it fired.
+        title: `[${resolved ? 'Resolved' : severityLabels[severityOf(alert)]}] ${alert.name} on ${isBudget(alert) ? mockOrganizations[0].name : where}`,
         body: `${formatComparison(alert)} · ${where}`,
         data: {
           type: 'alert',

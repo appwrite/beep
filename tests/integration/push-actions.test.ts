@@ -52,7 +52,11 @@ function press(action: string, data: Record<string, unknown> = push, identifier 
       date: 0,
       request: {
         identifier,
-        content: { title: 'Firing: Egress spike', body: '6.2 GB > 5 GB · storefront-prod', data: {} },
+        content: {
+          title: '[Critical] Egress spike on storefront-prod',
+          body: '6.2 GB > 5 GB · storefront-prod',
+          data: {},
+        },
         trigger: { type: 'push', payload: { data } },
       },
     },
@@ -142,7 +146,7 @@ describe('push buttons', () => {
     expect(calls).toEqual([
       expect.objectContaining({ method: 'POST', body: { token: 'push-token', scope: 'monitor' } }),
     ]);
-    expect(posted()[0].content).toMatchObject({ title: 'Muted: Egress spike', data: { outcome: 'muted' } });
+    expect(posted()[0].content).toMatchObject({ title: 'Muted: Egress spike on storefront-prod', data: { outcome: 'muted' } });
   });
 
   it('says when the alert resolved before the press reached the server', async () => {
@@ -153,7 +157,7 @@ describe('push buttons', () => {
 
     await handleAction(press(actions.acknowledge));
 
-    expect(posted()[0].content).toMatchObject({ title: 'Egress spike has resolved', data: { outcome: 'failed' } });
+    expect(posted()[0].content).toMatchObject({ title: 'Egress spike on storefront-prod has resolved', data: { outcome: 'failed' } });
   });
 
   it('says when the person’s role can’t acknowledge', async () => {
@@ -195,6 +199,9 @@ describe('push buttons', () => {
 
 describe('alertName', () => {
   it('reads the monitor’s name from the push’s title', () => {
+    expect(alertName('[Warning] Requests spike on Pulse')).toBe('Requests spike on Pulse');
+    expect(alertName('[Resolved] Requests spike on Pulse')).toBe('Requests spike on Pulse');
+    // Servers from before the severity led the title.
     expect(alertName('Firing: Egress spike')).toBe('Egress spike');
     expect(alertName('Resolved: Budget, 75% used')).toBe('Budget, 75% used');
     expect(alertName(null)).toBe('The alert');

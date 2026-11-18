@@ -3,7 +3,7 @@
   "aps": {
     "mutable-content": 1,
     "alert": {
-      "title": "Firing: Budget at 100%",
+      "title": "[Critical] Budget at 100% on Acme Inc",
       "body": "$512 of the $500 budget used this month. Acme Inc"
     },
     "sound": {

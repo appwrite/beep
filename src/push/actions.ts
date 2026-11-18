@@ -78,9 +78,12 @@ function claim(key: string, now: number = Date.now()): boolean {
   return true;
 }
 
-/** The monitor's name, from the push's `Firing: name` or `Resolved: name` title. */
+/**
+ * The monitor's name and where it fired, from the push's `[Warning] name on project` or `[Resolved] name on project`
+ * title, or the `Firing: name` and `Resolved: name` of servers from before severities led the title.
+ */
 export function alertName(title: string | null | undefined): string {
-  return (title ?? '').replace(/^(Firing|Resolved): /, '') || 'The alert';
+  return (title ?? '').replace(/^(\[[A-Za-z]+\] |(Firing|Resolved): )/, '') || 'The alert';
 }
 
 type Report = { outcome: Outcome; title: string; body: string };
