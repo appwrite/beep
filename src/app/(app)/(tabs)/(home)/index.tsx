@@ -151,11 +151,9 @@ export default function Home() {
                   : `${firing.length} firing`}
             </Text>
           </View>
-          {/* Under the count rather than beside it, so the breakdown keeps to one line at any width. */}
+          {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level. */}
           {detail !== '' && (
-            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]} numberOfLines={1}>
-              {detail}
-            </Text>
+            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
           )}
         </Card>
 
