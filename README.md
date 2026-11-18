@@ -106,7 +106,7 @@ npm run test:e2e:android    # or test:e2e:ios; Maestro against a demo-mode dev b
 
 ## Releases
 
-Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep), sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release.
+Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep), sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release. The APK is a separate app, `io.appwrite.beep.preview`, because Play re-signs its builds and can't update a sideloaded APK; it installs beside the Play app.
 
 | Workflow                                       | Use                                                                                         |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
