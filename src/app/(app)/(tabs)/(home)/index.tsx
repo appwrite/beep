@@ -150,13 +150,13 @@ export default function Home() {
                   ? quiet
                   : `${firing.length} firing`}
             </Text>
-            {detail !== '' && (
-              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
-                {/* It wraps between counts, never inside one. */}
-                {detail.replace(/(\d) /g, '$1\u00a0')}
-              </Text>
-            )}
           </View>
+          {/* Under the count rather than beside it, so the breakdown keeps to one line at any width. */}
+          {detail !== '' && (
+            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]} numberOfLines={1}>
+              {detail}
+            </Text>
+          )}
         </Card>
 
         <Card
@@ -294,10 +294,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
   healthDetail: {
-    flexShrink: 1,
     fontSize: 15,
-    marginLeft: 'auto',
-    textAlign: 'right',
   },
   status: {
     flexDirection: 'row',
