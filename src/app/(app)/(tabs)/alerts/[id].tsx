@@ -8,6 +8,7 @@ import { getAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
 import { Baseline } from '@/alerts/baseline';
 import {
   comparatorSymbol,
+  formatAgo,
   formatDateTime,
   formatAcknowledger,
   formatDuration,
@@ -169,7 +170,13 @@ export default function AlertDetail() {
             {resultLabel(alert.result)}
           </Text>
           <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            {firing ? [code, formatLatency(alert.value)].filter(Boolean).join(' · ') : 'Passing again'}
+            {[
+              ...(firing ? [code, formatLatency(alert.value)] : ['Passing again']),
+              // When the probe last ran, which the monitor keeps: the alert itself only knows when it opened.
+              monitor?.evaluatedAt ? `checked ${formatAgo(monitor.evaluatedAt)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </Text>
         </View>
       ) : (

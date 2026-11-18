@@ -30,7 +30,7 @@ name: Alerts
 # A probe monitor's alert has no metric or threshold: it shows what the check found and what it checks.
 - tapOn: Checkout API health.*
 - assertVisible: Unexpected status code
-- assertVisible: HTTP 503 · 412 ms
+- assertVisible: HTTP 503 · 412 ms · checked .* ago
 - scrollUntilVisible:
     element: GET https://api\.checkout\.example\.com/v1/health
     direction: DOWN

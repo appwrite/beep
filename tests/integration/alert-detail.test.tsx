@@ -163,7 +163,7 @@ describe('alert detail', () => {
           result: 'status_mismatch',
           latency: 412,
           code: 503,
-          evaluatedAt: new Date().toISOString(),
+          evaluatedAt: new Date(Date.now() - 2 * 60_000).toISOString(),
           certificateExpiresAt: null,
         };
         return { body: { total: 1, monitors: [monitor] } };
@@ -176,7 +176,7 @@ describe('alert detail', () => {
     expect(await screen.findByText('GET https://example.com/health')).toBeTruthy();
     // Said once, in the reading, not again as the last check.
     expect(screen.getAllByText(/Unexpected status code/)).toHaveLength(1);
-    expect(screen.getByText('HTTP 503 · 412 ms')).toBeTruthy();
+    expect(screen.getByText('HTTP 503 · 412 ms · checked 2 min ago')).toBeTruthy();
     expect(screen.getByText('Any 2xx')).toBeTruthy();
     expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
     expect(screen.queryByText(/threshold/)).toBeNull();
