@@ -237,6 +237,83 @@ export const mockBudgetAlerts: Alert[] = [
   }),
 ];
 
+/** A probe monitor's alert, as Cloud records it: no metric or comparator, the check's latency as the reading. */
+function probeAlert(
+  fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'type' | 'result' | 'value' | 'resourceId'>,
+): Alert {
+  return alert({ metric: null, comparator: null, threshold: 0, projectName: fields.resourceId, ...fields });
+}
+
+/** Probe alerts for demo mode: one of each type, firing, acknowledged and resolved. */
+export const mockProbeAlerts: Alert[] = [
+  probeAlert({
+    $id: '8c42e9b31a7f1',
+    monitorId: 'checkout-health',
+    name: 'Checkout API health',
+    type: 'http',
+    result: 'status_mismatch',
+    severity: 'error',
+    value: 412,
+    peak: 1_840,
+    resourceId: 'checkout-api',
+    notifications: 2,
+    $createdAt: minutes(12),
+  }),
+  probeAlert({
+    $id: '8c42e9b31a7f2',
+    monitorId: 'redis-port',
+    name: 'Session cache',
+    type: 'tcp',
+    result: 'connect_refused',
+    value: 3,
+    peak: 5,
+    resourceId: 'storefront-prod',
+    $createdAt: minutes(48),
+    ...ada(40),
+  }),
+  probeAlert({
+    $id: '8c42e9b31a7f3',
+    monitorId: 'storefront-dns',
+    name: 'Storefront DNS',
+    type: 'dns',
+    result: 'answer_mismatch',
+    severity: 'critical',
+    value: 24,
+    peak: 61,
+    status: 'resolved',
+    resourceId: 'storefront-prod',
+    $createdAt: minutes(95),
+    resolvedAt: minutes(70),
+  }),
+  probeAlert({
+    $id: '8c42e9b31a7f4',
+    monitorId: 'mail-relay',
+    name: 'Mail relay',
+    type: 'smtp',
+    result: 'connect_timeout',
+    value: 10_000,
+    peak: 10_000,
+    status: 'resolved',
+    resourceId: 'checkout-api',
+    $createdAt: minutes(60 * 28),
+    resolvedAt: minutes(60 * 27 + 20),
+  }),
+  probeAlert({
+    $id: '8c42e9b31a7f5',
+    monitorId: 'media-cdn',
+    name: 'Media CDN certificate',
+    type: 'http',
+    result: 'tls_expiring',
+    severity: 'info',
+    value: 96,
+    peak: 140,
+    status: 'resolved',
+    resourceId: 'media-uploads',
+    $createdAt: minutes(60 * 24 * 5),
+    resolvedAt: minutes(60 * 24 * 3),
+  }),
+];
+
 function monitor(
   fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'type' | 'resourceType' | 'resourceId' | 'rules'>,
 ): Monitor {
@@ -284,6 +361,35 @@ function usage(
     ...fields,
   });
 }
+
+function probe(fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'type' | 'projectId'>): Monitor {
+  return monitor({
+    resourceType: 'project',
+    resourceId: fields.projectId,
+    rules: [],
+    interval: 60,
+    timeout: 10,
+    url: '',
+    method: '',
+    statusCodes: [],
+    certificateDays: 0,
+    domain: '',
+    record: '',
+    resolver: '',
+    answer: '',
+    host: '',
+    port: 0,
+    tlsMode: '',
+    result: 'ok',
+    latency: null,
+    code: null,
+    certificateExpiresAt: null,
+    evaluatedAt: minutes(1),
+    ...fields,
+  });
+}
+
+const days = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString();
 
 /** Monitors for demo mode: the budget ones Cloud creates from the budget settings, and some on demo projects. */
 export const mockMonitors: Monitor[] = [
@@ -342,4 +448,77 @@ export const mockMonitors: Monitor[] = [
     'storage',
     150_000_000_000,
   ),
+  probe({
+    $id: 'checkout-health',
+    name: 'Checkout API health',
+    type: 'http',
+    projectId: 'checkout-api',
+    severity: 'error',
+    url: 'https://api.checkout.example.com/v1/health',
+    method: 'GET',
+    statusCodes: [200, 204],
+    certificateDays: 14,
+    status: 'firing',
+    result: 'status_mismatch',
+    latency: 412,
+    code: 503,
+    certificateExpiresAt: days(64),
+    alertId: '8c42e9b31a7f1',
+    triggeredAt: minutes(12),
+  }),
+  probe({
+    $id: 'redis-port',
+    name: 'Session cache',
+    type: 'tcp',
+    projectId: 'storefront-prod',
+    interval: 30,
+    timeout: 5,
+    host: 'redis.storefront.internal',
+    port: 6379,
+    status: 'firing',
+    result: 'connect_refused',
+    latency: 3,
+    alertId: '8c42e9b31a7f2',
+    triggeredAt: minutes(48),
+  }),
+  probe({
+    $id: 'storefront-dns',
+    name: 'Storefront DNS',
+    type: 'dns',
+    projectId: 'storefront-prod',
+    severity: 'critical',
+    interval: 300,
+    domain: 'shop.example.com',
+    record: 'A',
+    resolver: '1.1.1.1',
+    answer: '203.0.113.24',
+    latency: 18,
+    code: 0,
+  }),
+  probe({
+    $id: 'mail-relay',
+    name: 'Mail relay',
+    type: 'smtp',
+    projectId: 'checkout-api',
+    interval: 300,
+    host: 'smtp.example.com',
+    port: 587,
+    latency: 236,
+    code: 220,
+    certificateExpiresAt: days(41),
+  }),
+  probe({
+    $id: 'media-cdn',
+    name: 'Media CDN certificate',
+    type: 'http',
+    projectId: 'media-uploads',
+    severity: 'info',
+    interval: 3600,
+    url: 'https://media.example.com',
+    method: 'HEAD',
+    certificateDays: 21,
+    latency: 96,
+    code: 200,
+    certificateExpiresAt: days(83),
+  }),
 ];

@@ -1,7 +1,8 @@
-import { type Alert, conditionOf, isBudget, type Monitor } from '@/alerts/model';
+import { type Alert, type Comparator, conditionOf, isBudget, type Monitor } from '@/alerts/model';
+import { formatLatency, isProbe, probeLabel, resultLabel } from '@/alerts/probe';
 import { bytes, compact, trim } from '@/usage/format';
 
-type Unit = 'bytes' | 'count' | 'percent' | 'gbHours';
+type Unit = 'bytes' | 'count' | 'percent' | 'gbHours' | 'milliseconds';
 
 type Metric = { label: string; unit: Unit; suffix?: string };
 
@@ -57,18 +58,22 @@ const budget: Metric = { label: 'Budget used', unit: 'percent' };
 /** What an alert or a monitor measures. */
 type Measured = Pick<Alert, 'type' | 'resourceType' | 'metric'>;
 
+/** A probe's reading is its check's latency, so its alerts format as one. */
 function metricOf(subject: Measured): Metric {
   if (isBudget(subject)) {
     return budget;
   }
-  return metrics[subject.metric] ?? { label: subject.metric, unit: 'count' };
+  if (isProbe(subject)) {
+    return { label: `${probeLabel(subject.type)} check`, unit: 'milliseconds' };
+  }
+  return metrics[subject.metric ?? ''] ?? { label: subject.metric ?? '', unit: 'count' };
 }
 
 export function metricLabel(subject: Measured): string {
   return metricOf(subject).label;
 }
 
-const comparators: Record<Alert['comparator'], string> = {
+const comparators: Record<Comparator, string> = {
   greaterThan: '>',
   greaterThanEqual: '≥',
   lessThan: '<',
@@ -76,7 +81,7 @@ const comparators: Record<Alert['comparator'], string> = {
 };
 
 export function comparatorSymbol(alert: Pick<Alert, 'comparator'>): string {
-  return comparators[alert.comparator] ?? '>';
+  return (alert.comparator !== null && comparators[alert.comparator]) || '>';
 }
 
 /** A reading in its metric's unit: `6.2 GB`, `12.4K executions`, `102%`. */
@@ -89,13 +94,21 @@ export function formatValue(subject: Measured, value: number): string {
       return `${trim(value)}%`;
     case 'gbHours':
       return `${trim(value / 3_600_000)} GB-hours`;
+    case 'milliseconds':
+      return formatLatency(value);
     default:
       return metric.suffix === undefined ? compact(value) : `${compact(value)} ${metric.suffix}`;
   }
 }
 
-/** `6.2 GB > 5 GB` while firing; a resolved alert shows the peak that crossed the threshold. */
+/**
+ * `6.2 GB > 5 GB` while firing; a resolved alert shows the peak that crossed the threshold. A probe's alert has no
+ * threshold, so it reads as what the failing check found: `Connection refused`.
+ */
 export function formatComparison(alert: Alert): string {
+  if (isProbe(alert)) {
+    return resultLabel(alert.result);
+  }
   const threshold = `${comparatorSymbol(alert)} ${formatValue(alert, alert.threshold)}`;
   if (alert.status === 'resolved') {
     return `peak ${formatValue(alert, alert.peak)} ${threshold}`;
@@ -103,7 +116,7 @@ export function formatComparison(alert: Alert): string {
   return `${formatValue(alert, alert.value)} ${threshold}`;
 }
 
-const triggers: Record<Alert['comparator'], string> = {
+const triggers: Record<Comparator, string> = {
   greaterThan: 'fires above',
   greaterThanEqual: 'fires at',
   lessThan: 'fires below',
@@ -157,7 +170,13 @@ export function ratio(alert: Alert, value: number): number {
  * pass. Gauges and budgets sum over no window.
  */
 export function outlasts(alert: Alert, monitor: Monitor, now: Date = new Date()): boolean {
-  if (alert.status !== 'firing' || isBudget(alert) || gauges.has(alert.metric) || monitor.window <= 0) {
+  if (
+    alert.status !== 'firing' ||
+    isBudget(alert) ||
+    isProbe(alert) ||
+    gauges.has(alert.metric ?? '') ||
+    monitor.window <= 0
+  ) {
     return false;
   }
   return now.getTime() - new Date(alert.$createdAt).getTime() > monitor.window * 1000;
@@ -166,7 +185,7 @@ export function outlasts(alert: Alert, monitor: Monitor, now: Date = new Date())
 /** `9.9×`, `12×`: the reading in thresholds, for an alert that fires above one. Null when it's under twice over. */
 export function formatMultiple(alert: Alert): string | null {
   const times = ratio(alert, alert.value);
-  if (alert.comparator.startsWith('less') || alert.threshold === 0 || times < 2) {
+  if (alert.comparator === null || alert.comparator.startsWith('less') || alert.threshold === 0 || times < 2) {
     return null;
   }
   return `${times < 10 ? trim(times) : Math.round(times)}×`;

@@ -151,7 +151,10 @@ export default function Home() {
                   : `${firing.length} firing`}
             </Text>
             {detail !== '' && (
-              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
+              <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
+                {/* It wraps between counts, never inside one. */}
+                {detail.replace(/(\d) /g, '$1\u00a0')}
+              </Text>
             )}
           </View>
         </Card>
@@ -291,8 +294,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
   healthDetail: {
+    flexShrink: 1,
     fontSize: 15,
     marginLeft: 'auto',
+    textAlign: 'right',
   },
   status: {
     flexDirection: 'row',

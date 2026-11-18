@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -9,7 +10,9 @@ import {
   metricLabel,
   ratio,
 } from '@/alerts/format';
-import { type Alert, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
+import { type Alert, isAcknowledged, isBudget, type Monitor, projectOf } from '@/alerts/model';
+import { formatCode, formatLatency, isProbe, probeTarget, type ProbeType } from '@/alerts/probe';
+import { monitorsQuery } from '@/alerts/queries';
 import { severityLabels, severityOf } from '@/alerts/severity';
 import { StatusPill } from '@/components/status-pill';
 import { ContextMenu } from '@/menu/context-menu';
@@ -31,23 +34,28 @@ export function AlertRow({ alert, onPress, inset = true, organizationId }: Props
   const { organization } = useOrganization();
   const id = organizationId || organization?.$id || '';
   const menu = useAlertMenu(alert, id);
+  // A probe's alert doesn't say what it checks; its monitor does, and the list has usually loaded them already.
+  const monitors = useQuery({ ...monitorsQuery(id || null), enabled: id !== '' && isProbe(alert) });
+  const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
   return (
     <ContextMenu
       href={{ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: id } }}
       title={alert.name}
       items={menu}>
-      <Card alert={alert} onPress={onPress} inset={inset} />
+      <Card alert={alert} monitor={monitor} onPress={onPress} inset={inset} />
     </ContextMenu>
   );
 }
 
 function Card({
   alert,
+  monitor,
   onPress,
   onLongPress,
   inset,
 }: {
   alert: Alert;
+  monitor?: Monitor;
   onPress?: () => void;
   onLongPress?: () => void;
   inset: boolean;
@@ -57,6 +65,10 @@ function Card({
   const where = isBudget(alert) ? 'Organization budget' : alert.projectName || projectOf(alert);
   // The gauge runs to 125% of the threshold, so the threshold mark sits at 80%.
   const fill = Math.min(ratio(alert, firing ? alert.value : alert.peak), 1.25) / 1.25;
+  const probe = isProbe(alert);
+  const target = monitor === undefined ? '' : probeTarget(monitor);
+  // The code the target answered with lives on the monitor, so it's only this alert's while the same failure fires.
+  const code = firing && monitor?.result === alert.result ? formatCode(alert.type, monitor?.code) : '';
 
   return (
     <Pressable
@@ -77,6 +89,7 @@ function Card({
           <StatusPill status={alert.status} />
           <StatusPill status={severityOf(alert)} />
           {isBudget(alert) && <StatusPill status="budget" />}
+          {probe && <StatusPill status={alert.type as ProbeType} />}
         </View>
         <Text style={[styles.time, { color: palette.foreground.tertiary }]}>
           {firing ? formatAgo(alert.$createdAt) : formatTime(alert.resolvedAt || alert.$updatedAt)}
@@ -88,26 +101,45 @@ function Card({
       <Text style={[styles.where, { color: palette.foreground.secondary }]} numberOfLines={1}>
         {metricLabel(alert)} · {where}
       </Text>
+      {target !== '' && (
+        <Text style={[styles.target, { color: palette.foreground.tertiary }]} numberOfLines={1} ellipsizeMode="middle">
+          {target}
+        </Text>
+      )}
       <View style={styles.reading}>
-        <Text style={[styles.comparison, { color: palette.foreground.primary }]}>{formatComparison(alert)}</Text>
-        {!firing && alert.resolvedAt !== null && (
+        <Text
+          style={[
+            styles.comparison,
+            { color: probe && firing ? palette.foreground.error : palette.foreground.primary },
+          ]}>
+          {formatComparison(alert)}
+          {code !== '' && ` · ${code}`}
+        </Text>
+        {!firing && alert.resolvedAt !== null ? (
           <Text style={[styles.duration, { color: palette.foreground.tertiary }]}>
             fired for {formatDuration(alert.$createdAt, alert.resolvedAt)}
           </Text>
+        ) : (
+          probe && (
+            <Text style={[styles.duration, { color: palette.foreground.tertiary }]}>{formatLatency(alert.value)}</Text>
+          )
         )}
       </View>
-      <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
-        <View
-          style={[
-            styles.fill,
-            {
-              width: `${fill * 100}%`,
-              backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
-            },
-          ]}
-        />
-        <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
-      </View>
+      {/* A probe has no threshold to measure the reading against. */}
+      {!probe && (
+        <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
+          <View
+            style={[
+              styles.fill,
+              {
+                width: `${fill * 100}%`,
+                backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
+              },
+            ]}
+          />
+          <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
+        </View>
+      )}
       {isAcknowledged(alert) && (
         <Text style={[styles.acknowledged, { color: palette.foreground.tertiary }]} numberOfLines={1}>
           {formatAcknowledged(alert)} · {formatAgo(alert.acknowledgedAt!)}
@@ -152,6 +184,10 @@ const styles = StyleSheet.create({
   },
   where: {
     fontSize: 14,
+  },
+  target: {
+    fontFamily: fonts.mono,
+    fontSize: 13,
   },
   reading: {
     flexDirection: 'row',

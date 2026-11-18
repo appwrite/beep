@@ -12,7 +12,7 @@ tags:
     env:
       LINK: beep://alerts
 - extendedWaitUntil:
-    visible: 2 firing · 1 acknowledged
+    visible: 3 firing · 2 acknowledged
     timeout: 10000
 # Acknowledge, for the team, without opening the alert.
 - longPressOn: Egress spike.*
@@ -26,14 +26,14 @@ tags:
 - assertVisible: Share link
 - tapOn: Acknowledge
 - extendedWaitUntil:
-    visible: 1 firing · 2 acknowledged
+    visible: 2 firing · 3 acknowledged
     timeout: 10000
 - assertVisible: Acknowledged by .* · just now
 # And take it back.
 - longPressOn: Egress spike.*
 - tapOn: Undo acknowledgement
 - extendedWaitUntil:
-    visible: 2 firing · 1 acknowledged
+    visible: 3 firing · 2 acknowledged
     timeout: 10000
 # Snooze this organization's pushes from the submenu, see it on Home, and resume from the same menu.
 - longPressOn: Egress spike.*

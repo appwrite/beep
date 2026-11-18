@@ -1,10 +1,10 @@
 import { Query } from 'react-native-appwrite';
 
-import { mockBudgetAlerts, mockMonitors, mockProjectAlerts } from '@/alerts/mock';
+import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
 import { type Alert, type AlertList, isBudget, type Monitor, type MonitorList } from '@/alerts/model';
 import { call, demo } from '@/appwrite/client';
 
-const samples = [...mockBudgetAlerts, ...mockProjectAlerts];
+const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
 
 /** The organization's alerts, budget and project alike, newest first. */
 export async function listAlerts(organizationId: string): Promise<Alert[]> {
