@@ -12,7 +12,7 @@ name: Alerts
     visible: 3 firing · 2 acknowledged
     timeout: 10000
 - assertVisible: Egress spike.*
-- assertVisible: Function executions.*
+- assertVisible: Checkout API health.*
 - tapOn: Egress spike.*
 - assertVisible: 6\.2 GB
 # Acknowledging is shared and reversible: the button turns into who has it, and Undo brings it back.
@@ -27,7 +27,22 @@ name: Alerts
 - assertNotVisible: Fired for
 - assertNotVisible: Adjust threshold
 - runFlow: helpers/back.yaml
+# A probe monitor's alert has no metric or threshold: it shows what the check found and what it checks.
+- tapOn: Checkout API health.*
+- assertVisible: Unexpected status code
+- assertVisible: HTTP 503 · 412 ms latency · peak 1\.84 s
+- scrollUntilVisible:
+    element: GET https://api\.checkout\.example\.com/v1/health
+    direction: DOWN
+    centerElement: true
+- assertVisible: 200, 204
+- assertNotVisible: .*threshold.*
+- runFlow: helpers/back.yaml
 # Firing for longer than its monitor's 24 hours: the alert says so and leads to the threshold.
+- scrollUntilVisible:
+    element: Function executions.*
+    direction: DOWN
+    centerElement: true
 - tapOn: Function executions.*
 # Its monitor's severity, as the console set it.
 - assertVisible: Error
@@ -38,18 +53,10 @@ name: Alerts
 - assertVisible: Adjust threshold
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
-# A probe monitor's alert has no metric or threshold: it shows what the check found and what it checks.
-- tapOn: Checkout API health.*
-- assertVisible: Unexpected status code
-- assertVisible: HTTP 503 · 412 ms latency · peak 1\.84 s
-- scrollUntilVisible:
-    element: GET https://api\.checkout\.example\.com/v1/health
-    direction: DOWN
-    centerElement: true
-- assertVisible: Any 2xx|200, 204
-- assertNotVisible: .*threshold.*
-- runFlow: helpers/back.yaml
 # A chip for each level in use narrows the list to it.
+- scrollUntilVisible:
+    element: 3 firing · 2 acknowledged
+    direction: UP
 - tapOn: Error
 - assertVisible: Function executions.*
 - assertNotVisible: Egress spike.*
