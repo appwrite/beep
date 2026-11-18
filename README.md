@@ -99,8 +99,10 @@ flowchart LR
 npm run format:check && npm run lint && npm run typecheck
 npm run test:unit
 npm run test:integration    # the real SDK against a fake server
-npm run test:e2e:android    # or test:e2e:ios; Maestro against a demo-mode dev build
+npm run test:e2e:android    # or test:e2e:ios
 ```
+
+End-to-end tests drive a development build with [Maestro](https://maestro.dev), so start `EXPO_PUBLIC_DEMO=1 npm start` first.
 
 [CI](.github/workflows/ci.yml) runs on pull requests and `main`. iOS end-to-end runs by hand or with the `e2e-ios` label.
 
@@ -108,11 +110,11 @@ npm run test:e2e:android    # or test:e2e:ios; Maestro against a demo-mode dev b
 
 Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep), sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release. The APK is a separate app, `io.appwrite.beep.preview`, because Play re-signs its builds and can't update a sideloaded APK; it installs beside the Play app.
 
-| Workflow                                       | Use                                                                                         |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| [`update.yml`](.github/workflows/update.yml)   | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production` |
-| [`play.yml`](.github/workflows/play.yml)       | Promote a version to another Play track, or `-f track=listing` for the store listing        |
-| [`testers.yml`](.github/workflows/testers.yml) | List, invite or remove TestFlight testers                                                   |
+| Workflow                                       | Use                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [`update.yml`](.github/workflows/update.yml)   | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'` |
+| [`play.yml`](.github/workflows/play.yml)       | Promote a version to another Play track, or `-f track=listing` for the store listing                                      |
+| [`testers.yml`](.github/workflows/testers.yml) | List, invite or remove TestFlight testers                                                                                 |
 
 Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` as an EAS file variable. Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand.
 
