@@ -1,6 +1,7 @@
 package io.appwrite.beep.notifications
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
@@ -35,9 +36,11 @@ class AlertPresentationDelegate(
             }
             val picture = downloadImage(image, connectTimeout = 3000, readTimeout = 4000) ?: return built
             val builder = AndroidNotification.Builder.recoverBuilder(context, built)
-            return builder.setLargeIcon(picture)
-                .setStyle(AndroidNotification.BigPictureStyle().bigPicture(picture).setSummaryText(data["message"]))
-                .build()
+            val expanded = AndroidNotification.BigPictureStyle()
+                .bigPicture(picture)
+                .bigLargeIcon(null as Bitmap?)
+                .setSummaryText(data["message"])
+            return builder.setLargeIcon(picture).setStyle(expanded).build()
         }
         // What a button did is a quiet report, not an alert, so it keeps the plain template without an urgency icon.
         if (data == null || data["type"] != "alert" || !data["outcome"].isNullOrEmpty()) {
