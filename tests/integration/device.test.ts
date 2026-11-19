@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 import { forgetDevice, register, registerDevice } from '@/push/device';
+import { registerUpdates } from '@/updates/push';
 
 import { fakeServer } from '../support/server';
 
@@ -12,6 +13,12 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key: string) => void store.delete(key)),
   };
 });
+
+// Product updates go to Beep's own project; these tests cover the console target.
+jest.mock('@/updates/push', () => ({
+  registerUpdates: jest.fn(async () => undefined),
+  forgetUpdates: jest.fn(async () => undefined),
+}));
 
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
@@ -56,6 +63,7 @@ describe('register', () => {
     await Promise.all([register('device-token'), register('device-token')]);
 
     expect(methods(calls)).toEqual(['POST', 'PUT']);
+    expect(registerUpdates).toHaveBeenCalledWith('device-token');
   });
 
   it('moves the existing target to a rotated token', async () => {

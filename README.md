@@ -22,7 +22,7 @@ Beep is for reading and triage. Anything else opens the console.
 - **Snooze** an organization's pushes while you handle an incident, from Settings, a push or the app icon.
 - **Long press** an alert or project for quick actions, or the app icon for shortcuts.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android.
-- **Updates**: the Appwrite changelog and ongoing Cloud incidents.
+- **Updates**: the Appwrite changelog and ongoing Cloud incidents. Tap a product update notification to read the entry, or turn these pushes off under Settings → Notifications → Product updates.
 - **iPad and foldables** get a dashboard layout that follows the window width.
 
 Sign in with your console account (GitHub, Google or email, with MFA). Settings are saved to the account, so they follow you across devices. Usage analytics go to Appwrite Analytics without IDs or names, and can be turned off in Settings.

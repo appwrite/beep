@@ -6,20 +6,26 @@ import { track } from '@/analytics/tracker';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
 import { showingScreens, takeHandOff } from '@/push/handoff';
-import { type AlertPush, readPush } from '@/push/payload';
+import { type Push, readNotification } from '@/push/payload';
 
-/** Opens the alert a tapped push names, at `beep://alerts/<alertId>`. */
+/** Route a tap after the signed-in navigator is ready. */
 function open(notification: Notifications.Notification) {
-  const push = readPush(notification);
+  const push = readNotification(notification);
   if (push !== null) {
     openPush(push);
   }
 }
 
-function openPush(push: AlertPush) {
+function openPush(push: Push) {
   // Out of any open sheet first, so an alert tapped while Settings is open doesn't open inside it.
   if (router.canDismiss()) {
     router.dismissAll();
+  }
+  if (push.type === 'changelog') {
+    void queryClient.invalidateQueries({ queryKey: ['updates'] });
+    router.navigate({ pathname: '/updates/[slug]', params: { slug: push.slug } }, { withAnchor: true });
+    Notifications.clearLastNotificationResponse();
+    return;
   }
   router.navigate(
     {
@@ -71,9 +77,11 @@ export function usePush() {
       }
     });
 
-    // A push means the alert list has moved on, whichever screen is showing.
-    const received = Notifications.addNotificationReceivedListener(() => {
-      queryClient.invalidateQueries({ queryKey: ['alerts'] });
+    // Refresh the affected tab even when another screen is showing.
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      queryClient.invalidateQueries({
+        queryKey: [readNotification(notification)?.type === 'changelog' ? 'updates' : 'alerts'],
+      });
     });
 
     return () => {

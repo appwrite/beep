@@ -1,11 +1,15 @@
 package io.appwrite.beep.notifications
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
 import android.util.Log
 import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationBehaviorRecord
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
+import expo.modules.notifications.notifications.presentation.builders.downloadImage
 import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
 import expo.modules.notifications.service.delegates.SharedPreferencesNotificationCategoriesStore
@@ -25,7 +29,10 @@ class AlertPresentationDelegate(
         notificationBehavior: NotificationBehaviorRecord?,
     ): AndroidNotification {
         val built = super.createNotification(notification, notificationBehavior)
-        val data = alertData(notification)
+        val data = notificationData(notification)
+        if (data?.get("type") == "changelog") {
+            return withCover(built, data["image"]) ?: built
+        }
         // What a button did is a quiet report, not an alert, so it keeps the plain template without an urgency icon.
         if (data == null || data["type"] != "alert" || !data["outcome"].isNullOrEmpty()) {
             return built
@@ -44,10 +51,32 @@ class AlertPresentationDelegate(
     }
 
     /**
+     * Shows the article's cover once: as the thumbnail while collapsed and as the full-width picture once expanded,
+     * never both. Android 12+ moves the picture between the two itself; older versions get a large icon that the
+     * expanded style hides.
+     */
+    private suspend fun withCover(built: AndroidNotification, url: String?): AndroidNotification? {
+        val image = url?.let(Uri::parse) ?: return null
+        if (image.scheme != "https" || image.host != "appwrite.io" || image.path != "/og/cover.jpg") {
+            return null
+        }
+        val picture = downloadImage(image, connectTimeout = 3000, readTimeout = 4000) ?: return null
+        val builder = AndroidNotification.Builder.recoverBuilder(context, built)
+        val style = AndroidNotification.BigPictureStyle().bigPicture(picture)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            style.showBigPictureWhenCollapsed(true)
+        } else {
+            builder.setLargeIcon(picture)
+            style.bigLargeIcon(null as Bitmap?)
+        }
+        return builder.setStyle(style).build()
+    }
+
+    /**
      * The alert's fields: a server push carries them as the FCM message's data, read through the trigger's bundle so
      * no Firebase types are needed here, and a notification the app posts itself carries them as its JSON body.
      */
-    private fun alertData(notification: Notification): Map<String, String?>? {
+    private fun notificationData(notification: Notification): Map<String, String?>? {
         val request = notification.notificationRequest
         val trigger = request.trigger as? FirebaseNotificationTrigger
         if (trigger != null) {

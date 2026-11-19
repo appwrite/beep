@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 
 import { handleAction, registerCategories } from '@/push/actions';
 import { handOff, hasScreens } from '@/push/handoff';
-import { readPush } from '@/push/payload';
+import { readNotification } from '@/push/payload';
 
 /**
  * Runs an alert push's buttons wherever the press lands, from the app's entry so it's ready before any screen:
@@ -27,7 +27,7 @@ function respond(response: Notifications.NotificationResponse | null) {
   }
   if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
     // A runtime with screens opens the tap in `usePush`; one without leaves it for the runtime the tap starts.
-    const push = readPush(response.notification);
+    const push = readNotification(response.notification);
     if (!hasScreens() && push !== null) {
       handOff(push);
     }
