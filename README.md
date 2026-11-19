@@ -118,4 +118,4 @@ Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate
 
 Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` as an EAS file variable. Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand.
 
-The banner and Play images are rendered from [`docs/banner.html`](docs/banner.html) and [`docs/play.html`](docs/play.html).
+The banner is rendered from [`docs/banner.html`](docs/banner.html), and the App Store and Google Play images from [`docs/store.html`](docs/store.html): the App Store's are in `fastlane/screenshots`, Google Play's in `fastlane/metadata/android`.

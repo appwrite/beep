@@ -1,0 +1,334 @@
+<!doctype html>
+<!--
+  The App Store and Google Play listing images.
+
+  ?set=iphone&shot=home    1320x2868  App Store, iPhone 6.9"
+  ?set=ipad&shot=home      2064x2752  App Store, iPad 13"
+  ?set=android&shot=home   1080x1920  Google Play, phone
+  ?set=feature             1024x500   Google Play, feature graphic
+
+  Open at the set's size and screenshot at 1x. Each shot frames the capture in screenshots/store/<set>-<shot>.png,
+  taken from a development build in demo mode with the system in dark mode and the clock at 9:41.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Beep store listing</title>
+    <style>
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Regular.ttf');
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: 'Aeonik Pro';
+        src: url('../assets/fonts/AeonikPro-Medium.ttf');
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: 'Aeonik Fono';
+        src: url('fonts/AeonikFono-Medium.woff2');
+        font-weight: 500;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: var(--w);
+        height: var(--h);
+        overflow: hidden;
+        color: #ededf0;
+        font-family: 'Aeonik Pro';
+        background: #19191c;
+      }
+
+      /* The brand lights: one tone hanging off each lower corner, never meeting, as on the website's hero. */
+      .light {
+        position: absolute;
+        width: calc(var(--w) * 1.1);
+        height: calc(var(--w) * 1.5);
+        bottom: calc(var(--w) * -0.62);
+      }
+      .light.pink {
+        left: calc(var(--w) * -0.62);
+        background: radial-gradient(
+          ellipse at center,
+          rgba(253, 54, 110, 0.34) 0%,
+          rgba(253, 54, 110, 0.12) 38%,
+          transparent 72%
+        );
+      }
+      .light.purple {
+        right: calc(var(--w) * -0.62);
+        background: radial-gradient(
+          ellipse at center,
+          rgba(124, 103, 254, 0.3) 0%,
+          rgba(124, 103, 254, 0.1) 40%,
+          transparent 74%
+        );
+      }
+      /* A neutral lift behind the device, so its dark frame separates from the page. */
+      .lift {
+        position: absolute;
+        left: 0;
+        width: 100%;
+        background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.055) 0%, transparent 68%);
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.07;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='320'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+      }
+
+      header {
+        position: absolute;
+      }
+      .eyebrow {
+        display: block;
+        color: #adadb0;
+        font-family: 'Aeonik Fono';
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      h1 {
+        font-weight: 400;
+        letter-spacing: -0.025em;
+        line-height: 1.04;
+        white-space: nowrap;
+      }
+      h1 span {
+        color: #fd366e;
+      }
+
+      /* Devices are drawn, not photographed: a metal rim, a black border and the capture behind its glass. */
+      .device {
+        position: absolute;
+      }
+      .rim {
+        background: linear-gradient(140deg, #6f6f76 0%, #3a3a3f 22%, #232326 55%, #55555b 100%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      }
+      .glass {
+        position: relative;
+        background: #000;
+      }
+      .glass img {
+        display: block;
+        width: 100%;
+      }
+      .island,
+      .camera {
+        position: absolute;
+        left: 50%;
+        background: #000;
+        transform: translateX(-50%);
+      }
+      .camera {
+        border-radius: 50%;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .button {
+        position: absolute;
+        background: linear-gradient(180deg, #55555b, #2c2c30);
+      }
+
+      /* The feature graphic shows the app's screens as bare panels: Google Play asks for no device in it. */
+      .feature .light {
+        width: calc(var(--w) * 0.86);
+        height: calc(var(--w) * 0.7);
+        bottom: calc(var(--w) * -0.36);
+      }
+      .feature .light.pink {
+        left: calc(var(--w) * -0.34);
+      }
+      .feature .light.purple {
+        right: calc(var(--w) * -0.34);
+      }
+      .feature .logo {
+        position: absolute;
+        left: 64px;
+        top: 118px;
+        height: 30px;
+      }
+      .feature h1 {
+        position: absolute;
+        left: 64px;
+        top: 196px;
+        font-size: 62px;
+      }
+      /* The panels fade out together, so the one in front never lets the one behind show through. */
+      .panels {
+        position: absolute;
+        inset: 0;
+        -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
+        mask-image: linear-gradient(to bottom, #000 58%, transparent 96%);
+      }
+      .panel {
+        position: absolute;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 0;
+        border-radius: 26px 26px 0 0;
+        background: #19191c;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+      }
+      .panel img {
+        display: block;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // Everything a set needs: the image's size, the type scale, and the device's proportions as shares of its
+      // screen's width.
+      const sets = {
+        iphone: {
+          width: 1320,
+          height: 2868,
+          top: 196,
+          eyebrow: 40,
+          title: 122,
+          gap: 30,
+          deviceTop: 628,
+          screen: 960,
+          radius: 0.141,
+          border: 0.017,
+          rim: 0.009,
+          buttons: [
+            ['left', 0.335, 0.07],
+            ['left', 0.47, 0.135],
+            ['left', 0.635, 0.135],
+            ['right', 0.56, 0.215],
+          ],
+        },
+        ipad: {
+          width: 2064,
+          height: 2752,
+          top: 190,
+          eyebrow: 46,
+          title: 150,
+          gap: 34,
+          deviceTop: 720,
+          screen: 1640,
+          radius: 0.018,
+          border: 0.034,
+          rim: 0.004,
+          fade: 330,
+        },
+        android: {
+          width: 1080,
+          height: 1920,
+          top: 92,
+          eyebrow: 30,
+          title: 88,
+          gap: 20,
+          deviceTop: 398,
+          screen: 836,
+          radius: 0.085,
+          border: 0.016,
+          rim: 0.006,
+          camera: { size: 0.034, top: 0.044 },
+          fade: 250,
+        },
+        feature: { width: 1024, height: 500 },
+      };
+      // The eyebrow, then the headline's two lines. The headline ends in the brand's underscore.
+      const shots = {
+        home: ['Appwrite Beep', 'Appwrite Cloud,', 'at a glance'],
+        push: ['Notifications', 'Know the moment', 'a monitor fires'],
+        alerts: ['Alerts', 'See everything', 'that’s firing'],
+        alert: ['Triage', 'Know how bad', 'it really is'],
+        project: ['Projects', 'Usage for', 'every project'],
+        updates: ['Updates', 'Keep up with', 'every release'],
+        critical: ['Critical alerts', 'Ring through', 'silent mode'],
+        snooze: ['Snooze', 'Quiet the noise', 'while you fix it'],
+      };
+
+      const query = new URLSearchParams(location.search);
+      const name = query.get('set') ?? 'iphone';
+      const shot = query.get('shot') ?? 'home';
+      const set = sets[name];
+      const px = (value) => `${Math.round(value)}px`;
+      document.body.style.setProperty('--w', px(set.width));
+      document.body.style.setProperty('--h', px(set.height));
+
+      if (name === 'feature') {
+        // Each panel is a capture from below its status bar, so it reads as the app and not as a phone.
+        const panel = (file, left, top, width) => `
+          <div class="panel" style="left: ${px(left)}; top: ${px(top)}; width: ${px(width)}; height: ${px(500 - top)}">
+            <img src="screenshots/store/${file}.png" alt="" style="margin-top: ${px(-width * 0.125)}" />
+          </div>`;
+        document.body.className = 'feature';
+        document.body.innerHTML = `
+          <div class="light pink"></div>
+          <div class="light purple"></div>
+          <div class="grain"></div>
+          <img class="logo" src="../assets/brand/logo-dark.svg" alt="" />
+          <h1>Appwrite Cloud,<br />at a glance<span>_</span></h1>
+          <div class="panels">
+            ${panel('android-alerts', 540, 118, 250)}
+            ${panel('android-home', 716, 58, 268)}
+          </div>`;
+      } else {
+        frame();
+      }
+
+      function frame() {
+        const [eyebrow, first, second] = shots[shot];
+        const border = set.screen * set.border;
+        const rim = set.screen * set.rim;
+        const radius = set.screen * set.radius;
+        const outer = set.screen + 2 * (border + rim);
+        const left = (set.width - outer) / 2;
+        // A device taller than the image runs off the bottom, and fades out before the edge so no line of its text is
+        // cut in half.
+        const visible = set.height - set.deviceTop;
+        const mask = set.fade
+          ? `linear-gradient(to bottom, #000 ${px(visible - set.fade)}, transparent ${px(visible - 24)})`
+          : 'none';
+
+        const island = set.island
+          ? `<i class="island" style="top: ${px(set.screen * set.island.top)}; width: ${px(set.screen * set.island.width)};
+              height: ${px(set.screen * set.island.height)}; border-radius: ${px(set.screen * set.island.height)}"></i>`
+          : '';
+        const camera = set.camera
+          ? `<i class="camera" style="top: ${px(set.screen * set.camera.top)}; width: ${px(set.screen * set.camera.size)};
+              height: ${px(set.screen * set.camera.size)}"></i>`
+          : '';
+        const buttons = (set.buttons ?? [])
+          .map(
+            ([side, top, height]) =>
+              `<i class="button" style="${side}: ${px(-rim * 0.45)}; top: ${px(set.screen * top)}; width: ${px(rim)};
+                height: ${px(set.screen * height)}; border-radius: ${px(rim / 2)}"></i>`,
+          )
+          .join('');
+
+        document.body.innerHTML = `
+          <div class="light pink"></div>
+          <div class="light purple"></div>
+          <div class="lift" style="top: ${px(set.deviceTop - set.width * 0.32)}; height: ${px(set.width * 1.3)}"></div>
+          <div class="grain"></div>
+          <header style="left: ${px(left)}; top: ${px(set.top)}">
+            <span class="eyebrow" style="font-size: ${px(set.eyebrow)}; margin-bottom: ${px(set.gap)}">${eyebrow}</span>
+            <h1 style="font-size: ${px(set.title)}">${first}<br />${second}<span>_</span></h1>
+          </header>
+          <div class="device" style="left: ${px(left)}; top: ${px(set.deviceTop)}; width: ${px(outer)};
+            -webkit-mask-image: ${mask}; mask-image: ${mask}">
+            ${buttons}
+            <div class="rim" style="position: relative; padding: ${px(rim)}; border-radius: ${px(radius + border + rim)}">
+              <div class="glass" style="padding: ${px(border)}; border-radius: ${px(radius + border)}">
+                <img src="screenshots/store/${name}-${shot}.png" alt="" style="border-radius: ${px(radius)}" />
+                ${island}${camera}
+              </div>
+            </div>
+          </div>`;
+      }
+    </script>
+  </body>
+</html>
