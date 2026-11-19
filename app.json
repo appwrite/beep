@@ -124,7 +124,8 @@
         {
           "enabled": false
         }
-      ]
+      ],
+      "./plugins/portrait-optional"
     ],
     "experiments": {
       "typedRoutes": true,
