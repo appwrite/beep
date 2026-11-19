@@ -3,9 +3,10 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { AppwriteException, ID } from 'react-native-appwrite';
 
-import { account, bundleId, call, demo } from '@/appwrite/client';
+import { account, bundleId, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
 import { readPush } from '@/push/payload';
+import { forgetUpdates, registerUpdates } from '@/updates/push';
 
 /** This install's push target on the console project. */
 const targetKey = 'pushTarget';
@@ -73,38 +74,24 @@ async function save(token: string): Promise<void> {
   if (demo) {
     return;
   }
+  // Product updates are a separate project; a failure there never blocks alert pushes.
+  void registerUpdates(token).catch((error: Error) =>
+    console.warn('Product updates registration failed:', error.message),
+  );
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (targetId !== null) {
     try {
       await account.updatePushTarget({ targetId, identifier: token, ...apns });
+      return;
     } catch (error) {
       // The target went with an earlier session; register afresh.
       if (!(error instanceof AppwriteException && error.code === 404)) {
         throw error;
       }
-      return createTarget(token);
     }
-    await enroll(targetId);
-    return;
   }
-  await createTarget(token);
-}
-
-/**
- * Subscribes this install to changelog pushes, so only Beep versions that open them get them. The console project
- * has no messaging API, so Cloud does it for the target. It fails until Cloud's first changelog poll, and the next
- * registration tries again.
- */
-async function enroll(targetId: string): Promise<void> {
-  await call('put', `/account/targets/${encodeURIComponent(targetId)}/changelog`).catch((error: Error) =>
-    console.warn('Changelog subscription failed:', error.message),
-  );
-}
-
-async function createTarget(token: string): Promise<void> {
   const target = await account.createPushTarget({ targetId: ID.unique(), identifier: token, ...apns });
   await SecureStore.setItemAsync(targetKey, target.$id);
-  await enroll(target.$id);
 }
 
 /**
@@ -127,4 +114,5 @@ export async function registerDevice(ask = true): Promise<Permission> {
 /** Signing out deletes the session and, with it, the target on the server; this forgets the local ID. */
 export async function forgetDevice(): Promise<void> {
   await SecureStore.deleteItemAsync(targetKey);
+  await forgetUpdates().catch((error: Error) => console.warn('Product updates sign-out failed:', error.message));
 }

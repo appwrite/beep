@@ -14,7 +14,7 @@ import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
-import { loadProductUpdates, saveProductUpdates, snoozeOf } from '@/settings/prefs';
+import { snoozeOf } from '@/settings/prefs';
 import { formatUntil } from '@/settings/snooze';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { useSnooze } from '@/settings/use-snooze';
@@ -22,6 +22,7 @@ import { deviceName, settingsName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
+import { productUpdates as loadProductUpdates, setProductUpdates } from '@/updates/push';
 
 const permissionLabels: Record<Permission, string> = {
   granted: 'Allowed',
@@ -43,7 +44,7 @@ export default function Settings() {
   const client = useQueryClient();
   const productUpdates = useQuery({ queryKey: ['productUpdates'], queryFn: loadProductUpdates });
   const saveUpdates = useMutation({
-    mutationFn: saveProductUpdates,
+    mutationFn: setProductUpdates,
     onSuccess: (_, enabled) => client.setQueryData(['productUpdates'], enabled),
     onError: (error) => Alert.alert('Couldn’t save product updates', error.message),
   });
@@ -132,7 +133,7 @@ export default function Settings() {
         />
         <Row
           title="Product updates"
-          subtitle="Notify me when Appwrite publishes a changelog entry"
+          subtitle="Notify this device when Appwrite publishes a changelog entry"
           accessory={
             <Toggle
               accessibilityLabel="Product updates"

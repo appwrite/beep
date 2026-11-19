@@ -92,31 +92,6 @@ function running(snoozes: Record<string, string>, now: Date): Record<string, str
 
 let demoPrefs: Models.Preferences = { theme: 'dark' };
 
-export async function loadProductUpdates(): Promise<boolean> {
-  const prefs = demo ? demoPrefs : await account.getPrefs();
-  return (prefs as Record<string, unknown>).beepProductUpdates !== false;
-}
-
-// Account preference writes replace the entire document. Serialize writes from this runtime so a
-// changelog opt-out and an incident setting changed together both survive.
-let saving = Promise.resolve();
-function patchPrefs(fields: Record<string, unknown>): Promise<void> {
-  const write = saving.then(async () => {
-    const prefs = { ...(demo ? demoPrefs : await account.getPrefs()), ...fields };
-    if (demo) {
-      demoPrefs = prefs;
-    } else {
-      await account.updatePrefs({ prefs });
-    }
-  });
-  saving = write.catch(() => undefined);
-  return write;
-}
-
-export function saveProductUpdates(enabled: boolean): Promise<void> {
-  return patchPrefs({ beepProductUpdates: enabled });
-}
-
 export async function loadPrefs(): Promise<BeepPrefs> {
   return readPrefs(demo ? demoPrefs : await account.getPrefs());
 }
@@ -126,7 +101,13 @@ export async function loadPrefs(): Promise<BeepPrefs> {
  * every other key (the console's own settings) as it is.
  */
 export async function savePrefs(beep: BeepPrefs): Promise<BeepPrefs> {
-  await patchPrefs({ beep });
+  const current = demo ? demoPrefs : await account.getPrefs();
+  const prefs = { ...current, beep };
+  if (demo) {
+    demoPrefs = prefs;
+  } else {
+    await account.updatePrefs({ prefs });
+  }
   return beep;
 }
 

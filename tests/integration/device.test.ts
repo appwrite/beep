@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 import { forgetDevice, register, registerDevice } from '@/push/device';
+import { registerUpdates } from '@/updates/push';
 
 import { fakeServer } from '../support/server';
 
@@ -12,6 +13,12 @@ jest.mock('expo-secure-store', () => {
     deleteItemAsync: jest.fn(async (key: string) => void store.delete(key)),
   };
 });
+
+// Product updates go to Beep's own project; these tests cover the console target.
+jest.mock('@/updates/push', () => ({
+  registerUpdates: jest.fn(async () => undefined),
+  forgetUpdates: jest.fn(async () => undefined),
+}));
 
 jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
@@ -31,7 +38,6 @@ const token = jest.mocked(Notifications.getDevicePushTokenAsync);
 
 function targets() {
   return fakeServer((call) => {
-    if (call.path.endsWith('/changelog')) return { status: 204, body: {} };
     if (call.method === 'POST' && call.path === '/account/targets/push') {
       return { status: 201, body: { $id: 'target-1' } };
     }
@@ -56,7 +62,8 @@ describe('register', () => {
 
     await Promise.all([register('device-token'), register('device-token')]);
 
-    expect(methods(calls)).toEqual(['POST', 'PUT', 'PUT', 'PUT']);
+    expect(methods(calls)).toEqual(['POST', 'PUT']);
+    expect(registerUpdates).toHaveBeenCalledWith('device-token');
   });
 
   it('moves the existing target to a rotated token', async () => {
@@ -65,13 +72,12 @@ describe('register', () => {
     await register('first');
     await register('second');
 
-    expect(calls[2]).toMatchObject({ method: 'PUT', body: { identifier: 'second' } });
+    expect(calls[1]).toMatchObject({ method: 'PUT', body: { identifier: 'second' } });
   });
 
   it('registers afresh when the target went with an earlier session', async () => {
     let gone = false;
     const calls = fakeServer((call) => {
-      if (call.path.endsWith('/changelog')) return { status: 204, body: {} };
       if (call.method === 'POST') {
         return { status: 201, body: { $id: gone ? 'target-2' : 'target-1' } };
       }
@@ -82,7 +88,7 @@ describe('register', () => {
     gone = true;
     await register('second');
 
-    expect(methods(calls)).toEqual(['POST', 'PUT', 'PUT', 'POST', 'PUT']);
+    expect(methods(calls)).toEqual(['POST', 'PUT', 'POST']);
   });
 
   it('runs the next registration after one fails', async () => {
@@ -94,7 +100,7 @@ describe('register', () => {
 
     await expect(register('bad')).rejects.toThrow('Failed');
     await expect(register('good')).resolves.toBeUndefined();
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(2);
   });
 });
 
