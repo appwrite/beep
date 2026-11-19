@@ -33,7 +33,7 @@ export type ProjectScope = { id: string; region: string };
  * host, project routes on the project's regional host.
  */
 export function call<T>(
-  method: 'get' | 'post' | 'patch' | 'delete',
+  method: 'get' | 'post' | 'patch' | 'put' | 'delete',
   path: string,
   payload: Record<string, unknown> = {},
   project?: ProjectScope,

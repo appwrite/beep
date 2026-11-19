@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { AppwriteException, ID } from 'react-native-appwrite';
 
-import { account, bundleId, demo } from '@/appwrite/client';
+import { account, bundleId, call, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
 import { readPush } from '@/push/payload';
 
@@ -77,16 +77,29 @@ async function save(token: string): Promise<void> {
   if (targetId !== null) {
     try {
       await account.updatePushTarget({ targetId, identifier: token, ...apns });
-      return;
     } catch (error) {
       // The target went with an earlier session; register afresh.
       if (!(error instanceof AppwriteException && error.code === 404)) {
         throw error;
       }
+      return createTarget(token);
     }
+    await enroll(targetId);
+    return;
   }
+  await createTarget(token);
+}
+
+async function enroll(targetId: string): Promise<void> {
+  await call('put', `/account/targets/${encodeURIComponent(targetId)}/changelog`).catch((error: Error) =>
+    console.warn('Changelog registration failed:', error.message),
+  );
+}
+
+async function createTarget(token: string): Promise<void> {
   const target = await account.createPushTarget({ targetId: ID.unique(), identifier: token, ...apns });
   await SecureStore.setItemAsync(targetKey, target.$id);
+  await enroll(target.$id);
 }
 
 /**

@@ -1,6 +1,6 @@
 import { Storage } from 'expo-sqlite/kv-store';
 
-import type { AlertPush } from '@/push/payload';
+import type { Push } from '@/push/payload';
 
 /**
  * A tap on a notification can reach a JavaScript runtime with no screens: on Android, a button pressed while the app
@@ -21,19 +21,19 @@ export function hasScreens(): boolean {
   return screens;
 }
 
-export function handOff(push: AlertPush, now: number = Date.now()): void {
+export function handOff(push: Push, now: number = Date.now()): void {
   Storage.setItemSync(key, JSON.stringify({ push, at: now }));
 }
 
 /** The push a screenless runtime left in the last few minutes, if any, forgotten once taken. */
-export function takeHandOff(now: number = Date.now()): AlertPush | null {
+export function takeHandOff(now: number = Date.now()): Push | null {
   const stored = Storage.getItemSync(key);
   if (stored === null) {
     return null;
   }
   Storage.removeItemSync(key);
   try {
-    const { push, at } = JSON.parse(stored) as { push: AlertPush; at: number };
+    const { push, at } = JSON.parse(stored) as { push: Push; at: number };
     return now - at < fresh ? push : null;
   } catch {
     return null;

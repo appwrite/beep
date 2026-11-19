@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,7 +14,7 @@ import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
-import { snoozeOf } from '@/settings/prefs';
+import { loadProductUpdates, saveProductUpdates, snoozeOf } from '@/settings/prefs';
 import { formatUntil } from '@/settings/snooze';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { useSnooze } from '@/settings/use-snooze';
@@ -40,6 +40,13 @@ export default function Settings() {
   const { user, signOut } = useSession();
   const { organizations, organization } = useOrganization();
   const { prefs, update } = usePrefs();
+  const client = useQueryClient();
+  const productUpdates = useQuery({ queryKey: ['productUpdates'], queryFn: loadProductUpdates });
+  const saveUpdates = useMutation({
+    mutationFn: saveProductUpdates,
+    onSuccess: (_, enabled) => client.setQueryData(['productUpdates'], enabled),
+    onError: (error) => Alert.alert('Couldn’t save product updates', error.message),
+  });
   const { snooze } = useSnooze();
   const [permission, setPermission] = useState<Permission | null>(null);
   const [critical, setCritical] = useState<Critical | null>(null);
@@ -122,6 +129,18 @@ export default function Settings() {
           subtitle="Pause notifications while you handle an incident"
           value={snooze === null ? 'Off' : `Until ${formatUntil(snooze.until)}`}
           onPress={() => router.push('/snooze')}
+        />
+        <Row
+          title="Product updates"
+          subtitle="Notify me when Appwrite publishes a changelog entry"
+          accessory={
+            <Toggle
+              accessibilityLabel="Product updates"
+              disabled={productUpdates.data === undefined || saveUpdates.isPending}
+              value={saveUpdates.isPending ? saveUpdates.variables : (productUpdates.data ?? true)}
+              onValueChange={(enabled) => saveUpdates.mutate(enabled)}
+            />
+          }
         />
         <Row
           title="Resolved alerts"

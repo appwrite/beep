@@ -1,6 +1,6 @@
 import type { Notification } from 'expo-notifications';
 
-import { readPush } from '@/push/payload';
+import { readNotification, readPush } from '@/push/payload';
 
 const data = {
   type: 'alert',
@@ -66,5 +66,22 @@ describe('readPush', () => {
     ['a numeric alert ID', { ...data, alertId: 1 }],
   ])('ignores %s', (_, content) => {
     expect(readPush(notification(null, content))).toBeNull();
+  });
+});
+
+describe('changelog notifications', () => {
+  const data = { type: 'changelog', slug: '2026-11-18-1' };
+
+  it.each([
+    notification({ type: 'push', payload: { data } }),
+    notification({ type: 'push', remoteMessage: { data } }),
+    notification(null, data),
+  ])('opens the article using the provider payload', (push) => {
+    expect(readNotification(push)).toEqual(data);
+    expect(readPush(push)).toBeNull();
+  });
+
+  it.each(['', '../settings', 'https://appwrite.io', null])('ignores an invalid slug %s', (slug) => {
+    expect(readNotification(notification(null, { ...data, slug }))).toBeNull();
   });
 });

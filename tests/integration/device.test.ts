@@ -31,6 +31,7 @@ const token = jest.mocked(Notifications.getDevicePushTokenAsync);
 
 function targets() {
   return fakeServer((call) => {
+    if (call.path.endsWith('/changelog')) return { status: 204, body: {} };
     if (call.method === 'POST' && call.path === '/account/targets/push') {
       return { status: 201, body: { $id: 'target-1' } };
     }
@@ -55,7 +56,7 @@ describe('register', () => {
 
     await Promise.all([register('device-token'), register('device-token')]);
 
-    expect(methods(calls)).toEqual(['POST', 'PUT']);
+    expect(methods(calls)).toEqual(['POST', 'PUT', 'PUT', 'PUT']);
   });
 
   it('moves the existing target to a rotated token', async () => {
@@ -64,12 +65,13 @@ describe('register', () => {
     await register('first');
     await register('second');
 
-    expect(calls[1]).toMatchObject({ method: 'PUT', body: { identifier: 'second' } });
+    expect(calls[2]).toMatchObject({ method: 'PUT', body: { identifier: 'second' } });
   });
 
   it('registers afresh when the target went with an earlier session', async () => {
     let gone = false;
     const calls = fakeServer((call) => {
+      if (call.path.endsWith('/changelog')) return { status: 204, body: {} };
       if (call.method === 'POST') {
         return { status: 201, body: { $id: gone ? 'target-2' : 'target-1' } };
       }
@@ -80,7 +82,7 @@ describe('register', () => {
     gone = true;
     await register('second');
 
-    expect(methods(calls)).toEqual(['POST', 'PUT', 'POST']);
+    expect(methods(calls)).toEqual(['POST', 'PUT', 'PUT', 'POST', 'PUT']);
   });
 
   it('runs the next registration after one fails', async () => {
@@ -92,7 +94,7 @@ describe('register', () => {
 
     await expect(register('bad')).rejects.toThrow('Failed');
     await expect(register('good')).resolves.toBeUndefined();
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 });
 

@@ -19,7 +19,29 @@ export default function UpdateDetail() {
   const update = updates.data?.find((entry) => entry.slug === slug);
 
   if (update === undefined) {
-    return <View style={{ flex: 1, backgroundColor: palette.background.default }} />;
+    return (
+      <View style={[styles.content, { flex: 1, backgroundColor: palette.background.default }]}>
+        <Text style={{ color: palette.foreground.secondary }}>
+          {updates.isFetching
+            ? 'Loading update…'
+            : updates.isError
+              ? 'Couldn’t load this update.'
+              : 'This update is no longer in the latest changelog.'}
+        </Text>
+        {!updates.isFetching && (
+          <>
+            <Button title="Try again" onPress={() => void updates.refetch()} />
+            <Button
+              title="Read on appwrite.io"
+              variant="secondary"
+              onPress={() =>
+                WebBrowser.openBrowserAsync(`https://appwrite.io/changelog/entry/${encodeURIComponent(slug)}`)
+              }
+            />
+          </>
+        )}
+      </View>
+    );
   }
 
   const paragraph = { color: palette.foreground.secondary, fontSize: 16, lineHeight: 24 };

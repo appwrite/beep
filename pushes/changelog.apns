@@ -1,0 +1,4 @@
+{
+  "aps": { "alert": { "title": "Appwrite changelog", "body": "Set up APNs for an iOS app with one CLI command" } },
+  "data": { "type": "changelog", "slug": "apns" }
+}
