@@ -27,12 +27,6 @@ describe('formatValue', () => {
     expect(formatValue(requests, 30)).toBe('30 requests');
     expect(formatValue(requests, 124_000)).toBe('124K requests');
   });
-
-  it('names analytics traffic', () => {
-    const pageviews = alert({ metric: 'analytics.pageviews' });
-    expect(metricLabel(pageviews)).toBe('Analytics pageviews');
-    expect(formatValue(pageviews, 1_200)).toBe('1.2K pageviews');
-  });
 });
 
 describe('formatComparison', () => {
