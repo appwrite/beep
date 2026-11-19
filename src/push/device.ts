@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { AppwriteException, ID } from 'react-native-appwrite';
 
-import { account, bundleId, demo, messaging } from '@/appwrite/client';
+import { account, bundleId, call, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
 import { readPush } from '@/push/payload';
 
@@ -91,17 +91,14 @@ async function save(token: string): Promise<void> {
 }
 
 /**
- * Subscribes this install to the console's changelog topic, so only Beep versions that open changelog pushes get
- * them. The subscriber reuses the target's ID, so a repeat is a 409 and the topic going with the target cleans up.
+ * Subscribes this install to changelog pushes, so only Beep versions that open them get them. The console project
+ * has no messaging API, so Cloud does it for the target. It fails until Cloud's first changelog poll, and the next
+ * registration tries again.
  */
 async function enroll(targetId: string): Promise<void> {
-  try {
-    await messaging.createSubscriber({ topicId: 'changelog', subscriberId: targetId, targetId });
-  } catch (error) {
-    if (!(error instanceof AppwriteException && error.code === 409)) {
-      console.warn('Changelog subscription failed:', (error as Error).message);
-    }
-  }
+  await call('put', `/account/targets/${encodeURIComponent(targetId)}/changelog`).catch((error: Error) =>
+    console.warn('Changelog subscription failed:', error.message),
+  );
 }
 
 async function createTarget(token: string): Promise<void> {
