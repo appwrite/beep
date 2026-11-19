@@ -35,6 +35,8 @@ const metrics: Record<string, Metric> = {
   'dedicatedDatabases.qps': { label: 'Queries per second', unit: 'count', suffix: 'QPS' },
   'dedicatedDatabases.iopsRead': { label: 'Read IOPS', unit: 'count', suffix: 'IOPS' },
   'dedicatedDatabases.iopsWrite': { label: 'Write IOPS', unit: 'count', suffix: 'IOPS' },
+  'analytics.events': { label: 'Analytics events', unit: 'count', suffix: 'events' },
+  'analytics.pageviews': { label: 'Analytics pageviews', unit: 'count', suffix: 'pageviews' },
 };
 
 /**
