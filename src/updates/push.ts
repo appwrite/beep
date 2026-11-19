@@ -49,10 +49,14 @@ export async function setProductUpdates(enabled: boolean): Promise<void> {
 /** Signing out of Beep stops product updates too: deleting the target removes its subscription. */
 export async function forgetUpdates(): Promise<void> {
   const targetId = await SecureStore.getItemAsync(targetKey);
-  await SecureStore.deleteItemAsync(targetKey);
-  if (!demo && targetId !== null) {
+  if (targetId === null) {
+    return;
+  }
+  // The ID is kept until the server has let go of the target, so a failed delete can be retried.
+  if (!demo) {
     await account.deletePushTarget({ targetId }).catch(ignore(401, 404));
   }
+  await SecureStore.deleteItemAsync(targetKey);
 }
 
 /** This install's push target, moved to a rotated token, or created with a new anonymous session if it's gone. */
