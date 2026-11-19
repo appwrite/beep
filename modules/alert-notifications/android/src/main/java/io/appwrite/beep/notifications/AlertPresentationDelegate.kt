@@ -2,10 +2,12 @@ package io.appwrite.beep.notifications
 
 import android.content.Context
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.Log
 import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationBehaviorRecord
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
+import expo.modules.notifications.notifications.presentation.builders.downloadImage
 import expo.modules.notifications.service.NotificationsService
 import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
 import expo.modules.notifications.service.delegates.SharedPreferencesNotificationCategoriesStore
@@ -25,7 +27,18 @@ class AlertPresentationDelegate(
         notificationBehavior: NotificationBehaviorRecord?,
     ): AndroidNotification {
         val built = super.createNotification(notification, notificationBehavior)
-        val data = alertData(notification)
+        val data = notificationData(notification)
+        if (data?.get("type") == "changelog") {
+            val image = data["image"]?.let(Uri::parse) ?: return built
+            if (image.scheme != "https" || image.host != "appwrite.io" || image.path !in setOf("/og/cover.jpg", "/og/image.png")) {
+                return built
+            }
+            val picture = downloadImage(image, connectTimeout = 3000, readTimeout = 4000) ?: return built
+            val builder = AndroidNotification.Builder.recoverBuilder(context, built)
+            return builder.setLargeIcon(picture)
+                .setStyle(AndroidNotification.BigPictureStyle().bigPicture(picture).setSummaryText(data["message"]))
+                .build()
+        }
         // What a button did is a quiet report, not an alert, so it keeps the plain template without an urgency icon.
         if (data == null || data["type"] != "alert" || !data["outcome"].isNullOrEmpty()) {
             return built
@@ -47,7 +60,7 @@ class AlertPresentationDelegate(
      * The alert's fields: a server push carries them as the FCM message's data, read through the trigger's bundle so
      * no Firebase types are needed here, and a notification the app posts itself carries them as its JSON body.
      */
-    private fun alertData(notification: Notification): Map<String, String?>? {
+    private fun notificationData(notification: Notification): Map<String, String?>? {
         val request = notification.notificationRequest
         val trigger = request.trigger as? FirebaseNotificationTrigger
         if (trigger != null) {

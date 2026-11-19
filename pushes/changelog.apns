@@ -1,4 +1,14 @@
 {
-  "aps": { "alert": { "title": "Appwrite changelog", "body": "Set up APNs for an iOS app with one CLI command" } },
-  "data": { "type": "changelog", "slug": "apns" }
+  "aps": {
+    "alert": {
+      "title": "Set up APNs for an iOS app with one CLI command",
+      "body": "Run appwrite init apns in your iOS project to set up push notifications."
+    },
+    "mutable-content": 1
+  },
+  "data": {
+    "type": "changelog",
+    "slug": "apns",
+    "image": "https://appwrite.io/og/cover.jpg?path=%2Fimages%2Fblog%2Fannouncing-apns-one-click-setup%2Fcover.avif"
+  }
 }

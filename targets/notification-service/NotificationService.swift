@@ -6,19 +6,32 @@ import UserNotifications
 /// Anything else that goes wrong delivers the push as it arrived.
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
+  private let lock = NSLock()
   private var original: UNNotificationContent?
 
   override func didReceive(
     _ request: UNNotificationRequest,
     withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
   ) {
-    self.contentHandler = contentHandler
-    original = request.content
-
     guard let data = request.content.userInfo["data"] as? [String: Any],
-      data["type"] as? String == "alert",
       let content = request.content.mutableCopy() as? UNMutableNotificationContent
     else {
+      contentHandler(request.content)
+      return
+    }
+    if data["type"] as? String == "changelog",
+      let image = data["image"] as? String, let url = URL(string: image),
+      url.scheme == "https", url.host == "appwrite.io",
+      ["/og/cover.jpg", "/og/image.png"].contains(url.path)
+    {
+      lock.lock()
+      self.contentHandler = contentHandler
+      original = request.content
+      lock.unlock()
+      attachPreview(url, to: content)
+      return
+    }
+    guard data["type"] as? String == "alert" else {
       contentHandler(request.content)
       return
     }
@@ -31,9 +44,39 @@ class NotificationService: UNNotificationServiceExtension {
   }
 
   override func serviceExtensionTimeWillExpire() {
-    if let contentHandler, let original {
-      contentHandler(original)
-    }
+    finish()
+  }
+
+  private func attachPreview(_ url: URL, to content: UNMutableNotificationContent) {
+    let request = URLRequest(url: url, timeoutInterval: 8)
+    URLSession.shared.downloadTask(with: request) { file, response, _ in
+      defer { self.finish(content) }
+      guard let file, let response = response as? HTTPURLResponse,
+        response.statusCode == 200,
+        let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+        size <= 5 * 1024 * 1024
+      else { return }
+      let copy = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+        .appendingPathExtension(url.pathExtension)
+      do {
+        try FileManager.default.moveItem(at: file, to: copy)
+        content.attachments = [try UNNotificationAttachment(identifier: "cover", url: copy)]
+      } catch {
+        try? FileManager.default.removeItem(at: copy)
+      }
+    }.resume()
+  }
+
+  // The extension deadline and the download can finish concurrently.
+  private func finish(_ content: UNNotificationContent? = nil) {
+    lock.lock()
+    let handler = contentHandler
+    let result = content ?? original
+    contentHandler = nil
+    original = nil
+    lock.unlock()
+    if let handler, let result { handler(result) }
   }
 
   /// Resolved alerts get the check; firing ones their severity, with the console's default for a missing or unknown one.
