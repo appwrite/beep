@@ -1,6 +1,6 @@
 import { listMonitors, muteMonitor } from '@/alerts/api';
 import { listOrganizations } from '@/organizations/api';
-import { loadPrefs, savePrefs } from '@/settings/prefs';
+import { loadPrefs, loadProductUpdates, savePrefs, saveProductUpdates } from '@/settings/prefs';
 
 import { fakeServer } from '../support/server';
 
@@ -76,5 +76,23 @@ describe('prefs', () => {
       resolved: true,
       snoozes: {},
     });
+  });
+});
+
+describe('product update preferences', () => {
+  it('defaults to on and preserves both an opt-out and incident settings across writes', async () => {
+    let stored: Record<string, unknown> = { theme: 'dark' };
+    fakeServer((call) => {
+      if (call.path !== '/account/prefs') return undefined;
+      if (call.method === 'PATCH') stored = (call.body as { prefs: Record<string, unknown> }).prefs;
+      return { body: stored };
+    });
+    expect(await loadProductUpdates()).toBe(true);
+    const incidentPrefs = await loadPrefs();
+    await Promise.all([saveProductUpdates(false), savePrefs({ ...incidentPrefs, resolved: false })]);
+    expect(await loadProductUpdates()).toBe(false);
+    expect(stored).toMatchObject({ theme: 'dark', beep: { resolved: false } });
+    await saveProductUpdates(true);
+    expect(await loadProductUpdates()).toBe(true);
   });
 });

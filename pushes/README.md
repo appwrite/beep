@@ -7,9 +7,10 @@ xcrun simctl push booted io.appwrite.beep pushes/firing.apns
 xcrun simctl push booted io.appwrite.beep pushes/resolved.apns   # same alert, replaces the firing push
 xcrun simctl push booted io.appwrite.beep pushes/critical.apns
 xcrun simctl push booted io.appwrite.beep pushes/probe.apns      # an HTTP probe monitor's alert
+xcrun simctl push booted io.appwrite.beep pushes/changelog.apns  # opens the APNs article in demo mode
 ```
 
-Each payload sets `mutable-content: 1` and a `severity`, so the notification service extension (`targets/notification-service`) adds the urgency icon for the alert's level (`resolved` for resolved alerts) as a thumbnail; a development build must include the extension, so rebuild with `npx expo run:ios` after it changes. Change `severity` to `info`, `warning`, `error` or `critical` to see the other icons.
+Each alert payload sets `mutable-content: 1` and a `severity`, so the notification service extension (`targets/notification-service`) adds the urgency icon for the alert's level (`resolved` for resolved alerts) as a thumbnail; a development build must include the extension, so rebuild with `npx expo run:ios` after it changes. Change `severity` to `info`, `warning`, `error` or `critical` to see the other icons.
 
 The service extension also puts alert pushes in the `alert` category, so long-pressing one opens the notification content extension (`targets/notification-content`), which shows the icon small beside the title and body instead of the full-width image iOS draws for attachments.
 
