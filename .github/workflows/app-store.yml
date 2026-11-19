@@ -1,0 +1,50 @@
+name: App Store
+
+# Puts a released version's TestFlight build on the App Store and sends it for review. Release first, so the
+# build is already in TestFlight. Apple reviews one version at a time, so run it once the previous one is out.
+# Run by hand: gh workflow run app-store.yml -f version=0.13.1 -f notes="Bug fixes and improvements."
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version to submit, such as 0.13.1
+        type: string
+        required: true
+      notes:
+        description: What's new in this version, shown on the App Store
+        type: string
+        required: true
+      automatic:
+        description: Release as soon as Apple approves it, instead of by hand in App Store Connect
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: app-store
+
+jobs:
+  submit:
+    name: Submit ${{ inputs.version }} for review
+    runs-on: gcrunner=${{ github.run_id }}-app-store/runner=standard
+    timeout-minutes: 60
+    env:
+      BUNDLE_GEMFILE: fastlane/Gemfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Submit to App Review
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+          AUTOMATIC: ${{ inputs.automatic }}
+        run: |
+          ASC_KEY_ID="$(jq -r .submit.testflight.ios.ascApiKeyId eas.json)"
+          ASC_ISSUER_ID="$(jq -r .submit.testflight.ios.ascApiKeyIssuerId eas.json)"
+          export ASC_KEY_ID ASC_ISSUER_ID
+          bundle exec fastlane ios submit version:"$VERSION" notes:"$NOTES" automatic:"$AUTOMATIC"
