@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { AppwriteException, ID } from 'react-native-appwrite';
 
-import { account, bundleId, call, demo } from '@/appwrite/client';
+import { account, bundleId, demo, messaging } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
 import { readPush } from '@/push/payload';
 
@@ -90,10 +90,18 @@ async function save(token: string): Promise<void> {
   await createTarget(token);
 }
 
+/**
+ * Subscribes this install to the console's changelog topic, so only Beep versions that open changelog pushes get
+ * them. The subscriber reuses the target's ID, so a repeat is a 409 and the topic going with the target cleans up.
+ */
 async function enroll(targetId: string): Promise<void> {
-  await call('put', `/account/targets/${encodeURIComponent(targetId)}/changelog`).catch((error: Error) =>
-    console.warn('Changelog registration failed:', error.message),
-  );
+  try {
+    await messaging.createSubscriber({ topicId: 'changelog', subscriberId: targetId, targetId });
+  } catch (error) {
+    if (!(error instanceof AppwriteException && error.code === 409)) {
+      console.warn('Changelog subscription failed:', (error as Error).message);
+    }
+  }
 }
 
 async function createTarget(token: string): Promise<void> {

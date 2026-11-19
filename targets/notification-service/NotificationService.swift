@@ -21,8 +21,7 @@ class NotificationService: UNNotificationServiceExtension {
     }
     if data["type"] as? String == "changelog",
       let image = data["image"] as? String, let url = URL(string: image),
-      url.scheme == "https", url.host == "appwrite.io",
-      ["/og/cover.jpg", "/og/image.png"].contains(url.path)
+      url.scheme == "https", url.host == "appwrite.io", url.path == "/og/cover.jpg"
     {
       lock.lock()
       self.contentHandler = contentHandler
@@ -61,7 +60,13 @@ class NotificationService: UNNotificationServiceExtension {
         .appendingPathExtension(url.pathExtension)
       do {
         try FileManager.default.moveItem(at: file, to: copy)
-        content.attachments = [try UNNotificationAttachment(identifier: "cover", url: copy)]
+        // A wide cover cropped into the banner's small square only shows a slice of its lettering, so the banner
+        // stays text and the cover appears full width once the notification is expanded.
+        content.attachments = [
+          try UNNotificationAttachment(
+            identifier: "cover", url: copy,
+            options: [UNNotificationAttachmentOptionsThumbnailHiddenKey: true])
+        ]
       } catch {
         try? FileManager.default.removeItem(at: copy)
       }
