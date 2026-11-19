@@ -55,7 +55,7 @@ class AlertPresentationDelegate(
      * never both. Android 12+ moves the picture between the two itself; older versions get a large icon that the
      * expanded style hides.
      */
-    private fun withCover(built: AndroidNotification, url: String?): AndroidNotification? {
+    private suspend fun withCover(built: AndroidNotification, url: String?): AndroidNotification? {
         val image = url?.let(Uri::parse) ?: return null
         if (image.scheme != "https" || image.host != "appwrite.io" || image.path != "/og/cover.jpg") {
             return null
