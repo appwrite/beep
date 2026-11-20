@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert as Dialog, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { thresholdChange } from '@/alerts/api';
 import { formatDuration, formatMultiple, formatValue } from '@/alerts/format';
 import { type Alert, conditionOf, type Monitor } from '@/alerts/model';
 import { clears } from '@/alerts/threshold';
-import { useThresholdChange } from '@/alerts/use-threshold';
+import { useMonitorUpdate } from '@/alerts/use-monitor-update';
 import { track } from '@/analytics/tracker';
 import { Button } from '@/components/button';
 import { radius, space } from '@/theme/tokens';
@@ -24,7 +25,7 @@ type Props = {
  */
 export function Baseline({ alert, monitor, organizationId, onAdjust }: Props) {
   const palette = usePalette();
-  const change = useThresholdChange(organizationId);
+  const update = useMonitorUpdate(organizationId);
   const [undoing, setUndoing] = useState(false);
   const multiple = formatMultiple(alert);
   // A monitor that fires below its threshold is cleared by lowering it, and what it caught was a dip.
@@ -34,7 +35,7 @@ export function Baseline({ alert, monitor, organizationId, onAdjust }: Props) {
   async function undo() {
     setUndoing(true);
     try {
-      await change(monitor, alert.threshold);
+      await update(monitor, thresholdChange(monitor, alert.threshold));
       track('threshold_change_undone', { path: '/alerts/:id' });
     } catch (caught) {
       Dialog.alert('Couldn’t undo the change', caught instanceof Error ? caught.message : String(caught));

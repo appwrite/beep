@@ -15,6 +15,7 @@ import {
 } from 'react-native-skia';
 
 import { snap } from '@/alerts/threshold';
+import { textWidth } from '@/charts/measure';
 import { ceiling } from '@/charts/usage-chart';
 import type { Point } from '@/usage/series';
 import { usePalette } from '@/theme/use-palette';
@@ -37,18 +38,20 @@ type Props = {
   points: Point[];
   /** The threshold the monitor has now, dashed. */
   current: number;
-  /** The one being picked, solid, and dragged up and down. */
-  value: number;
-  onChange: (value: number) => void;
+  /** The one being picked, solid, and dragged up and down. Without it, the chart only shows the threshold. */
+  value?: number;
+  onChange?: (value: number) => void;
   format: (value: number) => string;
 };
 
 /**
  * The last week of the metric with the monitor's threshold on it, and the new one as a line to drag. The scale holds
  * still while the line is held, and grows to fit it once it's let go. For VoiceOver and TalkBack it's an adjustable
- * element.
+ * element. Without `onChange`, it shows the threshold dashed and takes no touches.
  */
-export function ThresholdChart({ points, current, value, onChange, format }: Props) {
+export function ThresholdChart({ points, current, value: picked, onChange, format }: Props) {
+  const value = picked ?? current;
+  const picking = onChange !== undefined;
   const palette = usePalette();
   const font = useFont(axisFont, 12);
   const bold = useFont(labelFont, 12);
@@ -59,7 +62,7 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
   const fitted = ceiling(peak * 1.15);
   const max = frozen ?? fitted;
   const ticks = [0, max / 2, max];
-  const gutter = font === null ? 0 : Math.max(...ticks.map((tick) => font.getTextWidth(format(tick))));
+  const gutter = font === null ? 0 : Math.max(...ticks.map((tick) => textWidth(font, format(tick))));
   const right = width - gutter - gap;
   const plot = height - top - bottom;
   const y = (reading: number) => top + plot * (1 - Math.min(reading, max) / max);
@@ -70,7 +73,7 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
     function move(at: number) {
       const reading = max * (1 - (Math.min(Math.max(at, top), top + plot) - top) / plot);
       const next = snap(Math.max(reading, 0));
-      if (next !== value) {
+      if (next !== value && onChange !== undefined) {
         Haptics.selectionAsync();
         onChange(next);
       }
@@ -106,23 +109,26 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
   area.close();
 
   const label = format(value);
-  const pill = bold === null ? 0 : bold.getTextWidth(label) + 16;
+  const pill = bold === null ? 0 : textWidth(bold, label) + 16;
   const last = points.at(-1);
   const dates = points.length > 1 ? [points[0], points[Math.floor(points.length / 2)], points[points.length - 1]] : [];
 
-  return (
-    <View
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel="Threshold"
-      accessibilityValue={{ text: label }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-      onAccessibilityAction={({ nativeEvent }) =>
-        onChange(snap(value * (nativeEvent.actionName === 'increment' ? 1.05 : 0.95)))
+  const access = picking
+    ? {
+        accessibilityRole: 'adjustable' as const,
+        accessibilityLabel: 'Threshold',
+        accessibilityValue: { text: label },
+        accessibilityActions: [{ name: 'increment' }, { name: 'decrement' }],
+        onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }) =>
+          onChange(snap(value * (nativeEvent.actionName === 'increment' ? 1.05 : 0.95))),
+        ...responder.panHandlers,
       }
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={styles.chart}
-      {...responder.panHandlers}>
+    : {
+        accessibilityLabel: `Last week${last === undefined ? '' : `, now ${format(last.value)}`}, threshold ${label}`,
+      };
+
+  return (
+    <View accessible onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.chart} {...access}>
       {width > 0 && font !== null && bold !== null && (
         <Canvas style={{ width, height }} pointerEvents="none">
           {ticks.map((tick) => (
@@ -137,7 +143,7 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
           {ticks.map((tick) => (
             <Caption
               key={`tick-${tick}`}
-              x={width - font.getTextWidth(format(tick)) - overhang}
+              x={width - textWidth(font, format(tick)) - overhang}
               y={y(tick) + 4}
               text={format(tick)}
               font={font}
@@ -147,7 +153,7 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
           {dates.map((point, index) => {
             const text = index === dates.length - 1 ? 'Today' : daily.format(point.time);
             const at =
-              index === 0 ? 0 : index === 1 ? right / 2 - font.getTextWidth(text) / 2 : right - font.getTextWidth(text);
+              index === 0 ? 0 : index === 1 ? right / 2 - textWidth(font, text) / 2 : right - textWidth(font, text);
             return (
               <Caption key={point.time} x={at} y={height - 6} text={text} font={font} color={palette.chart.label} />
             );
@@ -172,9 +178,30 @@ export function ThresholdChart({ points, current, value, onChange, format }: Pro
               <DashPathEffect intervals={[4, 4]} />
             </Rule>
           )}
-          <Rule p1={vec(0, y(value))} p2={vec(right, y(value))} color={palette.chart.line} strokeWidth={2} />
-          <RoundedRect x={right - pill} y={y(value) - 11} width={pill} height={22} r={11} color={palette.chart.line} />
-          <Caption x={right - pill + 8} y={y(value) + 4} text={label} font={bold} color={palette.foreground.onAccent} />
+          {picking ? (
+            <>
+              <Rule p1={vec(0, y(value))} p2={vec(right, y(value))} color={palette.chart.line} strokeWidth={2} />
+              <RoundedRect
+                x={right - pill}
+                y={y(value) - 11}
+                width={pill}
+                height={22}
+                r={11}
+                color={palette.chart.line}
+              />
+              <Caption
+                x={right - pill + 8}
+                y={y(value) + 4}
+                text={label}
+                font={bold}
+                color={palette.foreground.onAccent}
+              />
+            </>
+          ) : (
+            <Rule p1={vec(0, y(value))} p2={vec(right, y(value))} color={palette.chart.line} strokeWidth={1.5}>
+              <DashPathEffect intervals={[4, 4]} />
+            </Rule>
+          )}
         </Canvas>
       )}
     </View>

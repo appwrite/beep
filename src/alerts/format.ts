@@ -163,6 +163,22 @@ const triggers: Record<Comparator, string> = {
   lessThanEqual: 'fires at or below',
 };
 
+/** Who a monitor emails, from its organization roles: `Owners, Developers`. */
+export function formatRoles(roles: string[]): string {
+  if (roles.length === 0) {
+    return 'No one';
+  }
+  return roles
+    .map((role) => role.charAt(0).toUpperCase() + role.slice(1) + (role === 'billing' || role.endsWith('s') ? '' : 's'))
+    .join(', ');
+}
+
+/** When a monitor fires: `fires above 150 GB`, `fires at 75%`. */
+export function formatTrigger(monitor: Monitor): string {
+  const condition = conditionOf(monitor);
+  return `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
+}
+
 /** `24 hours`, `7 days`, `30 minutes` */
 export function formatWindow(seconds: number): string {
   const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? '' : 's'}`;

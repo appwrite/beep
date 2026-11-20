@@ -11,6 +11,7 @@ import {
   type MonitorList,
   withThreshold,
 } from '@/alerts/model';
+import { isProbe } from '@/alerts/probe';
 import { call, demo, type ProjectScope } from '@/appwrite/client';
 import { loadHourly } from '@/usage/project';
 import { earliest, type Point, roll, steps } from '@/usage/series';
@@ -125,18 +126,29 @@ export async function unmuteMonitor(unsubscribeToken: string): Promise<void> {
   await call('delete', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
 }
 
-/** Changes a usage monitor's threshold. Its other rules, which scope it to a resource, go back as they were. */
-export async function updateThreshold(project: ProjectScope, monitor: Monitor, threshold: number): Promise<Monitor> {
-  const rules = withThreshold(monitor, threshold);
+/** What Beep changes on a monitor: its rules, for a usage monitor's threshold, or whether it's evaluated. */
+export type MonitorChange = { rules?: string[]; enabled?: boolean };
+
+/**
+ * Changes a usage or probe monitor in its project, sending only what changed. Budget monitors come from the
+ * organization's billing settings and have no route here.
+ */
+export async function updateMonitor(project: ProjectScope, monitor: Monitor, change: MonitorChange): Promise<Monitor> {
   if (demo) {
-    const updated = { ...monitor, rules };
+    const updated = { ...monitor, ...change };
     const index = mockMonitors.findIndex((entry) => entry.$id === monitor.$id);
     if (index >= 0) {
       mockMonitors[index] = updated;
     }
     return updated;
   }
-  return call<Monitor>('put', `/monitors/usage/${encodeURIComponent(monitor.$id)}`, { rules }, project);
+  const kind = isProbe(monitor) ? monitor.type : 'usage';
+  return call<Monitor>('put', `/monitors/${kind}/${encodeURIComponent(monitor.$id)}`, change, project);
+}
+
+/** A usage monitor's rules with a new threshold. Its other rules, which scope it to a resource, go back as they were. */
+export function thresholdChange(monitor: Monitor, threshold: number): MonitorChange {
+  return { rules: withThreshold(monitor, threshold) };
 }
 
 const week = 7 * 86_400_000;

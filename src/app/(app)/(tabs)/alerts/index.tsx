@@ -4,13 +4,11 @@ import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
-import { type Alert, isAcknowledged, isBudget, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
+import { type Alert, isAcknowledged, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
-import { isProbe } from '@/alerts/probe';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { severities, severityLabels, severityOf } from '@/alerts/severity';
 import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
-import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -162,18 +160,21 @@ export default function Alerts() {
           const open = (id: string) =>
             router.push({ pathname: '/alerts/[id]', params: { id, organizationId: organization?.$id ?? '' } });
           if (isMonitor(item)) {
-            // A firing monitor leads to the alert it's firing for; the rest to where the console shows the reading.
+            // A firing monitor leads to the alert it's firing for; the rest to their own screen.
             const alertId = item.enabled && item.status === 'firing' ? item.alertId : '';
-            const page = isBudget(item) ? 'billing' : 'usage';
-            // A probe's last check shows on its monitor in the project.
-            const link = isProbe(item)
-              ? `${consoleUrl}/projects/${encodeURIComponent(item.projectId)}/usage/monitors?monitor=${encodeURIComponent(item.$id)}`
-              : `${consoleUrl}/organization-${organizationId ?? ''}/${page}`;
             return (
               <MonitorRow
                 monitor={item}
                 project={names.get(item.projectId) ?? item.projectId}
-                onPress={alertId === '' ? () => openConsole(link) : () => open(alertId)}
+                onPress={
+                  alertId === ''
+                    ? () =>
+                        router.push({
+                          pathname: '/alerts/monitors/[id]',
+                          params: { id: item.$id, organizationId: organization?.$id ?? '' },
+                        })
+                    : () => open(alertId)
+                }
               />
             );
           }

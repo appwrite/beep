@@ -12,6 +12,7 @@ export default function AlertsLayout() {
     <Stack screenOptions={header}>
       <Stack.Screen name="index" options={{ title: 'Alerts', headerLargeTitle: Platform.OS === 'ios' }} />
       <Stack.Screen name="[id]" options={{ title: 'Alert' }} />
+      <Stack.Screen name="monitors/[id]" options={{ title: 'Monitor' }} />
     </Stack>
   );
 }

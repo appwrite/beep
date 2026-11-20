@@ -153,3 +153,18 @@ export function formatCertificate(expiresAt: string, now: Date = new Date()): st
   }
   return `Expires in ${days} ${days === 1 ? 'day' : 'days'}`;
 }
+
+/** `Responding · 182 ms`, `Unexpected status code · HTTP 503` */
+export function formatProbeReading(monitor: Monitor): string {
+  let found: string[];
+  if (!monitor.enabled) {
+    found = ['Paused'];
+  } else if (!monitor.result) {
+    found = ['Waiting for the first check'];
+  } else if (monitor.result === 'ok') {
+    found = [resultLabel('ok'), monitor.latency == null ? '' : formatLatency(monitor.latency)];
+  } else {
+    found = [resultLabel(monitor.result), formatCode(monitor.type, monitor.code)];
+  }
+  return found.filter(Boolean).join(' · ');
+}
