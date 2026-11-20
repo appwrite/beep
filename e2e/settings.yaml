@@ -11,6 +11,10 @@ name: Settings
 - assertVisible: Resolved alerts.*
 - assertVisible: Acme Inc.*
 - scrollUntilVisible:
+    element: Delete account
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
     element: Share usage analytics.*
     direction: DOWN
     centerElement: true

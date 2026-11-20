@@ -8,6 +8,7 @@ import { alertsQuery } from '@/alerts/queries';
 import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
+import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
@@ -96,6 +97,22 @@ export default function Settings() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
     ]);
+  }
+
+  // Your Appwrite account is the Console's, so it's deleted there, with everything it owns.
+  function confirmDeleteAccount() {
+    Alert.alert(
+      'Delete your Appwrite account?',
+      'This deletes your Appwrite account and everything it owns, not just Beep. You finish it in the Appwrite Console.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () => void openConsole(`${consoleUrl}/account`),
+        },
+      ],
+    );
   }
 
   return (
@@ -210,6 +227,7 @@ export default function Settings() {
       <Section title="Account">
         <Row title={user?.name || 'Console account'} subtitle={user?.email} />
         <Row title="Sign out" destructive onPress={confirmSignOut} />
+        <Row title="Delete account" destructive onPress={confirmDeleteAccount} />
       </Section>
 
       <Section
