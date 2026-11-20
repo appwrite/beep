@@ -16,11 +16,11 @@ Changelog pushes use the article headline and summary. When the entry has cover 
 
 Changelog pushes come from the `beep` Appwrite project (Frankfurt) through Appwrite Messaging, not from Cloud. Its APNs key only works with production APNs, so development builds, which get sandbox tokens, never receive them. Use `pushes/changelog.apns` on the simulator for the iOS presentation, and a TestFlight build (iOS) or a development build with `GOOGLE_SERVICES_JSON` set (Android) for real delivery.
 
-Once a signed-in build has opened, its device is a subscriber of the `changelog` topic under your console user ID. To send yourself a push, from any directory:
+Once a signed-in build has opened, its device is a push target of the `beep` user with your console user ID, subscribed to the `changelog` topic. To send yourself a push, from any directory:
 
 ```sh
 export APPWRITE_PROJECT_ID=beep APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1
-appwrite messaging list-subscribers --topic-id changelog --search <your console user ID>
+appwrite users list-targets --user-id <your console user ID>   # the push target, one per device
 appwrite messaging create-push --message-id "unique()" --targets <target ID> \
   --title 'Test entry' --body 'Testing changelog pushes' \
   --data '{"type":"changelog","slug":"2026-11-19"}' --channel-id updates
