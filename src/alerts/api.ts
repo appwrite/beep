@@ -64,7 +64,9 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
 /** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
 export async function listMonitors(organizationId: string): Promise<Monitor[]> {
   if (demo) {
-    return mockMonitors;
+    // A copy, as a server reply would be: a cached list that is the mock array itself changes in place when a
+    // threshold does, so the query sees no change and screens keep showing the old threshold.
+    return [...mockMonitors];
   }
   const reply = await call<MonitorList>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
     queries: [Query.limit(100)],
