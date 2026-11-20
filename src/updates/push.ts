@@ -76,16 +76,9 @@ export function setProductUpdates(enabled: boolean): Promise<void> {
   });
 }
 
-/**
- * The account's setting, from its prefs. A device that turned product updates off before the setting moved to the
- * account (0.14) carries that over the first time.
- */
+/** The account's setting, from its prefs, remembered on this device until sign-out. */
 async function accountSetting(): Promise<boolean> {
   const prefs = (await account.getPrefs()) as Record<string, unknown>;
-  if (prefs.productUpdates === undefined && (await SecureStore.getItemAsync(enabledKey)) === 'off') {
-    await account.updatePrefs({ prefs: { ...prefs, productUpdates: false } });
-    return false;
-  }
   const enabled = prefs.productUpdates !== false;
   await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
   return enabled;
@@ -108,6 +101,8 @@ export function forgetUpdates(): Promise<void> {
 }
 
 async function forget(): Promise<void> {
+  // The switch belongs to the account signing out, not to whoever signs in next.
+  await SecureStore.deleteItemAsync(enabledKey);
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (demo) {
     await SecureStore.deleteItemAsync(targetKey);
