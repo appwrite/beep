@@ -16,6 +16,8 @@ concurrency: play
 jobs:
   widen:
     name: Widen the rollout
+    # The schedule only acts when store releases are on; running it by hand always widens.
+    if: github.event_name == 'workflow_dispatch' || vars.STORE_RELEASE == 'true'
     runs-on: gcrunner=${{ github.run_id }}-rollout/runner=standard
     timeout-minutes: 15
     env:

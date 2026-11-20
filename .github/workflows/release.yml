@@ -151,6 +151,8 @@ jobs:
     name: Roll out on Google Play
     needs: build
     if: vars.STORE_RELEASE == 'true'
+    # Shares play.yml's and rollout.yml's group, so no two edits of a Play track run at once.
+    concurrency: play
     runs-on: gcrunner=${{ github.run_id }}-play/runner=standard
     timeout-minutes: 15
     env:
