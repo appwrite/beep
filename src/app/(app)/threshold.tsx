@@ -66,7 +66,9 @@ export default function Threshold() {
 
   const format = (reading: number) => formatValue(condition, reading);
   const shown = text ?? trim(value / scale.factor);
-  const changed = value !== current && value > 0;
+  // What's typed counts only as a number above zero; until it is, Save waits rather than send the last good value.
+  const valid = text === null || parse(text) !== null;
+  const changed = valid && value !== current && value > 0;
   const from = value === current ? 'unchanged' : `${value > current ? 'up' : 'down'} from ${format(current)}`;
 
   function pick(next: number) {
@@ -81,8 +83,8 @@ export default function Threshold() {
 
   function type(input: string) {
     setText(input);
-    const number = Number.parseFloat(input.replace(',', '.'));
-    if (Number.isFinite(number) && number > 0) {
+    const number = parse(input);
+    if (number !== null) {
       setPicked(number * scale.factor);
     }
   }
@@ -223,6 +225,12 @@ export default function Threshold() {
       )}
     </View>
   );
+}
+
+/** A typed threshold, with a comma or a point for decimals; null unless it's a number above zero. */
+function parse(input: string): number | null {
+  const number = Number(input.trim().replace(',', '.'));
+  return input.trim() !== '' && Number.isFinite(number) && number > 0 ? number : null;
 }
 
 function Stepper({ label, hint, onPress }: { label: string; hint: string; onPress: () => void }) {
