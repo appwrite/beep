@@ -169,6 +169,20 @@ export function conditionOf(monitor: Monitor): Condition {
   return condition;
 }
 
+/** The monitor's rules with the comparison's threshold set to `threshold`, and the rules that scope it as they were. */
+export function withThreshold(monitor: Monitor, threshold: number): string[] {
+  return monitor.rules.map((text) => {
+    let rule: Rule;
+    try {
+      rule = JSON.parse(text) as Rule;
+    } catch {
+      return text;
+    }
+    const compares = comparators.some((method) => method === rule.method) && typeof rule.values?.[0] === 'number';
+    return compares ? JSON.stringify({ ...rule, values: [threshold] }) : text;
+  });
+}
+
 /** Whether the server knows about acknowledgements, so the app can offer one. */
 export function isAcknowledgeable(alert: Alert): boolean {
   return 'acknowledgedAt' in alert;

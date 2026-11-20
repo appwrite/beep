@@ -1,4 +1,5 @@
 import { Stack } from 'expo-router';
+import { Platform } from 'react-native';
 
 import { OrganizationProvider } from '@/organizations/context';
 import { usePush } from '@/push/use-push';
@@ -16,6 +17,16 @@ export default function AppLayout() {
         <Stack.Screen name="organizations" options={{ title: 'Organization', presentation: 'modal' }} />
         <Stack.Screen name="settings" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="snooze" options={{ title: 'Snooze notifications', presentation: 'modal' }} />
+        <Stack.Screen
+          name="threshold"
+          options={{
+            presentation: 'formSheet',
+            headerShown: false,
+            sheetAllowedDetents: 'fitToContents',
+            sheetGrabberVisible: true,
+            sheetCornerRadius: Platform.OS === 'android' ? 28 : undefined,
+          }}
+        />
         <Stack.Screen name="demo-push" options={{ headerShown: false }} />
       </Stack>
     </OrganizationProvider>

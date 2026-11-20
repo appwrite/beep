@@ -89,7 +89,7 @@ export function formatPointTime(points: Point[], time: number): string {
  * The round number the top gridline sits on: the first of 1, 1.5, 2, 3, 4, 5, 6 or 8 times a power of ten at or
  * above the peak.
  */
-function ceiling(peak: number): number {
+export function ceiling(peak: number): number {
   if (peak <= 0) {
     return 1;
   }
