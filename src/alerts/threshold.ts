@@ -31,14 +31,17 @@ export function suggest(points: Point[], comparator: Comparator, current: number
     return current;
   }
   const values = points.map((point) => point.value);
+  if (values.every((value) => clears(value, comparator, current))) {
+    return current;
+  }
   if (comparator.startsWith('less')) {
     const low = Math.min(...values) * 0.9;
     const step = stepFor(low);
-    return Math.min(current, Math.max(0, Math.floor(low / step) * step));
+    return Math.max(0, Math.floor(low / step) * step);
   }
   const high = Math.max(...values) * 1.1;
   const step = stepFor(high);
-  return Math.max(current, Math.ceil(high / step) * step);
+  return Math.ceil(high / step) * step;
 }
 
 /** Whether a reading is clear of the threshold, so an alert at that reading resolves. */
