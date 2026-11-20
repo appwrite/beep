@@ -1,16 +1,17 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { Account, AppwriteException, Client, ID, Messaging } from 'react-native-appwrite';
+import { Account, AppwriteException, Client, ExecutionMethod, Functions, ID, Messaging } from 'react-native-appwrite';
 
-import { bundleId, demo } from '@/appwrite/client';
+import { bundleId, account as consoleAccount, demo } from '@/appwrite/client';
 
 /**
- * Product update pushes come from Beep's own Appwrite project through Appwrite Messaging, apart from the console
- * account: each install signs in anonymously, registers its push token and subscribes to the `changelog` topic.
+ * Product update pushes come from Beep's own Appwrite project through Appwrite Messaging. Each install signs in to it
+ * as the console user it's signed in as, registers its push token and subscribes to the `changelog` topic.
  */
 const client = new Client().setEndpoint('https://fra.cloud.appwrite.io/v1').setProject('beep').setPlatform(bundleId);
 const account = new Account(client);
 const messaging = new Messaging(client);
+const functions = new Functions(client);
 
 const topicId = 'changelog';
 const targetKey = 'updatesTarget';
@@ -22,8 +23,24 @@ export async function productUpdates(): Promise<boolean> {
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
 }
 
-/** Registers this install's push token with Beep's project, subscribed unless product updates are off. */
-export async function registerUpdates(token: string): Promise<void> {
+let queue: Promise<void> = Promise.resolve();
+
+/** Runs `task` after every earlier registration and sign-out, so none of them interleave. */
+function enqueue(task: () => Promise<void>): Promise<void> {
+  queue = queue.then(task, task);
+  return queue;
+}
+
+/**
+ * Registers this install's push token with Beep's project, subscribed unless product updates are off. One at a time:
+ * the first registration and the token listener run together, and a second sign-in would replace the session that
+ * owns the target, so subscribing it would fail.
+ */
+export function registerUpdates(token: string): Promise<void> {
+  return enqueue(() => register(token));
+}
+
+async function register(token: string): Promise<void> {
   if (demo) {
     return;
   }
@@ -46,21 +63,31 @@ export async function setProductUpdates(enabled: boolean): Promise<void> {
   await messaging.deleteSubscriber({ topicId, subscriberId: targetId }).catch(ignore(404));
 }
 
-/** Signing out of Beep stops product updates too: deleting the target removes its subscription. */
-export async function forgetUpdates(): Promise<void> {
+/**
+ * Signing out of Beep stops product updates too: deleting the target removes its subscription. It waits for a
+ * registration in flight, which could otherwise sign in again after this.
+ */
+export function forgetUpdates(): Promise<void> {
+  return enqueue(forget);
+}
+
+async function forget(): Promise<void> {
   const targetId = await SecureStore.getItemAsync(targetKey);
-  if (targetId === null) {
+  if (demo) {
+    await SecureStore.deleteItemAsync(targetKey);
     return;
   }
   // The ID is kept until the server has let go of the target, so a failed delete can be retried.
-  if (!demo) {
+  if (targetId !== null) {
     await account.deletePushTarget({ targetId }).catch(ignore(401, 404));
+    await SecureStore.deleteItemAsync(targetKey);
   }
-  await SecureStore.deleteItemAsync(targetKey);
+  await account.deleteSession({ sessionId: 'current' }).catch(ignore(401));
 }
 
-/** This install's push target, moved to a rotated token, or created with a new anonymous session if it's gone. */
+/** This install's push target under the console user's own session, moved to a rotated token or created if it's gone. */
 async function target(token: string): Promise<string> {
+  await signIn();
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (targetId !== null) {
     try {
@@ -72,15 +99,44 @@ async function target(token: string): Promise<string> {
       }
     }
   }
-  await account.get().catch(async (error: unknown) => {
-    if (!(error instanceof AppwriteException && error.code === 401)) {
-      throw error;
-    }
-    await account.createAnonymousSession();
-  });
   const created = await account.createPushTarget({ targetId: ID.unique(), identifier: token, providerId });
   await SecureStore.setItemAsync(targetKey, created.$id);
   return created.$id;
+}
+
+/**
+ * Makes the session the signed-in console user's own. Beep's `session` function checks a console JWT and returns a
+ * one-time token for the user with the same ID. A session left by an earlier version (anonymous) or by another
+ * console user is signed out first, together with its target, so the device's token is free to register again.
+ */
+async function signIn(): Promise<void> {
+  const person = await consoleAccount.get();
+  const current = await account.get().catch((error: unknown) => {
+    ignore(401)(error);
+    return null;
+  });
+  if (current?.$id === person.$id) {
+    return;
+  }
+  if (current !== null) {
+    const targetId = await SecureStore.getItemAsync(targetKey);
+    if (targetId !== null) {
+      await account.deletePushTarget({ targetId }).catch(ignore(404));
+      await SecureStore.deleteItemAsync(targetKey);
+    }
+    await account.deleteSession({ sessionId: 'current' });
+  }
+  const { jwt } = await consoleAccount.createJWT();
+  const execution = await functions.createExecution({
+    functionId: 'session',
+    body: JSON.stringify({ jwt }),
+    method: ExecutionMethod.POST,
+  });
+  if (execution.responseStatusCode !== 200) {
+    throw new Error(`Product updates sign-in returned HTTP ${execution.responseStatusCode}`);
+  }
+  const { userId, secret } = JSON.parse(execution.responseBody) as { userId: string; secret: string };
+  await account.createSession({ userId, secret });
 }
 
 /** The subscriber shares the target's ID, so subscribing twice is a 409. */
