@@ -9,6 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency: play
@@ -28,7 +29,18 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
+      # A release started the rollout at 20% within the last day, so the schedule leaves it there until tomorrow.
+      - name: Check for a release today
+        id: recent
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since="$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          count="$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --created ">=$since" --json conclusion -q 'map(select(.conclusion == "success")) | length')"
+          echo "released=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Widen the staged rollout
+        if: steps.recent.outputs.released != 'true'
         env:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
         run: bundle exec fastlane android rollout
