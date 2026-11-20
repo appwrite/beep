@@ -115,8 +115,9 @@ Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate
 | [`update.yml`](.github/workflows/update.yml)       | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'`                        |
 | [`play.yml`](.github/workflows/play.yml)           | Move a version from internal testing to another Play track without rebuilding it, or `-f track=listing` for the store listing                    |
 | [`app-store.yml`](.github/workflows/app-store.yml) | Put a version's TestFlight build on the App Store and send it for review: `gh workflow run app-store.yml -f version=0.13.1 -f notes='Bug fixes'` |
+| [`rollout.yml`](.github/workflows/rollout.yml)     | Daily: widen a staged Play production rollout from 20% to 50% to 100%                                                                            |
 | [`testers.yml`](.github/workflows/testers.yml)     | List, invite or remove TestFlight testers                                                                                                        |
 
-Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` (the Firebase `google-services.json` contents, for both Android packages). Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand.
+Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` (the Firebase `google-services.json` contents, for both Android packages). Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand. Set `STORE_RELEASE=true` to send every release to the stores too: Play production as a 20% staged rollout and the App Store as a phased release that goes out once approved, with `RELEASE_NOTES` as its "What's New" text.
 
 The banner and Play images are rendered from [`docs/banner.html`](docs/banner.html) and [`docs/play.html`](docs/play.html).
