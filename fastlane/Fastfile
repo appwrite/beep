@@ -15,6 +15,26 @@ platform :android do
     )
   end
 
+  desc 'Move the release in internal testing to another track, without a new build: fastlane android promote version:0.13.1 track:production'
+  lane :promote do |options|
+    # Every release goes to internal testing first, so the bundle testers already have is the one that moves on.
+    # Only one release may be there, so the version codes below are all that release's.
+    names = google_play_track_release_names(track: 'internal')
+    UI.user_error!("Internal testing has #{names.inspect}, not just #{options[:version]}") unless names == [options[:version]]
+    upload_to_play_store(
+      track: 'internal',
+      track_promote_to: options[:track],
+      track_promote_release_status: ENV.fetch('SUPPLY_RELEASE_STATUS', 'completed'),
+      version_code: google_play_track_version_codes(track: 'internal').max,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
   desc 'Upload the store listing in fastlane/metadata/android, without a build'
   lane :listing do
     # Google Play saves a listing as part of an edit to a release, so this names the newest one in internal testing.
