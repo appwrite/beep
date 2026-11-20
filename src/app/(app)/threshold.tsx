@@ -5,12 +5,13 @@ import { useMemo, useState } from 'react';
 import { Alert as Dialog, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
+import { thresholdChange } from '@/alerts/api';
 import { formatShort, formatValue, scaleOf } from '@/alerts/format';
 import { conditionOf } from '@/alerts/model';
 import { monitorHistoryQuery, monitorsQuery } from '@/alerts/queries';
 import { nudge, snap, suggest } from '@/alerts/threshold';
 import { ThresholdChart } from '@/alerts/threshold-chart';
-import { useThresholdChange } from '@/alerts/use-threshold';
+import { useMonitorUpdate } from '@/alerts/use-monitor-update';
 import { track } from '@/analytics/tracker';
 import { isForbidden } from '@/appwrite/client';
 import { projectsQuery } from '@/projects/api';
@@ -35,7 +36,7 @@ export default function Threshold() {
   const monitor = monitors.data?.find((entry) => entry.$id === monitorId);
   const project = projects.data?.find((entry) => entry.id === monitor?.projectId) ?? null;
   const history = useQuery(monitorHistoryQuery(project, monitor));
-  const change = useThresholdChange(organizationId);
+  const update = useMonitorUpdate(organizationId);
   const condition = monitor === undefined ? null : conditionOf(monitor);
   const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState<string | null>(null);
@@ -96,7 +97,7 @@ export default function Threshold() {
     setSaving(true);
     setForbidden(false);
     try {
-      await change(monitor, value);
+      await update(monitor, thresholdChange(monitor, value));
       track('threshold_changed', { path: '/threshold', props: { direction: value > current ? 'up' : 'down' } });
       router.back();
     } catch (caught) {

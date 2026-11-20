@@ -444,6 +444,7 @@ export const mockMonitors: Monitor[] = [
       projectId: 'media-uploads',
       window: 3600,
       severity: 'info',
+      value: 118_000_000_000,
     },
     'storage',
     150_000_000_000,

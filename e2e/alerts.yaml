@@ -76,3 +76,27 @@ name: Alerts
     element: Budget, .*used.*
     direction: DOWN
     centerElement: true
+# A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
+- scrollUntilVisible:
+    element: 3 firing · 2 acknowledged
+    direction: UP
+- tapOn: Critical
+- tapOn: Info
+- scrollUntilVisible:
+    element: Storage used.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Storage used.*
+- assertVisible: 118 GB
+- assertVisible: fires above 150 GB · 79% of it
+- assertVisible: Adjust threshold
+- tapOn: Pause monitor
+- assertVisible: Paused
+- tapOn: Resume monitor
+- assertVisible: Watching
+- scrollUntilVisible:
+    element: Edit in console
+    direction: DOWN
+    centerElement: true
+- assertVisible: Hasn’t fired in 30 days
+- runFlow: helpers/back.yaml

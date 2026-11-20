@@ -24,7 +24,7 @@ export function nudge(value: number, by: 1 | -1): number {
 
 /**
  * Where the editor starts: a tenth past the last week's furthest reading in the direction the monitor fires, so it
- * would have stayed quiet all week. Without readings, the current threshold.
+ * would have stayed quiet all week. A threshold that already stayed quiet, or one without readings, stays where it is.
  */
 export function suggest(points: Point[], comparator: Comparator, current: number): number {
   if (points.length === 0) {
@@ -34,11 +34,11 @@ export function suggest(points: Point[], comparator: Comparator, current: number
   if (comparator.startsWith('less')) {
     const low = Math.min(...values) * 0.9;
     const step = stepFor(low);
-    return Math.max(0, Math.floor(low / step) * step);
+    return Math.min(current, Math.max(0, Math.floor(low / step) * step));
   }
   const high = Math.max(...values) * 1.1;
   const step = stepFor(high);
-  return Math.ceil(high / step) * step;
+  return Math.max(current, Math.ceil(high / step) * step);
 }
 
 /** Whether a reading is clear of the threshold, so an alert at that reading resolves. */
