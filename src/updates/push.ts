@@ -22,8 +22,22 @@ export async function productUpdates(): Promise<boolean> {
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
 }
 
-/** Registers this install's push token with Beep's project, subscribed unless product updates are off. */
-export async function registerUpdates(token: string): Promise<void> {
+let registration: Promise<void> = Promise.resolve();
+
+/**
+ * Registers this install's push token with Beep's project, subscribed unless product updates are off. One at a time:
+ * the first registration and the token listener run together, and a second anonymous session would replace the one
+ * that owns the target, so subscribing it would fail.
+ */
+export function registerUpdates(token: string): Promise<void> {
+  registration = registration.then(
+    () => register(token),
+    () => register(token),
+  );
+  return registration;
+}
+
+async function register(token: string): Promise<void> {
   if (demo) {
     return;
   }
