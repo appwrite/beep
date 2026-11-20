@@ -14,6 +14,7 @@ import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
+import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
 import { formatUntil } from '@/settings/snooze';
@@ -67,14 +68,17 @@ export default function Settings() {
 
   // The tabs keep this loaded, so the section is there on opening and doesn't push Account down.
   const alerts = useQuery(alertsQuery(organization?.$id ?? null));
-  const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? []), [alerts.data]);
+  const names = useProjectNames(organization?.$id ?? null);
+  const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? [], names), [alerts.data, names]);
 
   // Muted projects stay listed even when they have no recent alerts, so they can be unmuted.
   const listed = useMemo(() => {
     const known = new Set(projects.map((project) => project.id));
-    const muted = (prefs?.mutedProjectIds ?? []).filter((id) => !known.has(id)).map((id) => ({ id, name: id }));
+    const muted = (prefs?.mutedProjectIds ?? [])
+      .filter((id) => !known.has(id))
+      .map((id) => ({ id, name: names.get(id) ?? id }));
     return [...projects, ...muted];
-  }, [projects, prefs]);
+  }, [projects, prefs, names]);
 
   function snoozedLabel(organizationId: string): string | undefined {
     const held = prefs === null ? null : snoozeOf(prefs, organizationId);

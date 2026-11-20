@@ -110,8 +110,8 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
   const range = ranges[rangeId];
   const step = steps[range.interval];
   const now = Date.now();
-  // The current bucket is still filling, so counters stop before it rather than dip at the end and drag the change.
-  const end = Math.floor(now / step) * step;
+  // Counters run through the bucket still filling, so traffic from the last hour (or day) shows up as the console's does.
+  const end = (Math.floor(now / step) + 1) * step;
   const start = end - range.span;
   // Thirty whole days reach past what the API keeps, so that range starts at its first whole day.
   const from = Math.max(range.comparable ? start - range.span : start, earliest(now, range.interval));
@@ -139,10 +139,13 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
     const earlier = last === undefined ? [] : points.filter((point) => point.time + range.span <= last);
     const value = headline(current, metric.gauge);
     const before = range.comparable && earlier.length > 0 ? headline(earlier, metric.gauge) : null;
+    // A counter's last bucket is still filling, so the change leaves it out of both periods rather than dip.
+    const whole = (points: Point[]) => (metric.gauge ? points : points.slice(0, -1));
     usage[metric.id] = {
       points: current,
       value,
-      change: before === null ? null : change(before, value),
+      change:
+        before === null ? null : change(headline(whole(earlier), metric.gauge), headline(whole(current), metric.gauge)),
       previous:
         before === null
           ? null
@@ -152,13 +155,14 @@ export async function loadProjectUsage(project: ProjectScope, rangeId: RangeId):
   return usage;
 }
 
-/** A project's requests over the last 24 whole hours, one point an hour, and how that compares with the 24 before. */
+/** A project's requests over the last 24 hours, one point an hour, and how that compares with the 24 before. */
 export type Requests = { points: Point[]; total: number; change: number | null };
 
-/** The last 48 whole hours in one read, so a project's row can say how its day compares with the one before. */
+/** The last 48 hours in one read, so a project's row can say how its day compares with the one before. */
 export async function loadRequests(project: ProjectScope): Promise<Requests> {
   const span = ranges['24h'].span;
-  const to = Math.floor(Date.now() / steps['1h']) * steps['1h'];
+  // Through the hour still filling, which the change leaves out of both days.
+  const to = (Math.floor(Date.now() / steps['1h']) + 1) * steps['1h'];
   const from = to - 2 * span;
   const source = 'network.requests';
   const raw = demo
@@ -167,7 +171,8 @@ export async function loadRequests(project: ProjectScope): Promise<Requests> {
   const filled = fill(raw, from, to, '1h', false);
   const points = filled.filter((point) => point.time >= to - span);
   const total = sum(points);
-  return { points, total, change: change(sum(filled.filter((point) => point.time < to - span)), total) };
+  const before = filled.filter((point) => point.time < to - span);
+  return { points, total, change: change(sum(before.slice(0, -1)), sum(points.slice(0, -1))) };
 }
 
 export type Resources = { label: string; count: number }[];
