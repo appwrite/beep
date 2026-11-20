@@ -1,5 +1,21 @@
 export type Point = { time: number; value: number };
 
+/** Each point summed with the `count - 1` before it, from the first point that has that many behind it. */
+export function roll(points: Point[], count: number): Point[] {
+  const rolled: Point[] = [];
+  let total = 0;
+  points.forEach((point, index) => {
+    total += point.value;
+    if (index >= count) {
+      total -= points[index - count].value;
+    }
+    if (index >= count - 1) {
+      rolled.push({ time: point.time, value: total });
+    }
+  });
+  return rolled;
+}
+
 export type RangeId = '24h' | '7d' | '30d';
 
 export type Interval = '1h' | '1d';

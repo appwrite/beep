@@ -212,12 +212,8 @@ export default function AlertDetail() {
         <Baseline
           alert={alert}
           monitor={monitor}
-          // Where the server's own alert emails send people to change the monitor.
-          onAdjust={() =>
-            openConsole(
-              `${consoleUrl}/projects/${encodeURIComponent(project)}/usage/monitors?monitor=${encodeURIComponent(monitor.$id)}`,
-            )
-          }
+          organizationId={organizationId}
+          onAdjust={() => router.push({ pathname: '/threshold', params: { organizationId, monitorId: monitor.$id } })}
         />
       )}
 

@@ -55,6 +55,11 @@ const gauges = new Set([
   'dedicatedDatabases.connections',
 ]);
 
+/** Whether Cloud compares the metric's latest sample rather than its sum over the monitor's window. */
+export function isGauge(metric: string): boolean {
+  return gauges.has(metric);
+}
+
 const budget: Metric = { label: 'Budget used', unit: 'percent' };
 
 /** What an alert or a monitor measures. */
@@ -75,6 +80,34 @@ export function metricLabel(subject: Measured): string {
   return metricOf(subject).label;
 }
 
+/** The unit a threshold is typed in, `GB` for 65 GB or `K` for 412K executions: readings divided by `factor`. */
+export type Scale = { factor: number; unit: string };
+
+export function scaleOf(subject: Measured, value: number): Scale {
+  const metric = metricOf(subject);
+  switch (metric.unit) {
+    case 'bytes': {
+      const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];
+      let index = 0;
+      while (index < units.length - 1 && Math.abs(value) >= 1000 ** (index + 1)) {
+        index++;
+      }
+      return { factor: 1000 ** index, unit: units[index] };
+    }
+    case 'gbHours':
+      return { factor: 3_600_000, unit: 'GB-hours' };
+    case 'percent':
+      return { factor: 1, unit: '%' };
+    case 'milliseconds':
+      return { factor: 1, unit: 'ms' };
+    default: {
+      const [factor, prefix] = Math.abs(value) >= 1e7 ? [1e6, 'M'] : Math.abs(value) >= 1e4 ? [1e3, 'K'] : [1, ''];
+      // The noun is left to the text around the number, which already says what's counted.
+      return { factor, unit: prefix };
+    }
+  }
+}
+
 const comparators: Record<Comparator, string> = {
   greaterThan: '>',
   greaterThanEqual: '≥',
@@ -84,6 +117,11 @@ const comparators: Record<Comparator, string> = {
 
 export function comparatorSymbol(alert: Pick<Alert, 'comparator'>): string {
   return (alert.comparator !== null && comparators[alert.comparator]) || '>';
+}
+
+/** A reading without its noun, for tight spots such as a chart's axis: `412.6K`, `6.2 GB`. */
+export function formatShort(subject: Measured, value: number): string {
+  return metricOf(subject).unit === 'count' ? compact(value) : formatValue(subject, value);
 }
 
 /** A reading in its metric's unit: `6.2 GB`, `12.4K executions`, `102%`. */

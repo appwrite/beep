@@ -1,8 +1,19 @@
 import { Query } from 'react-native-appwrite';
 
+import { isGauge } from '@/alerts/format';
 import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
-import { type Alert, type AlertList, isBudget, type Monitor, type MonitorList } from '@/alerts/model';
-import { call, demo } from '@/appwrite/client';
+import {
+  type Alert,
+  type AlertList,
+  conditionOf,
+  isBudget,
+  type Monitor,
+  type MonitorList,
+  withThreshold,
+} from '@/alerts/model';
+import { call, demo, type ProjectScope } from '@/appwrite/client';
+import { loadHourly } from '@/usage/project';
+import { earliest, type Point, roll, steps } from '@/usage/series';
 
 const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
 
@@ -110,4 +121,41 @@ export async function unmuteMonitor(unsubscribeToken: string): Promise<void> {
     return;
   }
   await call('delete', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
+}
+
+/** Changes a usage monitor's threshold. Its other rules, which scope it to a resource, go back as they were. */
+export async function updateThreshold(project: ProjectScope, monitor: Monitor, threshold: number): Promise<Monitor> {
+  const rules = withThreshold(monitor, threshold);
+  if (demo) {
+    const updated = { ...monitor, rules };
+    const index = mockMonitors.findIndex((entry) => entry.$id === monitor.$id);
+    if (index >= 0) {
+      mockMonitors[index] = updated;
+    }
+    return updated;
+  }
+  return call<Monitor>('put', `/monitors/usage/${encodeURIComponent(monitor.$id)}`, { rules }, project);
+}
+
+const week = 7 * 86_400_000;
+
+/**
+ * The last week of a usage monitor's metric as the monitor reads it, an hour apart: a counter summed over the
+ * monitor's window, a gauge's level. A window under an hour gets its share of each hour's events.
+ */
+export async function loadMonitorHistory(project: ProjectScope, monitor: Monitor): Promise<Point[]> {
+  const { metric, threshold } = conditionOf(monitor);
+  const gauge = isGauge(metric);
+  const hour = steps['1h'];
+  const hours = gauge ? 1 : Math.max(1, Math.round(monitor.window / 3600));
+  const now = Date.now();
+  // A counter's current hour is still filling, so its sums stop before it.
+  const end = gauge ? now : Math.floor(now / hour) * hour;
+  const start = end - week;
+  const from = Math.max(start - (hours - 1) * hour, earliest(now, '1h'));
+  const hourly = await loadHourly(project, metric, gauge, from, end, (monitor.value ?? threshold) / hours);
+  const share = gauge ? 1 : Math.min(monitor.window / 3600, 1);
+  return roll(hourly, hours)
+    .filter((point) => point.time >= start)
+    .map((point) => ({ time: point.time, value: point.value * share }));
 }

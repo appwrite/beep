@@ -200,6 +200,25 @@ export async function loadResources(project: ProjectScope): Promise<Resources> {
   return resourceMetrics.map(({ metric, label }) => ({ label, count: series[metric]?.at(-1)?.value ?? 0 }));
 }
 
+/**
+ * A metric's hourly readings from `from` to `to`: a counter's events in each hour, a gauge's level. In the demo, a
+ * wave around `level`.
+ */
+export async function loadHourly(
+  project: ProjectScope,
+  metric: string,
+  gauge: boolean,
+  from: number,
+  to: number,
+  level: number,
+): Promise<Point[]> {
+  const hour = steps['1h'];
+  const raw = demo
+    ? wave([...project.id].length, from, to, hour, level * 2)
+    : ((await read(gauge ? 'gauges' : 'events', project, [metric], from, to, '1h'))[metric] ?? []);
+  return fill(raw, from, to, '1h', gauge);
+}
+
 /** Gauges report a level; everything else counts events. */
 const gaugeSources = new Set(['storage', 'files.storage', 'databases.storage', 'realtime.connections', 'users.mau']);
 
