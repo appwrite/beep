@@ -18,17 +18,35 @@ const targetKey = 'updatesTarget';
 const enabledKey = 'productUpdates';
 const providerId = Platform.OS === 'ios' ? 'apns' : 'fcm';
 
-/** Whether this install gets product update pushes. On until turned off. */
+/**
+ * Whether product updates are on for the signed-in console user, on all their devices. On until turned off. The
+ * setting lives in their `beep` user's prefs; the copy on this device answers before sign-in and in demo mode.
+ */
 export async function productUpdates(): Promise<boolean> {
+  if (!demo) {
+    try {
+      // Signed in first, so Settings shows the account's setting even before this install has registered.
+      return await enqueue(async () => {
+        await signIn();
+        return accountSetting();
+      });
+    } catch (error) {
+      console.warn('Product updates setting unavailable:', (error as Error).message);
+    }
+  }
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
 }
 
 let queue: Promise<void> = Promise.resolve();
 
-/** Runs `task` after every earlier registration and sign-out, so none of them interleave. */
-function enqueue(task: () => Promise<void>): Promise<void> {
-  queue = queue.then(task, task);
-  return queue;
+/** Runs `task` after every earlier registration, setting change and sign-out, so none of them interleave. */
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 /**
@@ -40,22 +58,41 @@ export function registerUpdates(token: string): Promise<void> {
   return enqueue(() => register(token));
 }
 
+/** Each launch brings this device in line with the account's setting, which another device may have changed. */
 async function register(token: string): Promise<void> {
   if (demo) {
     return;
   }
   const targetId = await target(token);
-  if (await productUpdates()) {
-    await subscribe(targetId);
-  }
+  await follow(targetId, await accountSetting());
 }
 
-export async function setProductUpdates(enabled: boolean): Promise<void> {
+/** Turns product updates on or off for the console user everywhere: this device now, the others on their next launch. */
+export function setProductUpdates(enabled: boolean): Promise<void> {
+  return enqueue(async () => {
+    await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
+    if (demo) {
+      return;
+    }
+    await signIn();
+    const prefs = await account.getPrefs();
+    await account.updatePrefs({ prefs: { ...prefs, productUpdates: enabled } });
+    const targetId = await SecureStore.getItemAsync(targetKey);
+    if (targetId !== null) {
+      await follow(targetId, enabled);
+    }
+  });
+}
+
+/** The account's setting, from its prefs, remembered on this device until sign-out. */
+async function accountSetting(): Promise<boolean> {
+  const prefs = (await account.getPrefs()) as Record<string, unknown>;
+  const enabled = prefs.productUpdates !== false;
   await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
-  const targetId = await SecureStore.getItemAsync(targetKey);
-  if (demo || targetId === null) {
-    return;
-  }
+  return enabled;
+}
+
+async function follow(targetId: string, enabled: boolean): Promise<void> {
   if (enabled) {
     await subscribe(targetId);
     return;
@@ -72,6 +109,8 @@ export function forgetUpdates(): Promise<void> {
 }
 
 async function forget(): Promise<void> {
+  // The switch belongs to the account signing out, not to whoever signs in next.
+  await SecureStore.deleteItemAsync(enabledKey);
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (demo) {
     await SecureStore.deleteItemAsync(targetKey);
