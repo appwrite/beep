@@ -29,7 +29,7 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      # A release started the rollout at 20% within the last day, so the schedule leaves it there until tomorrow.
+      # A release in the last day may have started the rollout at 20%, whatever else it did, so the schedule waits.
       - name: Check for a release today
         id: recent
         if: github.event_name == 'schedule'
@@ -37,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           since="$(date -u -d '20 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
-          count="$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --created ">=$since" --json conclusion -q 'map(select(.conclusion == "success")) | length')"
+          count="$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --created ">=$since" --json databaseId -q 'length')"
           echo "released=$([ "$count" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Widen the staged rollout
         if: steps.recent.outputs.released != 'true'
