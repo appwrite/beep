@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a version tag (or publishing a GitHub release, which creates one) ships that version:
 # iOS goes to TestFlight, Android goes to Google Play's internal testing track, and the Android APK is attached
-# to the release.
+# to the release. Every build runs on our own runners (`eas build --local`), so Expo bills no cloud builds;
+# EAS still supplies the signing credentials and build numbers.
 on:
   push:
     tags: ['[0-9]+.[0-9]+.[0-9]+']
@@ -44,7 +45,7 @@ jobs:
   build:
     name: Build ${{ matrix.platform }} (${{ matrix.profile }})
     needs: release
-    runs-on: gcrunner=${{ github.run_id }}-${{ matrix.profile }}/runner=standard
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
       contents: write
@@ -54,10 +55,16 @@ jobs:
         include:
           - platform: ios
             profile: testflight
+            artifact: ipa
+            runner: blacksmith-6vcpu-macos-latest
           - platform: android
             profile: preview
+            artifact: apk
+            runner: gcrunner=${{ github.run_id }}-preview/runner=standard
           - platform: android
             profile: production
+            artifact: aab
+            runner: gcrunner=${{ github.run_id }}-production/runner=standard
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -72,6 +79,24 @@ jobs:
           # Installs EAS CLI with npm; the action's default, yarn, is no longer on the runners.
           packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        if: matrix.platform == 'android'
+        with:
+          # The action's default also asks for 'tools', which the SDK repository no longer offers.
+          packages: platform-tools
+      # A local build can't read EAS secret variables, so the Firebase config comes from a repository secret.
+      - name: Write the Firebase config
+        if: matrix.platform == 'android'
+        env:
+          FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$FIREBASE_CONFIG" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
       - run: npm ci
       # The tag is the version. EAS builds from the committed tree, so the stamp is committed locally (never pushed).
       # Where usage analytics go rides along as a .env file, which EAS inlines into the bundle; unset, the build sends none.
@@ -86,20 +111,20 @@ jobs:
           npm version "$GITHUB_REF_NAME" --no-git-tag-version --allow-same-version
           node -e 'const fs = require("fs"); const app = JSON.parse(fs.readFileSync("app.json")); app.expo.version = process.argv[1]; fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");' "$GITHUB_REF_NAME"
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qam "chore: release $GITHUB_REF_NAME"
-      - name: Build on EAS
-        run: eas build --platform ${{ matrix.platform }} --profile ${{ matrix.profile }} --non-interactive --wait --json > build.json
+      - name: Build
+        run: eas build --platform ${{ matrix.platform }} --profile ${{ matrix.profile }} --local --non-interactive --output "$RUNNER_TEMP/beep.${{ matrix.artifact }}"
       - name: Submit to TestFlight
         if: matrix.platform == 'ios'
         env:
           ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
         run: |
           printf '%s\n' "$ASC_API_KEY" > asc.p8
-          eas submit --platform ios --profile testflight --id "$(jq -r '.[0].id' build.json)" --non-interactive
+          eas submit --platform ios --profile testflight --path "$RUNNER_TEMP/beep.ipa" --non-interactive
       - name: Attach the APK
         if: matrix.profile == 'preview'
         run: |
           apk="beep-$GITHUB_REF_NAME.apk"
-          curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$apk"
+          cp "$RUNNER_TEMP/beep.apk" "$apk"
           gh release upload "$GITHUB_REF_NAME" "$apk" -R "$GITHUB_REPOSITORY" --clobber
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         if: matrix.profile == 'production'
@@ -117,5 +142,4 @@ jobs:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
           SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
         run: |
-          curl -fsSL "$(jq -r '.[0].artifacts.buildUrl' build.json)" -o "$RUNNER_TEMP/beep.aab"
           bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
