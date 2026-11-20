@@ -25,9 +25,13 @@ const providerId = Platform.OS === 'ios' ? 'apns' : 'fcm';
 export async function productUpdates(): Promise<boolean> {
   if (!demo) {
     try {
-      return await accountSetting();
+      // Signed in first, so Settings shows the account's setting even before this install has registered.
+      return await enqueue(async () => {
+        await signIn();
+        return accountSetting();
+      });
     } catch (error) {
-      ignore(401)(error);
+      console.warn('Product updates setting unavailable:', (error as Error).message);
     }
   }
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
@@ -35,10 +39,14 @@ export async function productUpdates(): Promise<boolean> {
 
 let queue: Promise<void> = Promise.resolve();
 
-/** Runs `task` after every earlier registration and sign-out, so none of them interleave. */
-function enqueue(task: () => Promise<void>): Promise<void> {
-  queue = queue.then(task, task);
-  return queue;
+/** Runs `task` after every earlier registration, setting change and sign-out, so none of them interleave. */
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task, task);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
 }
 
 /**
