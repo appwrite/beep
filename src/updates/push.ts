@@ -23,19 +23,21 @@ export async function productUpdates(): Promise<boolean> {
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
 }
 
-let registration: Promise<void> = Promise.resolve();
+let queue: Promise<void> = Promise.resolve();
+
+/** Runs `task` after every earlier registration and sign-out, so none of them interleave. */
+function enqueue(task: () => Promise<void>): Promise<void> {
+  queue = queue.then(task, task);
+  return queue;
+}
 
 /**
  * Registers this install's push token with Beep's project, subscribed unless product updates are off. One at a time:
- * the first registration and the token listener run together, and a second anonymous session would replace the one
- * that owns the target, so subscribing it would fail.
+ * the first registration and the token listener run together, and a second sign-in would replace the session that
+ * owns the target, so subscribing it would fail.
  */
 export function registerUpdates(token: string): Promise<void> {
-  registration = registration.then(
-    () => register(token),
-    () => register(token),
-  );
-  return registration;
+  return enqueue(() => register(token));
 }
 
 async function register(token: string): Promise<void> {
@@ -61,8 +63,15 @@ export async function setProductUpdates(enabled: boolean): Promise<void> {
   await messaging.deleteSubscriber({ topicId, subscriberId: targetId }).catch(ignore(404));
 }
 
-/** Signing out of Beep stops product updates too: deleting the target removes its subscription. */
-export async function forgetUpdates(): Promise<void> {
+/**
+ * Signing out of Beep stops product updates too: deleting the target removes its subscription. It waits for a
+ * registration in flight, which could otherwise sign in again after this.
+ */
+export function forgetUpdates(): Promise<void> {
+  return enqueue(forget);
+}
+
+async function forget(): Promise<void> {
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (demo) {
     await SecureStore.deleteItemAsync(targetKey);
