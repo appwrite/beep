@@ -150,7 +150,7 @@ export default function Settings() {
         />
         <Row
           title="Product updates"
-          subtitle="Notify this device when Appwrite publishes a changelog entry"
+          subtitle="Notify me when Appwrite publishes a changelog entry"
           accessory={
             <Toggle
               accessibilityLabel="Product updates"

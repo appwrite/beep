@@ -18,8 +18,18 @@ const targetKey = 'updatesTarget';
 const enabledKey = 'productUpdates';
 const providerId = Platform.OS === 'ios' ? 'apns' : 'fcm';
 
-/** Whether this install gets product update pushes. On until turned off. */
+/**
+ * Whether product updates are on for the signed-in console user, on all their devices. On until turned off. The
+ * setting lives in their `beep` user's prefs; the copy on this device answers before sign-in and in demo mode.
+ */
 export async function productUpdates(): Promise<boolean> {
+  if (!demo) {
+    try {
+      return await accountSetting();
+    } catch (error) {
+      ignore(401)(error);
+    }
+  }
   return (await SecureStore.getItemAsync(enabledKey)) !== 'off';
 }
 
@@ -40,22 +50,48 @@ export function registerUpdates(token: string): Promise<void> {
   return enqueue(() => register(token));
 }
 
+/** Each launch brings this device in line with the account's setting, which another device may have changed. */
 async function register(token: string): Promise<void> {
   if (demo) {
     return;
   }
   const targetId = await target(token);
-  if (await productUpdates()) {
-    await subscribe(targetId);
-  }
+  await follow(targetId, await accountSetting());
 }
 
-export async function setProductUpdates(enabled: boolean): Promise<void> {
-  await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
-  const targetId = await SecureStore.getItemAsync(targetKey);
-  if (demo || targetId === null) {
-    return;
+/** Turns product updates on or off for the console user everywhere: this device now, the others on their next launch. */
+export function setProductUpdates(enabled: boolean): Promise<void> {
+  return enqueue(async () => {
+    await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
+    if (demo) {
+      return;
+    }
+    await signIn();
+    const prefs = await account.getPrefs();
+    await account.updatePrefs({ prefs: { ...prefs, productUpdates: enabled } });
+    const targetId = await SecureStore.getItemAsync(targetKey);
+    if (targetId !== null) {
+      await follow(targetId, enabled);
+    }
+  });
+}
+
+/**
+ * The account's setting, from its prefs. A device that turned product updates off before the setting moved to the
+ * account (0.14) carries that over the first time.
+ */
+async function accountSetting(): Promise<boolean> {
+  const prefs = (await account.getPrefs()) as Record<string, unknown>;
+  if (prefs.productUpdates === undefined && (await SecureStore.getItemAsync(enabledKey)) === 'off') {
+    await account.updatePrefs({ prefs: { ...prefs, productUpdates: false } });
+    return false;
   }
+  const enabled = prefs.productUpdates !== false;
+  await SecureStore.setItemAsync(enabledKey, enabled ? 'on' : 'off');
+  return enabled;
+}
+
+async function follow(targetId: string, enabled: boolean): Promise<void> {
   if (enabled) {
     await subscribe(targetId);
     return;
