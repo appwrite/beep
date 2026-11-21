@@ -4,6 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { isUnhandled } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
+import { isMac } from '@/theme/platform';
 import { palettes, pink } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
@@ -18,6 +19,9 @@ export default function TabsLayout() {
   const firing = (data ?? []).filter(isUnhandled).length;
   return (
     <NativeTabs
+      // A Mac window navigates from a sidebar, the way Mac apps do, instead of an iPad's floating tab bar.
+      sidebarAdaptable={isMac}
+      preferredPlacement={isMac ? 'sidebar' : undefined}
       labelVisibilityMode="labeled"
       tintColor={pink[500]}
       badgeBackgroundColor={palettes.light.background.error}
