@@ -83,6 +83,7 @@ end
 platform :ios do
   desc 'Put the TestFlight build of a version on the App Store and send it for review: fastlane ios submit version:0.13.1 notes:"Bug fixes"'
   lane :submit do |options|
+    # fastlane turns `automatic:true` on the command line into a boolean, so each flag compares as a string.
     deliver(
       api_key: app_store_connect_api_key(
         key_id: ENV.fetch('ASC_KEY_ID'),
@@ -100,11 +101,11 @@ platform :ios do
       metadata_path: 'fastlane/metadata/ios',
       release_notes: { 'en-US' => options[:notes] },
       submit_for_review: true,
-      automatic_release: options[:automatic] == 'true',
+      automatic_release: options[:automatic].to_s == 'true',
       # Phased release offers the update to automatic updates over seven days; anyone can still update by hand.
-      phased_release: options[:phased] == 'true',
+      phased_release: options[:phased].to_s == 'true',
       # A version still waiting for review is pulled back so this one replaces it.
-      reject_if_possible: options[:replace] == 'true',
+      reject_if_possible: options[:replace].to_s == 'true',
       submission_information: {
         export_compliance_uses_encryption: false,
         content_rights_contains_third_party_content: false
