@@ -4,6 +4,7 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { isUnhandled } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { useOrganization } from '@/organizations/context';
+import { useReviewPrompt } from '@/review/use-review-prompt';
 import { isMac } from '@/theme/platform';
 import { palettes, pink } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -15,8 +16,9 @@ import { usePalette } from '@/theme/use-palette';
 export default function TabsLayout() {
   const palette = usePalette();
   const { organization } = useOrganization();
-  const { data } = useQuery(alertsQuery(organization?.$id ?? null));
+  const { data, isFetching, isError } = useQuery(alertsQuery(organization?.$id ?? null));
   const firing = (data ?? []).filter(isUnhandled).length;
+  useReviewPrompt({ data, fetching: isFetching, failed: isError });
   return (
     <NativeTabs
       // A Mac window navigates from a sidebar, the way Mac apps do, instead of an iPad's floating tab bar.

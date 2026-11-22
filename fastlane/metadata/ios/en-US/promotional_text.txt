@@ -1,0 +1,1 @@
+Get a push the moment an Appwrite Cloud monitor fires, acknowledge it for your team, and check usage across every project.

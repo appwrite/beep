@@ -1,1 +1,1 @@
-Appwrite Cloud alerts, usage and updates on your Android phone.
+Uptime, usage and incident alerts for Appwrite Cloud, with on-call push alerts.
