@@ -16,9 +16,9 @@ import { usePalette } from '@/theme/use-palette';
 export default function TabsLayout() {
   const palette = usePalette();
   const { organization } = useOrganization();
-  const { data } = useQuery(alertsQuery(organization?.$id ?? null));
+  const { data, dataUpdatedAt } = useQuery(alertsQuery(organization?.$id ?? null));
   const firing = (data ?? []).filter(isUnhandled).length;
-  useReviewPrompt(data !== undefined && firing === 0);
+  useReviewPrompt({ firing: data && firing, updatedAt: dataUpdatedAt });
   return (
     <NativeTabs
       // A Mac window navigates from a sidebar, the way Mac apps do, instead of an iPad's floating tab bar.

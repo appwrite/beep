@@ -1,6 +1,7 @@
 import * as StoreReview from 'expo-store-review';
 import { Storage } from 'expo-sqlite/kv-store';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 const key = 'review';
 const opens = 5;
@@ -13,20 +14,35 @@ type State = {
   asked: boolean;
 };
 
+type Alerts = {
+  /** How many alerts are firing unhandled, or undefined before any have loaded. */
+  firing: number | undefined;
+  /** When the alerts were last read from the server, in milliseconds. */
+  updatedAt: number;
+};
+
 /**
- * Asks for a store rating once, after the app has been opened signed in five times over at least three days. It
- * waits for `calm` (alerts loaded and nothing firing): someone in the middle of an incident shouldn't be asked how
- * they like the app. The stores decide whether the prompt actually shows.
+ * Asks for a store rating once, after the app has been opened signed in five times over at least three days. Each
+ * launch or return to the foreground counts once alerts have been read fresh since then and nothing is firing:
+ * cached alerts may be a day old, and someone in the middle of an incident shouldn't be asked how they like the app.
+ * The stores decide whether the prompt actually shows.
  */
-export function useReviewPrompt(calm: boolean): void {
-  const done = useRef(false);
+export function useReviewPrompt({ firing, updatedAt }: Alerts): void {
+  const [opened, setOpened] = useState(Date.now);
+  const counted = useRef(0);
+
   useEffect(() => {
-    if (!calm || done.current) {
+    const subscription = AppState.addEventListener('change', (state) => state === 'active' && setOpened(Date.now()));
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (firing !== 0 || updatedAt < opened || counted.current === opened) {
       return;
     }
-    done.current = true;
+    counted.current = opened;
     prompt().catch(() => undefined);
-  }, [calm]);
+  }, [firing, updatedAt, opened]);
 }
 
 async function prompt(): Promise<void> {
