@@ -1,1 +1,1 @@
-monitor,monitoring,oncall,incident,status,backend,devops,firebase,supabase,server,usage,downtime
+monitor,monitoring,oncall,incident,status,backend,devops,serverless,metrics,server,usage,downtime
