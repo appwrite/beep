@@ -25,6 +25,7 @@ import { severityOf } from '@/alerts/severity';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
+import { useProjectNames } from '@/projects/use-names';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { Button } from '@/components/button';
 import { Row, Section } from '@/components/section';
@@ -61,6 +62,7 @@ export default function AlertDetail() {
   // Muted from the push's button, the notification that said so leads here with Undo.
   const [muted, setMuted] = useState(params.outcome === 'muted');
   const monitors = useQuery(monitorsQuery(organizationId || null));
+  const names = useProjectNames(organizationId || null);
   // Counts changes made on this screen, so a read that started before one can't undo it when it lands.
   const changes = useRef(0);
 
@@ -89,7 +91,7 @@ export default function AlertDetail() {
   const firing = alert.status === 'firing';
   const budget = isBudget(alert);
   const project = projectOf(alert);
-  const location = budget ? 'Organization budget' : alert.projectName || project;
+  const location = budget ? 'Organization budget' : alert.projectName || names.get(project) || project;
   const link =
     params.url ||
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
@@ -212,12 +214,8 @@ export default function AlertDetail() {
         <Baseline
           alert={alert}
           monitor={monitor}
-          // Where the server's own alert emails send people to change the monitor.
-          onAdjust={() =>
-            openConsole(
-              `${consoleUrl}/projects/${encodeURIComponent(project)}/usage/monitors?monitor=${encodeURIComponent(monitor.$id)}`,
-            )
-          }
+          organizationId={organizationId}
+          onAdjust={() => router.push({ pathname: '/threshold', params: { organizationId, monitorId: monitor.$id } })}
         />
       )}
 

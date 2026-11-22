@@ -26,6 +26,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { useHandoff } from '@/charts/handoff';
 import { Heartbeat } from '@/charts/heartbeat';
+import { textWidth } from '@/charts/measure';
 import { Label } from '@/components/label';
 import type { Point } from '@/usage/series';
 import { space } from '@/theme/tokens';
@@ -89,7 +90,7 @@ export function formatPointTime(points: Point[], time: number): string {
  * The round number the top gridline sits on: the first of 1, 1.5, 2, 3, 4, 5, 6 or 8 times a power of ten at or
  * above the peak.
  */
-function ceiling(peak: number): number {
+export function ceiling(peak: number): number {
   if (peak <= 0) {
     return 1;
   }
@@ -145,7 +146,7 @@ export function UsageChart({
   const peak = Math.max(...points.map((point) => point.value), 1);
   const top = ceiling(Math.max(peak, ...(compared ? comparison.map((point) => point.value) : [])));
   const ticks = [0, top / 2, top];
-  const gutter = font === null ? 0 : Math.max(...ticks.map((tick) => font.getTextWidth(format(tick))));
+  const gutter = font === null ? 0 : Math.max(...ticks.map((tick) => textWidth(font, format(tick))));
   const last = Math.max(points.length - 1, 0);
   const position = spoken === null ? last : Math.min(spoken, last);
   // Daily buckets read as dates however few there are; hourly ones too once they run past two days. The label
@@ -236,7 +237,7 @@ export function UsageChart({
                         />
                         {/* Right-aligned, so the values end where the card's padding starts. */}
                         <Caption
-                          x={chartBounds.right + gap + gutter - font.getTextWidth(format(tick)) - overhang}
+                          x={chartBounds.right + gap + gutter - textWidth(font, format(tick)) - overhang}
                           y={yScale(tick) + font.getSize() * 0.35}
                           text={format(tick)}
                           font={font}
@@ -252,7 +253,7 @@ export function UsageChart({
                       color={palette.chart.label}
                     />
                     <Caption
-                      x={chartBounds.right - font.getTextWidth(date(points[last].time))}
+                      x={chartBounds.right - textWidth(font, date(points[last].time))}
                       y={chartBounds.bottom + dates - 6}
                       text={date(points[last].time)}
                       font={font}

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -8,11 +8,13 @@ import { alertsQuery } from '@/alerts/queries';
 import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
+import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
+import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
 import { formatUntil } from '@/settings/snooze';
@@ -22,6 +24,7 @@ import { deviceName, settingsName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
+import { productUpdates as loadProductUpdates, setProductUpdates } from '@/updates/push';
 
 const permissionLabels: Record<Permission, string> = {
   granted: 'Allowed',
@@ -40,6 +43,13 @@ export default function Settings() {
   const { user, signOut } = useSession();
   const { organizations, organization } = useOrganization();
   const { prefs, update } = usePrefs();
+  const client = useQueryClient();
+  const productUpdates = useQuery({ queryKey: ['productUpdates'], queryFn: loadProductUpdates });
+  const saveUpdates = useMutation({
+    mutationFn: setProductUpdates,
+    onSuccess: (_, enabled) => client.setQueryData(['productUpdates'], enabled),
+    onError: (error) => Alert.alert('Couldn’t save product updates', error.message),
+  });
   const { snooze } = useSnooze();
   const [permission, setPermission] = useState<Permission | null>(null);
   const [critical, setCritical] = useState<Critical | null>(null);
@@ -58,14 +68,17 @@ export default function Settings() {
 
   // The tabs keep this loaded, so the section is there on opening and doesn't push Account down.
   const alerts = useQuery(alertsQuery(organization?.$id ?? null));
-  const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? []), [alerts.data]);
+  const names = useProjectNames(organization?.$id ?? null);
+  const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? [], names), [alerts.data, names]);
 
   // Muted projects stay listed even when they have no recent alerts, so they can be unmuted.
   const listed = useMemo(() => {
     const known = new Set(projects.map((project) => project.id));
-    const muted = (prefs?.mutedProjectIds ?? []).filter((id) => !known.has(id)).map((id) => ({ id, name: id }));
+    const muted = (prefs?.mutedProjectIds ?? [])
+      .filter((id) => !known.has(id))
+      .map((id) => ({ id, name: names.get(id) ?? id }));
     return [...projects, ...muted];
-  }, [projects, prefs]);
+  }, [projects, prefs, names]);
 
   function snoozedLabel(organizationId: string): string | undefined {
     const held = prefs === null ? null : snoozeOf(prefs, organizationId);
@@ -88,6 +101,22 @@ export default function Settings() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
     ]);
+  }
+
+  // Your Appwrite account is the Console's, so it's deleted there, with everything it owns.
+  function confirmDeleteAccount() {
+    Alert.alert(
+      'Delete your Appwrite account?',
+      'This deletes your Appwrite account and everything it owns, not just Beep. You finish it in the Appwrite Console.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () => void openConsole(`${consoleUrl}/account`),
+        },
+      ],
+    );
   }
 
   return (
@@ -122,6 +151,18 @@ export default function Settings() {
           subtitle="Pause notifications while you handle an incident"
           value={snooze === null ? 'Off' : `Until ${formatUntil(snooze.until)}`}
           onPress={() => router.push('/snooze')}
+        />
+        <Row
+          title="Product updates"
+          subtitle="Notify me when Appwrite publishes a changelog entry"
+          accessory={
+            <Toggle
+              accessibilityLabel="Product updates"
+              disabled={productUpdates.data === undefined || saveUpdates.isPending}
+              value={saveUpdates.isPending ? saveUpdates.variables : (productUpdates.data ?? true)}
+              onValueChange={(enabled) => saveUpdates.mutate(enabled)}
+            />
+          }
         />
         <Row
           title="Resolved alerts"
@@ -190,6 +231,7 @@ export default function Settings() {
       <Section title="Account">
         <Row title={user?.name || 'Console account'} subtitle={user?.email} />
         <Row title="Sign out" destructive onPress={confirmSignOut} />
+        <Row title="Delete account" destructive onPress={confirmDeleteAccount} />
       </Section>
 
       <Section

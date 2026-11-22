@@ -34,7 +34,9 @@ const outcomes: Outcome[] = ['acknowledged', 'snoozed', 'muted', 'failed'];
  * message's data, on the trigger while the app runs and as `content.data` when a tap launches it. A response handed to
  * a background task on Android carries a notification Beep posted itself as `content.dataString`, as JSON.
  */
-export function readPush(notification: Notification): AlertPush | null {
+export type Push = AlertPush | { type: 'changelog'; slug: string };
+
+export function readNotification(notification: Notification): Push | null {
   const trigger = notification.request.trigger;
   const push = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger : undefined;
   const content = notification.request.content.data;
@@ -43,6 +45,13 @@ export function readPush(notification: Notification): AlertPush | null {
     return null;
   }
   const fields = data as Record<string, unknown>;
+  if (
+    fields.type === 'changelog' &&
+    typeof fields.slug === 'string' &&
+    /^[a-z0-9][a-z0-9-]{0,127}$/.test(fields.slug)
+  ) {
+    return { type: 'changelog', slug: fields.slug };
+  }
   if (fields.type !== 'alert' || typeof fields.alertId !== 'string' || fields.alertId === '') {
     return null;
   }
@@ -59,6 +68,11 @@ export function readPush(notification: Notification): AlertPush | null {
     unsubscribeToken: text('unsubscribeToken'),
     ...(outcomes.includes(fields.outcome as Outcome) ? { outcome: fields.outcome as Outcome } : {}),
   };
+}
+
+export function readPush(notification: Notification): AlertPush | null {
+  const push = readNotification(notification);
+  return push?.type === 'alert' ? push : null;
 }
 
 function parse(notification: Notification): unknown {

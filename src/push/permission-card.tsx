@@ -72,12 +72,12 @@ export function PermissionCard() {
             tintColor={palette.foreground.accent}
           />
           <Text accessibilityRole="header" style={[styles.title, { color: palette.foreground.primary }]}>
-            Know when an alert fires
+            Alerts and product updates
           </Text>
         </View>
         <Text style={[styles.body, { color: palette.foreground.secondary }]}>
-          Beep sends a notification when one of your monitors fires or resolves, even when the app is closed. You can
-          change this any time in Settings.
+          Get notified when a monitor fires or resolves and when Appwrite publishes a changelog entry. Choose which
+          notifications you receive in Settings.
         </Text>
         <View style={styles.actions}>
           <Button title="Turn on notifications" loading={busy} onPress={enable} />

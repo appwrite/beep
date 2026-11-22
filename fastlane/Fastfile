@@ -15,6 +15,52 @@ platform :android do
     )
   end
 
+  desc 'Move the release in internal testing to another track, without a new build: fastlane android promote version:0.13.1 track:production rollout:0.2'
+  lane :promote do |options|
+    # Every release goes to internal testing first, so the bundle testers already have is the one that moves on.
+    # Only one release may be there, so the version codes below are all that release's.
+    names = google_play_track_release_names(track: 'internal')
+    UI.user_error!("Internal testing has #{names.inspect}, not just #{options[:version]}") unless names == [options[:version]]
+    upload_to_play_store(
+      track: 'internal',
+      track_promote_to: options[:track],
+      track_promote_release_status: ENV.fetch('SUPPLY_RELEASE_STATUS', 'completed'),
+      # A fraction below 1 starts a staged rollout; the rollout lane widens it.
+      rollout: options[:rollout],
+      version_code: google_play_track_version_codes(track: 'internal').max,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc 'Widen the staged rollout in production one step (20% → 50% → 100%): fastlane android rollout'
+  lane :rollout do
+    require 'supply'
+    Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, { track: 'production' })
+    client = Supply::Client.make_from_config
+    client.begin_edit(package_name: Supply.config[:package_name])
+    release = client.track_releases('production').find { |entry| entry.status == 'inProgress' }
+    client.abort_current_edit
+    next UI.message('No staged rollout in production.') if release.nil?
+
+    fraction = [0.5, 1].find { |step| step > release.user_fraction.to_f }
+    UI.message("Widening #{release.name} from #{release.user_fraction} to #{fraction}.")
+    upload_to_play_store(
+      track: 'production',
+      rollout: fraction.to_s,
+      skip_upload_aab: true,
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
   desc 'Upload the store listing in fastlane/metadata/android, without a build'
   lane :listing do
     # Google Play saves a listing as part of an edit to a release, so this names the newest one in internal testing.
@@ -30,5 +76,42 @@ platform :android do
   desc 'Download the store listing from Google Play into fastlane/metadata/android'
   lane :pull do
     download_from_play_store
+  end
+end
+
+# The App Store Connect API key comes from ASC_API_KEY (the .p8 contents), ASC_KEY_ID and ASC_ISSUER_ID.
+platform :ios do
+  desc 'Put the TestFlight build of a version on the App Store and send it for review: fastlane ios submit version:0.13.1 notes:"Bug fixes"'
+  lane :submit do |options|
+    # fastlane turns `automatic:true` on the command line into a boolean, so each flag compares as a string.
+    deliver(
+      api_key: app_store_connect_api_key(
+        key_id: ENV.fetch('ASC_KEY_ID'),
+        issuer_id: ENV.fetch('ASC_ISSUER_ID'),
+        key_content: ENV.fetch('ASC_API_KEY')
+      ),
+      app_identifier: 'io.appwrite.beep',
+      platform: 'ios',
+      app_version: options[:version],
+      # With no build number, deliver waits for the newest build of app_version to finish processing and picks it.
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      # The folder holds only the subtitle, keywords and promotional text, so those and the release notes are all that's
+      # sent; the rest of the listing stays as it is in App Store Connect.
+      metadata_path: 'fastlane/metadata/ios',
+      release_notes: { 'en-US' => options[:notes] },
+      submit_for_review: true,
+      automatic_release: options[:automatic].to_s == 'true',
+      # Phased release offers the update to automatic updates over seven days; anyone can still update by hand.
+      phased_release: options[:phased].to_s == 'true',
+      # A version still waiting for review is pulled back so this one replaces it.
+      reject_if_possible: options[:replace].to_s == 'true',
+      submission_information: {
+        export_compliance_uses_encryption: false,
+        content_rights_contains_third_party_content: false
+      },
+      run_precheck_before_submit: false,
+      force: true
+    )
   end
 end

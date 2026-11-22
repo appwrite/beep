@@ -20,6 +20,7 @@ import { StatusPill } from '@/components/status-pill';
 import { ContextMenu } from '@/menu/context-menu';
 import { useAlertMenu } from '@/menu/menus';
 import { useOrganization } from '@/organizations/context';
+import { useProjectNames } from '@/projects/use-names';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
@@ -39,24 +40,31 @@ export function AlertRow({ alert, onPress, inset = true, organizationId }: Props
   // A probe's alert doesn't say what it checks; its monitor does, and the list has usually loaded them already.
   const monitors = useQuery({ ...monitorsQuery(id || null), enabled: id !== '' && isProbe(alert) });
   const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+  const names = useProjectNames(id || null);
+  const where = isBudget(alert)
+    ? 'Organization budget'
+    : alert.projectName || names.get(projectOf(alert)) || projectOf(alert);
   return (
     <ContextMenu
       href={{ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: id } }}
       title={alert.name}
       items={menu}>
-      <Card alert={alert} monitor={monitor} onPress={onPress} inset={inset} />
+      <Card alert={alert} where={where} monitor={monitor} onPress={onPress} inset={inset} />
     </ContextMenu>
   );
 }
 
 function Card({
   alert,
+  where,
   monitor,
   onPress,
   onLongPress,
   inset,
 }: {
   alert: Alert;
+  /** The project's name, or the organization budget. */
+  where: string;
   monitor?: Monitor;
   onPress?: () => void;
   onLongPress?: () => void;
@@ -64,7 +72,6 @@ function Card({
 }) {
   const palette = usePalette();
   const firing = alert.status === 'firing';
-  const where = isBudget(alert) ? 'Organization budget' : alert.projectName || projectOf(alert);
   // The gauge runs to 125% of the threshold, so the threshold mark sits at 80%.
   const fill = Math.min(ratio(alert, firing ? alert.value : alert.peak), 1.25) / 1.25;
   const probe = isProbe(alert);

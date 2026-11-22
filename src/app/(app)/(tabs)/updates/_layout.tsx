@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import { Platform } from 'react-native';
 
+import { largeTitles } from '@/theme/platform';
 import { useHeader } from '@/theme/use-header';
 
 /** Opening a detail from a push or link still has the list to go back to. */
@@ -10,7 +10,7 @@ export default function UpdatesLayout() {
   const header = useHeader({ sides: true });
   return (
     <Stack screenOptions={header}>
-      <Stack.Screen name="index" options={{ title: 'Updates', headerLargeTitle: Platform.OS === 'ios' }} />
+      <Stack.Screen name="index" options={{ title: 'Updates', headerLargeTitle: largeTitles }} />
       <Stack.Screen name="[slug]" options={{ title: 'Changelog' }} />
     </Stack>
   );

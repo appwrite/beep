@@ -3,15 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { formatReading, formatWatched } from '@/alerts/format';
 import { isBudget, type Monitor } from '@/alerts/model';
-import {
-  formatCode,
-  formatInterval,
-  formatLatency,
-  isProbe,
-  probeIcon,
-  probeShortTarget,
-  resultLabel,
-} from '@/alerts/probe';
+import { formatInterval, formatProbeReading, isProbe, probeIcon, probeShortTarget } from '@/alerts/probe';
 import { severityLabels, severityOf } from '@/alerts/severity';
 import { TargetLine } from '@/alerts/target-line';
 import { Card } from '@/components/card';
@@ -33,7 +25,7 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
   const watched = budget ? 'Budget' : probe ? monitor.name : formatWatched(monitor);
   const target = probe ? probeShortTarget(monitor) : '';
   const reading = probe
-    ? probeReading(monitor)
+    ? formatProbeReading(monitor)
     : monitor.enabled
       ? formatReading(monitor)
       : `Paused · ${formatReading({ ...monitor, value: null })}`;
@@ -89,21 +81,6 @@ export function MonitorRow({ monitor, project, onPress }: { monitor: Monitor; pr
       )}
     </Card>
   );
-}
-
-/** `Responding · 182 ms`, `Unexpected status code · HTTP 503` */
-function probeReading(monitor: Monitor): string {
-  let found: string[];
-  if (!monitor.enabled) {
-    found = ['Paused'];
-  } else if (!monitor.result) {
-    found = ['Waiting for the first check'];
-  } else if (monitor.result === 'ok') {
-    found = [resultLabel('ok'), monitor.latency == null ? '' : formatLatency(monitor.latency)];
-  } else {
-    found = [resultLabel(monitor.result), formatCode(monitor.type, monitor.code)];
-  }
-  return found.filter(Boolean).join(' · ');
 }
 
 const styles = StyleSheet.create({

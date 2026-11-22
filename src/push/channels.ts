@@ -17,6 +17,7 @@ import { pink } from '@/theme/tokens';
  */
 export const channels = {
   alerts: 'alerts',
+  updates: 'updates',
   critical: 'critical',
   results: 'results',
 } as const;
@@ -33,6 +34,10 @@ export async function createChannels(): Promise<void> {
     lightColor: pink[500],
     vibrationPattern: [0, 250, 150, 250],
     lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+  });
+  await Notifications.setNotificationChannelAsync(channels.updates, {
+    name: 'Product updates',
+    importance: AndroidImportance.DEFAULT,
   });
   // Rings like an alarm: the alarm stream plays when the ringer is silent, and with "Override Do Not
   // Disturb" on (which only the person can turn on) it also rings in Do Not Disturb.

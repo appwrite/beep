@@ -1,4 +1,4 @@
-import { SymbolView } from 'expo-symbols';
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import regular from 'expo-symbols/androidWeights/regular';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -38,6 +38,8 @@ type RowProps = {
   destructive?: boolean;
   /** The current choice in a list of options, as the organization picker's. */
   selected?: boolean;
+  /** A symbol before the title, in the accent color, for a row that acts. */
+  icon?: SymbolViewProps['name'];
 };
 
 export function Row({
@@ -49,10 +51,12 @@ export function Row({
   onLongPress,
   destructive = false,
   selected,
+  icon,
 }: RowProps) {
   const palette = usePalette();
   const content = (
     <View style={styles.row}>
+      {icon !== undefined && <SymbolView name={icon} size={20} tintColor={palette.foreground.accent} />}
       <View style={styles.text}>
         <Text style={[styles.rowTitle, { color: destructive ? palette.foreground.error : palette.foreground.primary }]}>
           {title}

@@ -15,6 +15,12 @@ const apple = (deviceType !== null && names[deviceType as keyof typeof names]) |
 const { device, system, settings } =
   Platform.OS === 'ios' ? apple : { device: 'phone', system: 'Android', settings: 'Android Settings' };
 
+/** An iPad app running on a Mac, where a sidebar and inline titles fit the window better than an iPad's tab bar. */
+export const isMac = Platform.OS === 'ios' && deviceType === DeviceType.DESKTOP;
+
+/** iPhone and iPad screens open with a large title; a Mac window keeps the title in its toolbar. */
+export const largeTitles = Platform.OS === 'ios' && !isMac;
+
 /** What the copy calls this device, its system and its settings app: “this Mac”, “macOS” and “System Settings”, or “this phone”, “Android” and “Android Settings”. */
 export const deviceName = device;
 export const systemName = system;

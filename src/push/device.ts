@@ -6,6 +6,7 @@ import { AppwriteException, ID } from 'react-native-appwrite';
 import { account, bundleId, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
 import { readPush } from '@/push/payload';
+import { forgetUpdates, registerUpdates } from '@/updates/push';
 
 /** This install's push target on the console project. */
 const targetKey = 'pushTarget';
@@ -73,6 +74,10 @@ async function save(token: string): Promise<void> {
   if (demo) {
     return;
   }
+  // Product updates are a separate project; a failure there never blocks alert pushes.
+  void registerUpdates(token).catch((error: Error) =>
+    console.warn('Product updates registration failed:', error.message),
+  );
   const targetId = await SecureStore.getItemAsync(targetKey);
   if (targetId !== null) {
     try {
@@ -109,4 +114,5 @@ export async function registerDevice(ask = true): Promise<Permission> {
 /** Signing out deletes the session and, with it, the target on the server; this forgets the local ID. */
 export async function forgetDevice(): Promise<void> {
   await SecureStore.deleteItemAsync(targetKey);
+  await forgetUpdates().catch((error: Error) => console.warn('Product updates sign-out failed:', error.message));
 }

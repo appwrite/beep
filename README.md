@@ -22,7 +22,7 @@ Beep is for reading and triage. Anything else opens the console.
 - **Snooze** an organization's pushes while you handle an incident, from Settings, a push or the app icon.
 - **Long press** an alert or project for quick actions, or the app icon for shortcuts.
 - **Critical alerts**: a separate permission on iOS and an alarm channel on Android.
-- **Updates**: the Appwrite changelog and ongoing Cloud incidents.
+- **Updates**: the Appwrite changelog and ongoing Cloud incidents. Tap a product update notification to read the entry, or turn these pushes off under Settings → Notifications → Product updates.
 - **iPad and foldables** get a dashboard layout that follows the window width.
 
 Sign in with your console account (GitHub, Google or email, with MFA). Settings are saved to the account, so they follow you across devices. Usage analytics go to Appwrite Analytics without IDs or names, and can be turned off in Settings.
@@ -108,14 +108,16 @@ End-to-end tests drive a development build with [Maestro](https://maestro.dev), 
 
 ## Releases
 
-Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds on [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep), sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release. The APK is a separate app, `io.appwrite.beep.preview`, because Play re-signs its builds and can't update a sideloaded APK; it installs beside the Play app.
+Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds with `eas build --local` on our own runners (iOS on a Blacksmith macOS runner), so Expo bills no cloud builds; [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) still holds the signing credentials and build numbers. It sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release. The APK is a separate app, `io.appwrite.beep.preview`, because Play re-signs its builds and can't update a sideloaded APK; it installs beside the Play app.
 
-| Workflow                                       | Use                                                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [`update.yml`](.github/workflows/update.yml)   | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'` |
-| [`play.yml`](.github/workflows/play.yml)       | Promote a version to another Play track, or `-f track=listing` for the store listing                                      |
-| [`testers.yml`](.github/workflows/testers.yml) | List, invite or remove TestFlight testers                                                                                 |
+| Workflow                                           | Use                                                                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`update.yml`](.github/workflows/update.yml)       | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'`                        |
+| [`play.yml`](.github/workflows/play.yml)           | Move a version from internal testing to another Play track without rebuilding it, or `-f track=listing` for the store listing                    |
+| [`app-store.yml`](.github/workflows/app-store.yml) | Put a version's TestFlight build on the App Store and send it for review: `gh workflow run app-store.yml -f version=0.13.1 -f notes='Bug fixes'` |
+| [`rollout.yml`](.github/workflows/rollout.yml)     | Daily: widen a staged Play production rollout from 20% to 50% to 100%                                                                            |
+| [`testers.yml`](.github/workflows/testers.yml)     | List, invite or remove TestFlight testers                                                                                                        |
 
-Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` as an EAS file variable. Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand.
+Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` (the Firebase `google-services.json` contents, for both Android packages). Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand. Set `STORE_RELEASE=true` to send every release to the stores too: Play production as a 20% staged rollout and the App Store as a phased release that goes out once approved, with `RELEASE_NOTES` as its "What's New" text.
 
-The banner is rendered from [`docs/banner.html`](docs/banner.html), and the App Store and Google Play images from [`docs/store.html`](docs/store.html): the App Store's are in `fastlane/screenshots`, Google Play's in `fastlane/metadata/android`.
+Store listings live in `fastlane/metadata`: `android` is sent with `play.yml -f track=listing`, and the App Store subtitle, keywords and promotional text in `ios` go out with each App Store submission. The banner is rendered from [`docs/banner.html`](docs/banner.html), and the App Store and Google Play images from [`docs/store.html`](docs/store.html): Google Play's are in `fastlane/metadata/android`, and the App Store's in `fastlane/screenshots`, which no lane uploads yet.

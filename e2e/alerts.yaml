@@ -38,7 +38,7 @@ name: Alerts
 - assertVisible: 200, 204
 - assertNotVisible: .*threshold.*
 - runFlow: helpers/back.yaml
-# Firing for longer than its monitor's 24 hours: the alert says so and leads to the threshold.
+# Firing for longer than its monitor's 24 hours: the alert says so and the threshold changes from here.
 - scrollUntilVisible:
     element: Function executions.*
     direction: DOWN
@@ -49,8 +49,16 @@ name: Alerts
 - assertVisible: Acknowledged by Ada · 2 h.* ago
 - assertNotVisible: Acknowledge
 - assertVisible: Firing for 1 d 7 h
-- assertVisible: .*usual level, not a spike.*4\.1× the threshold.*
-- assertVisible: Adjust threshold
+- assertVisible: At 4\.1× the threshold, this is the project’s usual level, not a spike\.
+# The threshold changes in a sheet, from a value that would have stayed quiet all week, and Undo puts it back.
+- tapOn: Adjust threshold
+- assertVisible: up from 100K executions
+- tapOn: Raise by one step
+- tapOn: Save
+- assertVisible: Threshold raised to 500K executions
+- assertVisible: Resolves at the next check\.
+- tapOn: Undo, back to 100K executions
+- assertVisible: Firing for 1 d 7 h
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
 # A chip for each level in use narrows the list to it.
@@ -68,3 +76,27 @@ name: Alerts
     element: Budget, .*used.*
     direction: DOWN
     centerElement: true
+# A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
+- scrollUntilVisible:
+    element: 3 firing · 2 acknowledged
+    direction: UP
+- tapOn: Critical
+- tapOn: Info
+- scrollUntilVisible:
+    element: Storage used.*
+    direction: DOWN
+    centerElement: true
+- tapOn: Storage used.*
+- assertVisible: 118 GB
+- assertVisible: fires above 150 GB · 79% of it
+- assertVisible: Adjust threshold
+- tapOn: Pause monitor
+- assertVisible: Paused
+- tapOn: Resume monitor
+- assertVisible: Watching
+- scrollUntilVisible:
+    element: Edit in console
+    direction: DOWN
+    centerElement: true
+- assertVisible: Hasn’t fired in 30 days
+- runFlow: helpers/back.yaml
