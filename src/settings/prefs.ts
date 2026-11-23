@@ -92,6 +92,12 @@ function running(snoozes: Record<string, string>, now: Date): Record<string, str
 
 let demoPrefs: Models.Preferences = { theme: 'dark' };
 
+/** Whether the account has saved Beep's settings before, on this device or another, so setup can skip choosing them. */
+export async function hasSavedPrefs(): Promise<boolean> {
+  const beep = ((demo ? demoPrefs : await account.getPrefs()) as Record<string, unknown>).beep;
+  return typeof beep === 'object' && beep !== null;
+}
+
 export async function loadPrefs(): Promise<BeepPrefs> {
   return readPrefs(demo ? demoPrefs : await account.getPrefs());
 }

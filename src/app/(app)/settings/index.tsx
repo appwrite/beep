@@ -17,6 +17,7 @@ import { type Critical, getCritical } from '@/critical/permission';
 import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
+import { open as openSetup } from '@/setup/flow';
 import { formatUntil } from '@/settings/snooze';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { useSnooze } from '@/settings/use-snooze';
@@ -140,6 +141,11 @@ export default function Settings() {
           title="Critical alerts"
           value={critical === null ? '' : criticalLabels[critical]}
           onPress={() => router.push('/settings/critical')}
+        />
+        <Row
+          title="Check setup"
+          subtitle={`Send a test alert to this ${deviceName}`}
+          onPress={permission === 'granted' ? () => openSetup('check') : undefined}
         />
       </Section>
 

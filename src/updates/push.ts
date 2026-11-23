@@ -84,6 +84,49 @@ export function setProductUpdates(enabled: boolean): Promise<void> {
   });
 }
 
+/**
+ * What became of a setup push: APNs or FCM took it for this device, refused it (a stale or foreign token), or hadn't
+ * answered yet.
+ */
+export type Delivery = 'delivered' | 'rejected' | 'pending';
+
+const deliveries: Record<number, Delivery> = { 200: 'delivered', 502: 'rejected', 504: 'pending' };
+
+/**
+ * Has Beep's `setup` function push this install, the way an alert arrives, about five seconds from now so there's time
+ * to lock the phone. The run is asynchronous, so it carries on while the app is suspended; its status code says what
+ * APNs or FCM made of the push, and is read once the app is back.
+ */
+export async function sendSetupPush(critical: boolean): Promise<Delivery> {
+  const executionId = await enqueue(async () => {
+    await signIn();
+    const targetId = await SecureStore.getItemAsync(targetKey);
+    if (targetId === null) {
+      throw new Error('This device isn’t registered for notifications yet. Allow notifications and try again.');
+    }
+    const execution = await functions.createExecution({
+      functionId: 'setup',
+      body: JSON.stringify({ targetId, critical }),
+      async: true,
+      method: ExecutionMethod.POST,
+    });
+    return execution.$id;
+  });
+  // The run takes about five seconds before the push and up to ten waiting for its delivery.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const execution = await functions.getExecution({ functionId: 'setup', executionId });
+    if (execution.status === 'completed' || execution.status === 'failed') {
+      const delivery = deliveries[execution.responseStatusCode];
+      if (delivery === undefined) {
+        throw new Error(`The test notification couldn’t be sent (HTTP ${execution.responseStatusCode}).`);
+      }
+      return delivery;
+    }
+  }
+  return 'pending';
+}
+
 /** The account's setting, from its prefs, remembered on this device until sign-out. */
 async function accountSetting(): Promise<boolean> {
   const prefs = (await account.getPrefs()) as Record<string, unknown>;
