@@ -85,8 +85,8 @@ name: Escalations
 - extendedWaitUntil:
     visible: .*Ada Lovelace, Grace Hopper, Linus Torvalds.*Step 2 · 15 minutes after step 1.*
     timeout: 5000
-- tapOn: .*Repeat.*
-- tapOn: 2 more times
+- tapOn: More repeats
+- assertVisible: .*The steps run 3 times in all.*
 - tapOn: Save
 - extendedWaitUntil:
     visible: On-call.*15 minutes · repeats 2×.*

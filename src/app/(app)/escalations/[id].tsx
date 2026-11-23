@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { ActivityIndicator, Alert as Dialog, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
@@ -10,7 +9,7 @@ import { track } from '@/analytics/tracker';
 import { isForbidden } from '@/appwrite/client';
 import { HeaderButton } from '@/components/header-button';
 import { Row, Section } from '@/components/section';
-import { Sheet } from '@/components/sheet';
+import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { createEscalation, deleteEscalation, isInUse, updateEscalation } from '@/escalations/api';
 import {
@@ -21,6 +20,7 @@ import {
   formatAudience,
   formatInUse,
   formatRepeat,
+  formatRounds,
   formatWhen,
   invalidity,
   maxRepeat,
@@ -63,7 +63,6 @@ export default function EscalationEditor() {
   const escalation = creating ? undefined : escalations.data?.find((entry) => entry.$id === params.id);
   const [form, setForm] = useState<EscalationInput | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
-  const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -233,13 +232,6 @@ export default function EscalationEditor() {
       />
     );
 
-  const check = (on: boolean) =>
-    on ? (
-      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={20} tintColor={palette.foreground.accent} />
-    ) : (
-      <View />
-    );
-
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -277,11 +269,21 @@ export default function EscalationEditor() {
         )}
       </Section>
 
-      <Section footer="Each round starts a monitor’s cooldown after the last step.">
+      <Section footer={formatRounds(current.repeat)}>
         <Row
           title="Repeat"
-          value={formatRepeat(current.repeat)}
-          onPress={canManage ? () => setRepeating(true) : undefined}
+          subtitle={formatRepeat(current.repeat)}
+          accessory={
+            canManage ? (
+              <Stepper
+                label="repeats"
+                value={current.repeat}
+                min={0}
+                max={maxRepeat}
+                onChange={(repeat) => edit((form) => ({ ...form, repeat }))}
+              />
+            ) : undefined
+          }
         />
       </Section>
 
@@ -332,25 +334,6 @@ export default function EscalationEditor() {
           onMove={moveStep}
           onRemove={removeStep}
         />
-      )}
-
-      {repeating && (
-        <Sheet visible title="Repeat" onCancel={() => setRepeating(false)}>
-          <Section footer="While nobody acknowledges the alert, the steps run again from the first.">
-            {Array.from({ length: maxRepeat + 1 }, (_, repeat) => (
-              <Row
-                key={repeat}
-                title={formatRepeat(repeat)}
-                selected={repeat === current.repeat}
-                accessory={check(repeat === current.repeat)}
-                onPress={() => {
-                  edit((form) => ({ ...form, repeat }));
-                  setRepeating(false);
-                }}
-              />
-            ))}
-          </Section>
-        </Sheet>
       )}
     </ScrollView>
   );

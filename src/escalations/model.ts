@@ -258,3 +258,10 @@ export function formatShortDelay(seconds: number): string {
 export function formatRepeat(repeat: number): string {
   return repeat === 0 ? 'Don’t repeat' : `${repeat} more ${repeat === 1 ? 'time' : 'times'}`;
 }
+
+/** What the repeats add up to, under the editor's Repeat row. */
+export function formatRounds(repeat: number): string {
+  return repeat === 0
+    ? 'The steps run once. Turn it up to start again from step 1 while nobody has acknowledged the alert.'
+    : `The steps run ${repeat + 1} times in all while nobody has acknowledged the alert, each round a monitor’s cooldown after the last step.`;
+}
