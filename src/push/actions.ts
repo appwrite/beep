@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
 import { acknowledgeAlert, muteMonitor } from '@/alerts/api';
+import { refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { channels, createChannels } from '@/push/channels';
 import { type AlertPush, type Outcome, readPush } from '@/push/payload';
@@ -136,11 +137,14 @@ async function run(action: Action, push: AlertPush, name: string): Promise<Repor
   switch (action) {
     case 'acknowledge': {
       const alert = await acknowledgeAlert(push.organizationId, push.alertId, true);
-      queryClient.invalidateQueries({ queryKey: ['alerts', push.organizationId] });
+      // The open alert and every list read it again, with the escalation the server stopped.
+      void refreshAlerts(queryClient, push.organizationId);
       return {
         outcome: 'acknowledged',
         title: `Acknowledged: ${alert.name || name}`,
-        body: 'Your team sees that you have it. It keeps firing until its usage recovers.',
+        body: alert.escalationId
+          ? 'Your team sees that you have it, and its escalation stopped. It keeps firing until its usage recovers.'
+          : 'Your team sees that you have it. It keeps firing until its usage recovers.',
       };
     }
     case 'snooze': {

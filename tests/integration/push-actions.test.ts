@@ -1,6 +1,8 @@
 import * as Notifications from 'expo-notifications';
 
+import { alertQuery } from '@/alerts/queries';
 import { actions, alertName, categories, handleAction, registerCategories } from '@/push/actions';
+import { queryClient } from '@/query/provider';
 
 import { alert } from '../support/alert';
 import { fakeServer } from '../support/server';
@@ -102,6 +104,23 @@ describe('push buttons', () => {
         }),
       }),
     ]);
+  });
+
+  it('refreshes an open alert after acknowledging, and says its escalation stopped', async () => {
+    fakeServer(() => ({ body: alert({ acknowledgedAt: '2026-11-17T12:00:00.000+00:00', escalationId: 'on-call' }) }));
+    const key = alertQuery('acme', 'alert-1').queryKey;
+    queryClient.setQueryData(
+      key,
+      alert({ acknowledgedAt: null, escalationId: 'on-call', escalatesAt: '2026-11-17T12:10:00.000+00:00' }),
+    );
+
+    await handleAction(press(actions.acknowledge));
+
+    expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(posted()[0].content.body).toBe(
+      'Your team sees that you have it, and its escalation stopped. It keeps firing until its usage recovers.',
+    );
+    queryClient.clear();
   });
 
   it('runs a press once, however many times it is delivered', async () => {

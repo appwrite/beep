@@ -55,6 +55,17 @@ export type Alert = {
   projectName?: string;
   /** What a probe monitor's failing check found when the alert opened. Null or absent for usage and budget alerts. */
   result?: ProbeResult | null;
+  /**
+   * The escalation notifying the team step by step; empty when the monitor notified its `notify` roles. These four
+   * are absent on servers without escalations; read them with `escalationOf`.
+   */
+  escalationId?: string;
+  /** Index of the next step to notify, from 0; the number of steps once the last round has gone out. */
+  escalationStep?: number;
+  /** How many times the steps have been repeated for this alert. */
+  escalationRound?: number;
+  /** When the next step is due. Null when nothing is due: acknowledged, resolved, or every step has gone out. */
+  escalatesAt?: string | null;
 };
 
 export type AlertList = {
@@ -85,7 +96,10 @@ export type Monitor = {
   cooldown: number;
   /** Whether the monitor is evaluated. */
   enabled: boolean;
+  /** Roles notified once when it fires. Kept, but not used, while `escalationId` is set. */
   notify: string[];
+  /** The organization's escalation that notifies the team instead of `notify`. Empty or absent for none. */
+  escalationId?: string;
   /** How urgent its alerts are. Absent on servers from before severities; read it with `severityOf`. */
   severity?: Severity;
   /** Deprecated by `severity`: whether that severity is `critical`. */

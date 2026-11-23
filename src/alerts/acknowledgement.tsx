@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Alert as Dialog, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
@@ -5,6 +6,7 @@ import { AppwriteException } from 'react-native-appwrite';
 import { acknowledgeAlert, getAlert } from '@/alerts/api';
 import { formatAcknowledged, formatAgo } from '@/alerts/format';
 import { type Alert, isAcknowledgeable, isBudget } from '@/alerts/model';
+import { refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
@@ -16,14 +18,17 @@ type Props = {
   organizationId: string;
   /** The alert as it should now show: the guess right away, then what the server says. */
   onChange: (alert: Alert) => void;
+  /** What pressing it does beyond telling the team, such as stopping an escalation. */
+  note?: string | null;
 };
 
 /**
  * Says “someone has this” for the whole organization, or takes it back. The alert keeps firing either way, so this
  * only shows on a firing alert, and only when the server knows about acknowledgements.
  */
-export function Acknowledgement({ alert, organizationId, onChange }: Props) {
+export function Acknowledgement({ alert, organizationId, onChange, note }: Props) {
   const palette = usePalette();
+  const client = useQueryClient();
   const { user } = useSession();
   const [busy, setBusy] = useState(false);
 
@@ -45,6 +50,7 @@ export function Acknowledgement({ alert, organizationId, onChange }: Props) {
     try {
       onChange(await acknowledgeAlert(organizationId, alert.$id, on));
       track('alert_acknowledged', { path: '/alerts/:id', props: { acknowledged: String(on) } });
+      void refreshAlerts(client, organizationId);
     } catch (caught) {
       onChange(before);
       if (explainAcknowledgement(caught, alert, on)) {
@@ -57,32 +63,40 @@ export function Acknowledgement({ alert, organizationId, onChange }: Props) {
     }
   }
 
+  const explanation = note ? <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{note}</Text> : null;
+
   if (!acknowledged) {
     return (
-      <Button
-        title="Acknowledge"
-        variant="secondary"
-        icon={{ ios: 'checkmark', android: 'check' }}
-        disabled={busy}
-        onPress={toggle}
-      />
+      <View style={styles.group}>
+        <Button
+          title="Acknowledge"
+          variant="secondary"
+          icon={{ ios: 'checkmark', android: 'check' }}
+          disabled={busy}
+          onPress={toggle}
+        />
+        {explanation}
+      </View>
     );
   }
   return (
-    <View style={styles.row}>
-      <Text style={[styles.text, { color: palette.foreground.secondary }]}>
-        {formatAcknowledged(alert)} · {formatAgo(alert.acknowledgedAt!)}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Undo the acknowledgement"
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        hitSlop={space.m}
-        onPress={toggle}
-        style={({ pressed }) => pressed && styles.pressed}>
-        <Text style={[styles.undo, { color: palette.foreground.primary }]}>Undo</Text>
-      </Pressable>
+    <View style={styles.group}>
+      <View style={styles.row}>
+        <Text style={[styles.text, { color: palette.foreground.secondary }]}>
+          {formatAcknowledged(alert)} · {formatAgo(alert.acknowledgedAt!)}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Undo the acknowledgement"
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          hitSlop={space.m}
+          onPress={toggle}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Text style={[styles.undo, { color: palette.foreground.primary }]}>Undo</Text>
+        </Pressable>
+      </View>
+      {explanation}
     </View>
   );
 }
@@ -113,6 +127,14 @@ export function explainAcknowledgement(caught: unknown, alert: Alert, on: boolea
 }
 
 const styles = StyleSheet.create({
+  group: {
+    gap: space.s,
+  },
+  note: {
+    fontSize: 13,
+    lineHeight: 18,
+    paddingHorizontal: space.xxs,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

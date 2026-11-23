@@ -5,7 +5,7 @@ import { Platform, Share } from 'react-native';
 import { explainAcknowledgement } from '@/alerts/acknowledgement';
 import { acknowledgeAlert } from '@/alerts/api';
 import { type Alert, isAcknowledgeable, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
-import { alertsQuery } from '@/alerts/queries';
+import { alertsQuery, refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { consoleUrl, openConsole } from '@/appwrite/client';
 import { useSession } from '@/auth/session';
@@ -58,6 +58,7 @@ export function useAlertMenu(alert: Alert, organizationId: string): MenuItem[] {
     try {
       replace(await acknowledgeAlert(organizationId, alert.$id, on));
       track('alert_acknowledged', { props: { acknowledged: String(on), source: 'menu' } });
+      void refreshAlerts(client, organizationId);
     } catch (caught) {
       replace(alert);
       if (explainAcknowledgement(caught, alert, on)) {

@@ -27,6 +27,19 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
   };
 }
 
+const inMinutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
+
+/** An alert of a monitor with the `on-call` escalation, nothing due unless `escalatesAt` says so. */
+const escalating = (
+  fields: Partial<Pick<Alert, 'escalationId' | 'escalationStep' | 'escalationRound' | 'escalatesAt'>>,
+) => ({
+  escalationId: 'on-call',
+  escalationStep: 0,
+  escalationRound: 0,
+  escalatesAt: null,
+  ...fields,
+});
+
 /** Acknowledged by a teammate, so the sample data shows both kinds of firing alert. */
 const ada = (minutesAgo: number) => ({
   acknowledgedAt: minutes(minutesAgo),
@@ -51,6 +64,8 @@ export const mockProjectAlerts: Alert[] = [
     resourceId: 'storefront-prod',
     projectName: 'storefront-prod',
     $createdAt: minutes(4),
+    // Developers were told when it fired; Ada and Grace are next, ten minutes later.
+    ...escalating({ escalationStep: 1, escalatesAt: inMinutes(6) }),
   }),
   alert({
     $id: '6a2f0c1e9b7d5',
@@ -249,6 +264,8 @@ export const mockProbeAlerts: Alert[] = [
   probeAlert({
     $id: '8c42e9b31a7f1',
     monitorId: 'checkout-health',
+    // Both rounds went out and nobody acknowledged it.
+    ...escalating({ escalationStep: 2, escalationRound: 1 }),
     name: 'Checkout API health',
     type: 'http',
     result: 'status_mismatch',
@@ -270,6 +287,8 @@ export const mockProbeAlerts: Alert[] = [
     resourceId: 'storefront-prod',
     $createdAt: minutes(48),
     ...ada(40),
+    // Ada was step 1; undoing her acknowledgement brings in the owners half an hour later.
+    ...escalating({ escalationId: 'business-hours', escalationStep: 1 }),
   }),
   probeAlert({
     $id: '8c42e9b31a7f3',
@@ -284,6 +303,7 @@ export const mockProbeAlerts: Alert[] = [
     resourceId: 'storefront-prod',
     $createdAt: minutes(95),
     resolvedAt: minutes(70),
+    ...escalating({ escalationStep: 1 }),
   }),
   probeAlert({
     $id: '8c42e9b31a7f4',
@@ -325,6 +345,7 @@ function monitor(
     cooldown: 300,
     enabled: true,
     notify: ['owner'],
+    escalationId: '',
     severity: 'warning',
     status: 'ok',
     value: null,
@@ -411,6 +432,7 @@ export const mockMonitors: Monitor[] = [
       $id: 'egress-spike',
       name: 'Egress spike',
       projectId: 'storefront-prod',
+      escalationId: 'on-call',
       window: 86_400,
       severity: 'critical',
       status: 'firing',
@@ -454,6 +476,7 @@ export const mockMonitors: Monitor[] = [
     name: 'Checkout API health',
     type: 'http',
     projectId: 'checkout-api',
+    escalationId: 'on-call',
     severity: 'error',
     url: 'https://api.checkout.example.com/v1/health',
     method: 'GET',
@@ -472,6 +495,7 @@ export const mockMonitors: Monitor[] = [
     name: 'Session cache',
     type: 'tcp',
     projectId: 'storefront-prod',
+    escalationId: 'business-hours',
     interval: 30,
     timeout: 5,
     host: 'redis.storefront.internal',
