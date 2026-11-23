@@ -185,7 +185,17 @@ export default function AlertDetail() {
           <Text style={[styles.label, { color: palette.foreground.secondary }]}>
             {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
           </Text>
-          <Text style={[styles.value, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
+          <Text
+            style={[
+              styles.value,
+              {
+                color: !firing
+                  ? palette.foreground.primary
+                  : budget
+                    ? palette.severity.warning.foreground
+                    : palette.foreground.error,
+              },
+            ]}>
             {formatValue(alert, alert.value)}
           </Text>
           <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
@@ -198,7 +208,11 @@ export default function AlertDetail() {
                 styles.fill,
                 {
                   width: `${fill * 100}%`,
-                  backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
+                  backgroundColor: !firing
+                    ? palette.foreground.tertiary
+                    : budget
+                      ? palette.chart.severity.warning
+                      : palette.foreground.error,
                 },
               ]}
             />

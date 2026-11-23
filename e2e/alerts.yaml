@@ -72,10 +72,8 @@ name: Alerts
 - tapOn: Critical
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
-- scrollUntilVisible:
-    element: Budget, .*used.*
-    direction: DOWN
-    centerElement: true
+# Budgets read as warnings whatever level billing gave them, so Critical leaves them out.
+- assertNotVisible: Budget, .*used.*
 # A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
 - scrollUntilVisible:
     element: 3 firing · 2 acknowledged

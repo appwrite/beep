@@ -242,7 +242,9 @@ function Reading({ monitor, children }: { monitor: Monitor; children: React.Reac
   const color = !monitor.enabled
     ? palette.foreground.tertiary
     : failing || (monitor.status === 'firing' && !probe)
-      ? palette.foreground.error
+      ? budget
+        ? palette.severity.warning.foreground
+        : palette.foreground.error
       : palette.foreground.primary;
 
   let label: string;
@@ -280,7 +282,12 @@ function Reading({ monitor, children }: { monitor: Monitor; children: React.Reac
               styles.fill,
               {
                 width: `${Math.min(share, 1) * 100}%`,
-                backgroundColor: share >= 1 ? palette.foreground.error : palette.foreground.tertiary,
+                backgroundColor:
+                  share < 1
+                    ? palette.foreground.tertiary
+                    : budget
+                      ? palette.chart.severity.warning
+                      : palette.foreground.error,
               },
             ]}
           />
