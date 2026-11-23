@@ -165,8 +165,6 @@ export default function AlertDetail() {
 
       <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
 
-      <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
-
       {probe ? (
         // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
         <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
@@ -212,6 +210,9 @@ export default function AlertDetail() {
       )}
 
       {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
+
+      {/* Who else hears about it comes after what fired. */}
+      <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
 
       {monitor !== undefined && outlasts(alert, monitor) && (
         <Baseline
