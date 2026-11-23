@@ -61,7 +61,9 @@ export function Watch() {
     }
   }
 
-  if (loaded && organizations.length === 0) {
+  // A new account usually has an organization already, just no projects in it yet: nothing to choose from.
+  const empty = loaded && projects.every((query) => query.data !== undefined && query.data.length === 0);
+  if (empty) {
     return (
       <SetupScreen
         icon={{ ios: 'shippingbox', android: 'deployed_code' }}
