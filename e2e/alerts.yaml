@@ -1,5 +1,5 @@
 # Demo mode: the timeline, an alert, acknowledging it, one that outlasted its monitor, a probe's alert, a filter, and
-# what the organization watches.
+# what the organization watches, with its budget monitors on one card.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -99,4 +99,18 @@ name: Alerts
     direction: DOWN
     centerElement: true
 - assertVisible: Hasn’t fired in 30 days
+- runFlow: helpers/back.yaml
+# The budget monitors share one card: the reading once, then a button per threshold opening its monitor.
+- scrollUntilVisible:
+    element: 3 firing · 2 acknowledged
+    direction: UP
+- tapOn: Info
+- tapOn: Budget
+- scrollUntilVisible:
+    element: Budget, 102% used, every threshold reached.*
+    direction: DOWN
+    centerElement: true
+- assertNotVisible: Budget, 102% used · .*
+- tapOn: Budget 90% used, paused
+- assertVisible: Budget alerts come from your billing settings\.
 - runFlow: helpers/back.yaml
