@@ -52,7 +52,7 @@ name: Escalations
     timeout: 5000
 - assertNotVisible: .*Clearing it notifies Owners again\..*
 - runFlow: helpers/back.yaml
-# The organization's escalations: one a monitor uses is kept, and a new one is added.
+# The organization's escalations: one a monitor uses is kept, one is edited step by step, and one is added.
 - runFlow:
     file: helpers/open.yaml
     env:
@@ -62,6 +62,9 @@ name: Escalations
     timeout: 5000
 - assertVisible: Business hours.*
 - tapOn: On-call.*
+- extendedWaitUntil:
+    visible: .*Step 2 · 10 minutes after step 1.*
+    timeout: 5000
 - scrollUntilVisible:
     element: Delete escalation
     direction: DOWN
@@ -71,16 +74,35 @@ name: Escalations
     visible: “On-call” is still in use
     timeout: 5000
 - tapOn: OK
-- assertVisible: Delete escalation
-- runFlow: helpers/back.yaml
+# A step opens in a sheet: a usual wait, and whom it notifies.
+- scrollUntilVisible:
+    element: .*Step 2 · 10 minutes after step 1.*
+    direction: UP
+- tapOn: .*Step 2 · 10 minutes after step 1.*
+- tapOn: 15 min
+- tapOn: .*Linus Torvalds.*
+- tapOn: Done
+- extendedWaitUntil:
+    visible: .*Ada Lovelace, Grace Hopper, Linus Torvalds.*Step 2 · 15 minutes after step 1.*
+    timeout: 5000
+- tapOn: .*Repeat.*
+- tapOn: 2 more times
+- tapOn: Save
+- extendedWaitUntil:
+    visible: On-call.*15 minutes · repeats 2×.*
+    timeout: 5000
+# A new escalation starts with the owners, right away; a second step waits 10 minutes.
 - tapOn: .*New escalation.*
 - tapOn: On-call
 - inputText: Weekend
 - tapOn: Name
-- scrollUntilVisible:
-    element: Create escalation
-    direction: DOWN
-- tapOn: Create escalation
+- tapOn: .*Add step.*
+- tapOn: .*Ada Lovelace.*
+- tapOn: Add
 - extendedWaitUntil:
-    visible: Weekend.*Owners right away.*
+    visible: .*Ada Lovelace.*Step 2 · 10 minutes after step 1.*
+    timeout: 5000
+- tapOn: Create
+- extendedWaitUntil:
+    visible: Weekend.*Owners right away → Ada Lovelace after 10 minutes.*
     timeout: 5000

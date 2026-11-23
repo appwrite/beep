@@ -16,8 +16,9 @@ import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => {
   const Screen = () => null;
+  const Toolbar = Object.assign(() => null, { Button: () => null });
   return {
-    Stack: { Screen },
+    Stack: { Screen, Toolbar },
     router: { back: jest.fn(), push: jest.fn() },
     useLocalSearchParams: jest.fn(),
   };

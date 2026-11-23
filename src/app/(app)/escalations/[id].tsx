@@ -1,88 +1,51 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Alert as Dialog, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert as Dialog, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
-import { formatRoles } from '@/alerts/format';
 import { monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { isForbidden } from '@/appwrite/client';
-import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
+import { HeaderButton } from '@/components/header-button';
 import { Row, Section } from '@/components/section';
-import { Segments } from '@/components/segments';
+import { Sheet } from '@/components/sheet';
 import { TextField } from '@/components/text-field';
 import { createEscalation, deleteEscalation, isInUse, updateEscalation } from '@/escalations/api';
 import {
   type Escalation,
   escalationChanges,
   type EscalationInput,
+  type EscalationStep,
+  formatAudience,
   formatInUse,
+  formatRepeat,
   formatWhen,
   invalidity,
   maxRepeat,
-  roles,
-  type Unit,
-  unitOf,
-  units,
 } from '@/escalations/model';
 import { escalationsQuery, membersQuery } from '@/escalations/queries';
+import { StepSheet } from '@/escalations/step-sheet';
 import { useCanManageEscalations, useMemberName } from '@/escalations/use-escalations';
 import { useOrganization } from '@/organizations/context';
-import { radius, space } from '@/theme/tokens';
+import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
 type Params = { id: string; organizationId?: string };
 
-/** A step as it's typed: the wait as a number in a unit, which becomes seconds on saving. */
-type StepForm = { amount: string; unit: Unit; roles: string[]; userIds: string[] };
+/** The step sheet open: an existing step by position, or one being added at the end. */
+type Editing = { index: number; adding: boolean } | null;
 
-type Form = { name: string; steps: StepForm[]; repeat: number };
+const blank: EscalationInput = { name: '', steps: [{ delay: 0, roles: ['owner'], userIds: [] }], repeat: 0 };
 
-const unitLabels: Record<Unit, string> = { seconds: 'Sec', minutes: 'Min', hours: 'Hours', days: 'Days' };
-
-function emptyForm(): Form {
-  return { name: '', steps: [{ amount: '0', unit: 'minutes', roles: ['owner'], userIds: [] }], repeat: 0 };
-}
-
-function formOf(escalation: Escalation): Form {
-  return {
-    name: escalation.name,
-    steps: escalation.steps.map((step) => {
-      const unit = unitOf(step.delay);
-      return { amount: String(step.delay / units[unit]), unit, roles: [...step.roles], userIds: [...step.userIds] };
-    }),
-    repeat: escalation.repeat,
-  };
-}
-
-/** A typed amount, or NaN while it isn't a number yet, which the form reports. */
-function parse(amount: string): number {
-  const text = amount.trim().replace(',', '.');
-  return text === '' ? Number.NaN : Number(text);
-}
-
-function inputOf(form: Form): EscalationInput {
-  return {
-    name: form.name.trim(),
-    steps: form.steps.map((step) => ({
-      delay: Math.round(parse(step.amount) * units[step.unit]),
-      roles: step.roles,
-      userIds: step.userIds,
-    })),
-    repeat: form.repeat,
-  };
-}
-
-const toggled = (list: string[], value: string) =>
-  list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
+/** A step added after the others waits 10 minutes and notifies nobody until the person picks someone. */
+const next: EscalationStep = { delay: 600, roles: [], userIds: [] };
 
 /**
- * Creates or edits one of the organization's escalations: its name, its steps in order, each with how long it waits and
- * whom it notifies, and how many times the steps repeat. Members whose role can't change escalations read it only.
+ * Creates or edits one of the organization's escalations as a timeline: each step one row saying whom it notifies and
+ * when, opened in a sheet to change it. Members whose role can't change escalations read the same timeline.
  */
 export default function EscalationEditor() {
   const palette = usePalette();
@@ -98,7 +61,9 @@ export default function EscalationEditor() {
   const canManage = useCanManageEscalations(organizationId);
   const memberName = useMemberName(organizationId);
   const escalation = creating ? undefined : escalations.data?.find((entry) => entry.$id === params.id);
-  const [form, setForm] = useState<Form | null>(null);
+  const [form, setForm] = useState<EscalationInput | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -116,30 +81,19 @@ export default function EscalationEditor() {
     );
   }
 
-  const current = form ?? (escalation === undefined ? emptyForm() : formOf(escalation));
-  const input = inputOf(current);
+  const current = form ?? (escalation === undefined ? blank : escalation);
+  const input: EscalationInput = { name: current.name.trim(), steps: current.steps, repeat: current.repeat };
   const changes = escalation === undefined ? input : escalationChanges(escalation, input);
   const problem = invalidity(input);
   const changed = creating || Object.keys(changes).length > 0;
-  const readOnly = !canManage;
+  const canSave = canManage && problem === null && changed && !saving && !deleting;
   const using = (monitors.data ?? []).filter(
     (monitor) => escalation !== undefined && monitor.escalationId === escalation.$id,
   );
-  // Members the steps name who aren't in the list, such as someone who left, stay pickable so they can be removed.
-  const people = [
-    ...(members.data ?? []).map((member) => member.userId),
-    ...current.steps.flatMap((step) => step.userIds),
-  ].filter((userId, index, all) => all.indexOf(userId) === index);
+  const steps = current.steps;
 
-  function edit(change: (form: Form) => Form) {
+  function edit(change: (form: EscalationInput) => EscalationInput) {
     setForm(change(current));
-  }
-
-  function editStep(index: number, change: Partial<StepForm>) {
-    edit((form) => ({
-      ...form,
-      steps: form.steps.map((step, position) => (position === index ? { ...step, ...change } : step)),
-    }));
   }
 
   function refused(caught: unknown, verb: string) {
@@ -153,7 +107,7 @@ export default function EscalationEditor() {
   }
 
   async function save() {
-    if (problem !== null || !changed) {
+    if (!canSave) {
       return;
     }
     setSaving(true);
@@ -209,129 +163,125 @@ export default function EscalationEditor() {
     }
   }
 
+  function applyStep(step: EscalationStep) {
+    if (editing === null) {
+      return;
+    }
+    edit((form) => ({
+      ...form,
+      steps: editing.adding
+        ? [...form.steps, step]
+        : form.steps.map((entry, position) => (position === editing.index ? step : entry)),
+    }));
+    setEditing(null);
+  }
+
+  function moveStep(by: -1 | 1) {
+    if (editing === null) {
+      return;
+    }
+    const from = editing.index;
+    const to = from + by;
+    edit((form) => {
+      const reordered = [...form.steps];
+      [reordered[from], reordered[to]] = [reordered[to], reordered[from]];
+      return { ...form, steps: reordered };
+    });
+    setEditing(null);
+  }
+
+  function removeStep() {
+    if (editing === null) {
+      return;
+    }
+    const at = editing.index;
+    edit((form) => ({ ...form, steps: form.steps.filter((_, position) => position !== at) }));
+    setEditing(null);
+  }
+
+  const saveLabel = creating ? 'Create' : 'Save';
+  const title = creating ? 'New escalation' : (escalation?.name ?? 'Escalation');
+  // iOS saves from the native toolbar; Android from a check in its header.
+  const header =
+    Platform.OS === 'ios' ? (
+      <>
+        <Stack.Screen options={{ title }} />
+        {canManage && (
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.Button variant="done" disabled={!canSave} onPress={() => void save()}>
+              {saveLabel}
+            </Stack.Toolbar.Button>
+          </Stack.Toolbar>
+        )}
+      </>
+    ) : (
+      <Stack.Screen
+        options={{
+          title,
+          headerRight: () =>
+            !canManage ? null : saving ? (
+              <ActivityIndicator />
+            ) : (
+              <HeaderButton
+                icon={{ android: 'check' }}
+                label={saveLabel}
+                disabled={!canSave}
+                onPress={() => void save()}
+              />
+            ),
+        }}
+      />
+    );
+
+  const check = (on: boolean) =>
+    on ? (
+      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={20} tintColor={palette.foreground.accent} />
+    ) : (
+      <View />
+    );
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={[styles.content, layout.reading]}>
-      <Stack.Screen options={{ title: creating ? 'New escalation' : (escalation?.name ?? 'Escalation') }} />
+      {header}
+
       <TextField
         label="Name"
         placeholder="On-call"
         value={current.name}
-        editable={!readOnly}
+        editable={canManage}
         maxLength={128}
         onChangeText={(name) => edit((form) => ({ ...form, name }))}
       />
 
-      {current.steps.map((step, index) => (
-        <Section
-          key={index}
-          title={`Step ${index + 1}`}
-          footer={Number.isNaN(parse(step.amount)) ? undefined : formatWhen(input.steps[index], index)}>
-          <View style={styles.step}>
-            <Text style={[styles.label, { color: palette.foreground.secondary }]}>
-              {index === 0 ? 'Wait after the alert fires' : `Wait after step ${index}`}
-            </Text>
-            <View style={styles.wait}>
-              <TextInput
-                accessibilityLabel={`Step ${index + 1} wait`}
-                value={step.amount}
-                editable={!readOnly}
-                keyboardType="decimal-pad"
-                selectTextOnFocus
-                onChangeText={(amount) => editStep(index, { amount })}
-                placeholderTextColor={palette.foreground.tertiary}
-                selectionColor={palette.foreground.accent}
-                style={[
-                  styles.amount,
-                  {
-                    color: palette.foreground.primary,
-                    backgroundColor: palette.background.primary,
-                    borderColor: palette.border.strong,
-                  },
-                ]}
-              />
-              <Segments
-                options={(['minutes', 'hours', 'days'] as Unit[])
-                  .concat(step.unit === 'seconds' ? ['seconds'] : [])
-                  .map((unit) => ({ value: unit, label: unitLabels[unit] }))}
-                value={step.unit}
-                onChange={(unit) => !readOnly && editStep(index, { unit })}
-              />
-            </View>
-            <Text style={[styles.label, { color: palette.foreground.secondary }]}>Notify</Text>
-            <View style={styles.chips}>
-              {roles.map((role) => (
-                <Chip
-                  key={role}
-                  label={formatRoles([role])}
-                  selected={step.roles.includes(role)}
-                  onPress={() => !readOnly && editStep(index, { roles: toggled(step.roles, role) })}
-                />
-              ))}
-              {people.map((userId) => (
-                <Chip
-                  key={userId}
-                  label={memberName(userId)}
-                  selected={step.userIds.includes(userId)}
-                  onPress={() => !readOnly && editStep(index, { userIds: toggled(step.userIds, userId) })}
-                />
-              ))}
-            </View>
-          </View>
-          {!readOnly && current.steps.length > 1 && (
-            <Row
-              title="Remove step"
-              destructive
-              onPress={() =>
-                edit((form) => ({ ...form, steps: form.steps.filter((_, position) => position !== index) }))
-              }
-            />
-          )}
-        </Section>
-      ))}
-
-      {!readOnly && (
-        <Section>
+      <Section
+        title="Steps"
+        footer="Each step is notified in turn while nobody has acknowledged the alert, its wait counted from the step before.">
+        {steps.map((step, index) => (
+          <Row
+            key={index}
+            title={formatAudience(step, memberName)}
+            subtitle={`Step ${index + 1} · ${formatWhen(step, index)}`}
+            onPress={canManage ? () => setEditing({ index, adding: false }) : undefined}
+          />
+        ))}
+        {canManage && (
           <Row
             title="Add step"
             icon={{ ios: 'plus', android: 'add' }}
-            onPress={() =>
-              edit((form) => ({
-                ...form,
-                steps: [...form.steps, { amount: '10', unit: 'minutes', roles: [], userIds: [] }],
-              }))
-            }
+            onPress={() => setEditing({ index: steps.length, adding: true })}
           />
-        </Section>
-      )}
+        )}
+      </Section>
 
-      <Section footer="Each round starts a monitor’s cooldown after the last step, while nobody has acknowledged the alert.">
+      <Section footer="Each round starts a monitor’s cooldown after the last step.">
         <Row
           title="Repeat"
-          value={
-            current.repeat === 0 ? 'Don’t repeat' : `${current.repeat} more ${current.repeat === 1 ? 'time' : 'times'}`
-          }
-          accessory={
-            readOnly ? undefined : (
-              <View style={styles.stepper}>
-                <Stepper
-                  label="−"
-                  accessibilityLabel="Fewer repeats"
-                  disabled={current.repeat === 0}
-                  onPress={() => edit((form) => ({ ...form, repeat: Math.max(0, form.repeat - 1) }))}
-                />
-                <Stepper
-                  label="+"
-                  accessibilityLabel="More repeats"
-                  disabled={current.repeat === maxRepeat}
-                  onPress={() => edit((form) => ({ ...form, repeat: Math.min(maxRepeat, form.repeat + 1) }))}
-                />
-              </View>
-            )
-          }
+          value={formatRepeat(current.repeat)}
+          onPress={canManage ? () => setRepeating(true) : undefined}
         />
       </Section>
 
@@ -349,66 +299,60 @@ export default function EscalationEditor() {
         </Section>
       )}
 
-      {readOnly ? (
+      {!canManage ? (
         <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
           Your role can’t change escalations. Ask an owner of {organization?.name ?? 'the organization'}.
         </Text>
       ) : (
-        <View style={styles.actions}>
-          {problem !== null && changed && form !== null && (
-            <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
-          )}
-          <Button
-            title={creating ? 'Create escalation' : 'Save changes'}
-            loading={saving}
-            disabled={problem !== null || !changed || deleting}
-            onPress={save}
+        form !== null &&
+        problem !== null && <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
+      )}
+
+      {canManage && escalation !== undefined && (
+        <Section>
+          <Row
+            title="Delete escalation"
+            destructive
+            accessory={deleting ? <ActivityIndicator /> : undefined}
+            onPress={() => (deleting || saving ? undefined : confirmDelete(escalation))}
           />
-          {escalation !== undefined && (
-            <Button
-              title="Delete escalation"
-              variant="destructive"
-              icon={{ ios: 'trash', android: 'delete' }}
-              loading={deleting}
-              disabled={saving}
-              onPress={() => confirmDelete(escalation)}
-            />
-          )}
-        </View>
+        </Section>
+      )}
+
+      {editing !== null && (
+        <StepSheet
+          index={editing.index}
+          count={editing.adding ? steps.length + 1 : steps.length}
+          step={editing.adding ? next : steps[editing.index]}
+          adding={editing.adding}
+          members={members.data ?? []}
+          memberName={memberName}
+          onCancel={() => setEditing(null)}
+          onDone={applyStep}
+          onMove={moveStep}
+          onRemove={removeStep}
+        />
+      )}
+
+      {repeating && (
+        <Sheet visible title="Repeat" onCancel={() => setRepeating(false)}>
+          <Section footer="While nobody acknowledges the alert, the steps run again from the first.">
+            {Array.from({ length: maxRepeat + 1 }, (_, repeat) => (
+              <Row
+                key={repeat}
+                title={formatRepeat(repeat)}
+                selected={repeat === current.repeat}
+                accessory={check(repeat === current.repeat)}
+                onPress={() => {
+                  edit((form) => ({ ...form, repeat }));
+                  setRepeating(false);
+                }}
+              />
+            ))}
+          </Section>
+        </Sheet>
       )}
     </ScrollView>
-  );
-}
-
-function Stepper({
-  label,
-  accessibilityLabel,
-  disabled,
-  onPress,
-}: {
-  label: string;
-  accessibilityLabel: string;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const palette = usePalette();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={space.xs}
-      onPress={() => {
-        Haptics.selectionAsync();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.stepperButton,
-        { backgroundColor: pressed ? palette.overlay.pressed : palette.surface.raised, opacity: disabled ? 0.4 : 1 },
-      ]}>
-      <Text style={[styles.stepperLabel, { color: palette.foreground.primary }]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -421,55 +365,8 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: space.l,
-    gap: space.xl,
+    gap: space.xxl,
     paddingBottom: space.xxl * 2,
-  },
-  step: {
-    padding: space.l,
-    gap: space.m,
-  },
-  label: {
-    fontSize: 15,
-    fontWeight: '500',
-  },
-  wait: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: space.s,
-  },
-  amount: {
-    width: 72,
-    minHeight: 40,
-    borderRadius: radius.m,
-    borderCurve: 'continuous',
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: space.m,
-    fontSize: 17,
-    fontVariant: ['tabular-nums'],
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: space.s,
-  },
-  stepper: {
-    flexDirection: 'row',
-    gap: space.s,
-  },
-  stepperButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepperLabel: {
-    fontSize: 20,
-    fontWeight: '500',
-  },
-  actions: {
-    gap: space.m,
   },
   note: {
     fontSize: 13,

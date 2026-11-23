@@ -8,19 +8,23 @@ export function HeaderButton({
   icon,
   label,
   onPress,
+  disabled = false,
 }: {
   icon: SymbolViewProps['name'];
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
   const palette = usePalette();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       android_ripple={{ color: palette.overlay.pressed, borderless: true, radius: 22 }}
-      style={styles.button}>
+      style={[styles.button, disabled && styles.disabled]}>
       <SymbolView name={icon} size={24} tintColor={palette.foreground.primary} />
     </Pressable>
   );
@@ -32,5 +36,8 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  disabled: {
+    opacity: 0.4,
   },
 });

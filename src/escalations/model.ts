@@ -234,3 +234,27 @@ export function formatInUse(monitors: Monitor[], escalation: Pick<Escalation, '$
     names.length === 0 ? 'A monitor uses it.' : `${names.join(', ')} ${names.length === 1 ? 'uses' : 'use'} it.`;
   return `${who} Open each monitor, tap Escalation and pick None or another escalation, then delete it.`;
 }
+
+/** The waits most steps use, offered before a custom one. */
+export const delayPresets = [0, 300, 600, 900, 1800, 3600];
+
+/** A wait as a short label for a choice: `Right away`, `10 min`, `1 hour`, `2 days`. */
+export function formatShortDelay(seconds: number): string {
+  if (seconds === 0) {
+    return 'Right away';
+  }
+  const unit = unitOf(seconds);
+  const count = seconds / units[unit];
+  const short: Record<Unit, string> = {
+    seconds: 'sec',
+    minutes: 'min',
+    hours: count === 1 ? 'hour' : 'hours',
+    days: count === 1 ? 'day' : 'days',
+  };
+  return `${count} ${short[unit]}`;
+}
+
+/** How many times the steps repeat, for its picker and the editor's row. */
+export function formatRepeat(repeat: number): string {
+  return repeat === 0 ? 'Don’t repeat' : `${repeat} more ${repeat === 1 ? 'time' : 'times'}`;
+}
