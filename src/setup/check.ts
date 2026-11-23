@@ -25,11 +25,7 @@ export async function checkDevice(critical: boolean): Promise<Delivery> {
         ...(critical ? { interruptionLevel: 'critical' as const } : {}),
         data: { type: 'setup' },
       },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-        seconds: 5,
-        ...(Platform.OS === 'android' ? { channelId: critical ? channels.critical : channels.alerts } : {}),
-      },
+      trigger: Platform.OS === 'android' ? { channelId: critical ? channels.critical : channels.alerts } : null,
     });
     return 'delivered';
   }

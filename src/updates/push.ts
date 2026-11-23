@@ -93,9 +93,9 @@ export type Delivery = 'delivered' | 'rejected' | 'pending';
 const deliveries: Record<number, Delivery> = { 200: 'delivered', 502: 'rejected', 504: 'pending' };
 
 /**
- * Has Beep's `setup` function push this install, the way an alert arrives, about five seconds from now so there's time
- * to lock the phone. The run is asynchronous, so it carries on while the app is suspended; its status code says what
- * APNs or FCM made of the push, and is read once the app is back.
+ * Has Beep's `setup` function push this install right away, the way an alert arrives. The run is asynchronous, so it
+ * carries on while the app is suspended; its status code says what APNs or FCM made of the push, and is read once the
+ * app is back.
  */
 export async function sendSetupPush(critical: boolean): Promise<Delivery> {
   const executionId = await enqueue(async () => {
@@ -112,7 +112,7 @@ export async function sendSetupPush(critical: boolean): Promise<Delivery> {
     });
     return execution.$id;
   });
-  // The run takes about five seconds before the push and up to ten waiting for its delivery.
+  // The run pushes at once and then waits up to ten seconds for its delivery.
   for (let attempt = 0; attempt < 30; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     const execution = await functions.getExecution({ functionId: 'setup', executionId });
