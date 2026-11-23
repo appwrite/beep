@@ -155,7 +155,11 @@ function Card({
               styles.fill,
               {
                 width: `${fill * 100}%`,
-                backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
+                backgroundColor: !firing
+                  ? palette.foreground.tertiary
+                  : isBudget(alert)
+                    ? palette.chart.severity.warning
+                    : palette.foreground.error,
               },
             ]}
           />

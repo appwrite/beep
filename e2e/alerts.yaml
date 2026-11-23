@@ -72,15 +72,18 @@ name: Alerts
 - tapOn: Critical
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
+# Budgets read as warnings whatever level billing gave them, so their card sits under Warning, not Critical.
+- tapOn: Critical
+- tapOn: Warning
 - scrollUntilVisible:
-    element: Budget, .*used.*
+    element: Budget, .*used.*, Warning.*
     direction: DOWN
     centerElement: true
 # A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
 - scrollUntilVisible:
     element: 3 firing · 2 acknowledged
     direction: UP
-- tapOn: Critical
+- tapOn: Warning
 - tapOn: Info
 - scrollUntilVisible:
     element: Storage used.*

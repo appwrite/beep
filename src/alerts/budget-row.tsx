@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatValue } from '@/alerts/format';
 import { conditionOf, type Monitor } from '@/alerts/model';
-import { severities, severityLabels, severityOf } from '@/alerts/severity';
 import type { Budget } from '@/alerts/timeline';
 import { Card } from '@/components/card';
 import { StatusPill } from '@/components/status-pill';
@@ -11,7 +10,9 @@ import { usePalette } from '@/theme/use-palette';
 
 /**
  * The organization's budget monitors on one card: they all read the same share of the budget, so the card says it
- * once, draws where each threshold sits on a bar, and lists the thresholds, each opening its own monitor.
+ * once, draws where each threshold that can fire sits on a bar, and lists the thresholds, each opening its own
+ * monitor. A paused threshold says so and has no tick, since it won't fire. Reaching the budget is a heads-up rather
+ * than an outage, so a reached threshold reads amber whatever the monitor's severity.
  */
 export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor: Monitor) => void }) {
   const palette = usePalette();
@@ -23,7 +24,6 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
   const scale = Math.max(100, ...thresholds, value ?? 0);
   const next = enabled.find((monitor) => monitor.status !== 'firing' && (value ?? 0) < conditionOf(monitor).threshold);
   const firing = enabled.some((monitor) => monitor.status === 'firing');
-  const severity = severities.find((level) => monitors.some((monitor) => severityOf(monitor) === level)) ?? 'warning';
   const percent = (amount: number) => formatValue(conditionOf(monitors[0]), amount);
 
   const reading = enabled.length === 0 ? 'Paused' : value === null ? 'No usage yet' : `${percent(value)} used`;
@@ -37,7 +37,7 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
   return (
     <Card
       onPress={() => onOpen(next ?? monitors[monitors.length - 1])}
-      label={`Budget, ${reading}, ${upcoming}, ${severityLabels[severity]}${firing ? ', firing' : ''}`}
+      label={`Budget, ${reading}, ${upcoming}, Warning${firing ? ', firing' : ''}`}
       actions={monitors.map((monitor) => ({
         name: monitor.$id,
         label: `Open ${monitor.name}${monitor.enabled ? '' : ', paused'}`,
@@ -53,7 +53,7 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
         <Text style={[styles.name, { color: palette.foreground.primary }]}>Budget</Text>
         <View style={styles.pills}>
           {firing && <StatusPill status="firing" />}
-          <StatusPill status={severity} />
+          <StatusPill status="warning" />
         </View>
       </View>
       <Text
@@ -70,21 +70,24 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
               styles.fill,
               {
                 width: `${(Math.min(value, scale) / scale) * 100}%`,
-                backgroundColor: firing ? palette.background.error : palette.foreground.secondary,
+                backgroundColor: firing ? palette.chart.severity.warning : palette.foreground.secondary,
               },
             ]}
           />
         )}
-        {thresholds.map((threshold, index) => (
-          <View
-            key={monitors[index].$id}
-            style={[
-              styles.tick,
-              { left: `${(threshold / scale) * 100}%`, backgroundColor: palette.foreground.primary },
-              threshold >= scale && styles.end,
-            ]}
-          />
-        ))}
+        {enabled.map((monitor) => {
+          const threshold = conditionOf(monitor).threshold;
+          return (
+            <View
+              key={monitor.$id}
+              style={[
+                styles.tick,
+                { left: `${(threshold / scale) * 100}%`, backgroundColor: palette.foreground.primary },
+                threshold >= scale && styles.end,
+              ]}
+            />
+          );
+        })}
       </View>
       <View style={styles.thresholds}>
         {monitors.map((monitor) => {
@@ -109,12 +112,11 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
                     color: !monitor.enabled
                       ? palette.foreground.tertiary
                       : crossed
-                        ? palette.foreground.error
+                        ? palette.severity.warning.foreground
                         : palette.foreground.primary,
                   },
-                  !monitor.enabled && styles.paused,
                 ]}>
-                {label}
+                {monitor.enabled ? label : `${label} · Paused`}
               </Text>
             </Pressable>
           );
@@ -189,9 +191,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     fontVariant: ['tabular-nums'],
-  },
-  paused: {
-    textDecorationLine: 'line-through',
   },
   where: {
     fontSize: 13,
