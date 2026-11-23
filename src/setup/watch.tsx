@@ -119,32 +119,36 @@ export function Watch() {
                 return (
                   <Fragment key={entry.$id}>
                     {index > 0 && <View style={[styles.separator, { backgroundColor: palette.border.neutral }]} />}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded }}
-                      accessibilityHint="Shows its projects"
-                      disabled={!on}
-                      onPress={() => setOpen(expanded ? null : entry.$id)}
-                      style={styles.row}>
-                      <SymbolView
-                        name={{
-                          ios: expanded ? 'chevron.down' : 'chevron.right',
-                          android: expanded ? 'expand_more' : 'chevron_right',
-                        }}
-                        size={13}
-                        tintColor={on ? palette.foreground.tertiary : palette.foreground.weak}
-                      />
-                      <View style={styles.text}>
-                        <Text style={[styles.organization, { color: palette.foreground.primary }]} numberOfLines={1}>
-                          {entry.name}
-                        </Text>
-                        <Text style={[styles.detail, { color: palette.foreground.tertiary }]}>
-                          {projects[index]?.data === undefined
-                            ? ' '
-                            : `${projects[index].data.length} project${projects[index].data.length === 1 ? '' : 's'}`}
-                        </Text>
-                      </View>
-                      {count > 0 && <Firing count={count} />}
+                    {/* The switch sits beside the pressable part, so screen readers reach it on its own. */}
+                    <View style={styles.row}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${entry.name}${count > 0 ? `, ${count} firing` : ''}`}
+                        accessibilityState={{ expanded, disabled: !on }}
+                        accessibilityHint="Shows its projects"
+                        disabled={!on}
+                        onPress={() => setOpen(expanded ? null : entry.$id)}
+                        style={styles.organization}>
+                        <SymbolView
+                          name={{
+                            ios: expanded ? 'chevron.down' : 'chevron.right',
+                            android: expanded ? 'expand_more' : 'chevron_right',
+                          }}
+                          size={13}
+                          tintColor={on ? palette.foreground.tertiary : palette.foreground.weak}
+                        />
+                        <View style={styles.text}>
+                          <Text style={[styles.name, { color: palette.foreground.primary }]} numberOfLines={1}>
+                            {entry.name}
+                          </Text>
+                          <Text style={[styles.detail, { color: palette.foreground.tertiary }]}>
+                            {projects[index]?.data === undefined
+                              ? ' '
+                              : `${projects[index].data.length} project${projects[index].data.length === 1 ? '' : 's'}`}
+                          </Text>
+                        </View>
+                        {count > 0 && <Firing count={count} />}
+                      </Pressable>
                       <Toggle
                         accessibilityLabel={`Watch ${entry.name}`}
                         value={on}
@@ -155,7 +159,7 @@ export function Watch() {
                           }
                         }}
                       />
-                    </Pressable>
+                    </View>
                     {expanded && projectRows(index, true)}
                   </Fragment>
                 );
@@ -204,11 +208,17 @@ const styles = StyleSheet.create({
   nested: {
     paddingLeft: space.xxl,
   },
+  organization: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.m,
+  },
   text: {
     flex: 1,
     gap: 2,
   },
-  organization: {
+  name: {
     fontSize: 16,
     fontWeight: '500',
   },
