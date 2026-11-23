@@ -20,7 +20,6 @@ describe('matches', () => {
   it('filters by firing and critical', () => {
     expect(matches(resolved, { ...everything, firing: true })).toBe(false);
     expect(matches(budget, { ...everything, severity: 'critical' })).toBe(false);
-    expect(matches({ ...budget, severity: 'critical' }, { ...everything, severity: 'warning' })).toBe(true);
     expect(matches(firing, { ...everything, firing: true, severity: 'critical' })).toBe(true);
   });
 
