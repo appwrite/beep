@@ -15,6 +15,7 @@ Appwrite Cloud on your phone. See what's firing, how your projects are doing and
 
 Beep is for reading and triage. Anything else opens the console.
 
+- **Setup** on first launch: pick the organizations and projects to watch, what reaches you, notifications, critical alerts, and a test alert that proves they get through. Skip any of it; Home keeps a checklist, and Settings → Check setup sends another test.
 - **Home**: firing alerts, Cloud status, alerts per day over two weeks, projects that need a look and the latest changelog entry.
 - **Projects**: requests per project, then bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days.
 - **Alerts**: firing, acknowledged and resolved alerts per organization, with filters, from usage and budget monitors and from HTTP, DNS, TCP and SMTP checks. Acknowledge an alert for your team, or open it in the console.
@@ -70,20 +71,21 @@ flowchart LR
 <details>
 <summary>APIs and payloads</summary>
 
-| Piece         | How                                                                                                                                                       |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep`                                                                            |
-| Device        | Raw APNs or FCM token, registered as a console push target and removed on sign-out                                                                        |
-| Pushes        | `tag: alert:<alertId>`, `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`                                    |
-| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, `snoozes`                                                                            |
-| Organizations | `GET /v1/organizations` (Cloud rejects `/v1/teams` on the console project)                                                                                |
-| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, `PATCH` to acknowledge                                                                         |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`, `DELETE` to unmute                                                              |
-| Project usage | `GET /v1/usage/events` and `/usage/gauges` on the project's regional endpoint, with `X-Appwrite-Mode: admin`                                              |
-| Changelog     | `https://appwrite.io/changelog.json`                                                                                                                      |
-| Cloud status  | `https://appwrite.online/index.json`                                                                                                                      |
-| Push buttons  | Categories `alert_firing` and `alert_resolved`, set by the iOS service extension and Android's presentation delegate; handled in `src/push/background.ts` |
-| Cache         | TanStack Query persisted to SQLite for 24 hours, cleared on sign-out                                                                                      |
+| Piece         | How                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep`                                                                                              |
+| Device        | Raw APNs or FCM token, registered as a console push target and removed on sign-out                                                                                          |
+| Pushes        | `tag: alert:<alertId>`, `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`                                                      |
+| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, `snoozes`                                                                                              |
+| Organizations | `GET /v1/organizations` (Cloud rejects `/v1/teams` on the console project)                                                                                                  |
+| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, `PATCH` to acknowledge                                                                                           |
+| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`, `DELETE` to unmute                                                                                |
+| Project usage | `GET /v1/usage/events` and `/usage/gauges` on the project's regional endpoint, with `X-Appwrite-Mode: admin`                                                                |
+| Setup push    | Beep's own `beep` project runs its `setup` function asynchronously; it pushes this install's target five seconds later and its status code says whether APNs or FCM took it |
+| Changelog     | `https://appwrite.io/changelog.json`                                                                                                                                        |
+| Cloud status  | `https://appwrite.online/index.json`                                                                                                                                        |
+| Push buttons  | Categories `alert_firing` and `alert_resolved`, set by the iOS service extension and Android's presentation delegate; handled in `src/push/background.ts`                   |
+| Cache         | TanStack Query persisted to SQLite for 24 hours, cleared on sign-out                                                                                                        |
 
 </details>
 

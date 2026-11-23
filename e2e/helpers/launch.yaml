@@ -20,12 +20,16 @@ appId: io.appwrite.beep
     when:
       visible: Toggle performance monitor
     file: close-dev-menu.yaml
-# Home explains notifications before the system asks; the flows don't need them.
+# A fresh install opens on setup, which settings.yaml walks through; the other flows start from Home.
+- extendedWaitUntil:
+    visible: Skip setup
+    timeout: 5000
+    optional: true
 - runFlow:
     when:
-      visible: Not now
+      visible: Skip setup
     commands:
-      - tapOn: Not now
+      - tapOn: Skip setup
 - runFlow:
     when:
       visible: Allow

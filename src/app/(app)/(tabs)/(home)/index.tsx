@@ -20,8 +20,8 @@ import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
 import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
-import { PermissionCard } from '@/push/permission-card';
 import { SnoozeCard } from '@/settings/snooze-card';
+import { SetupCard } from '@/setup/setup-card';
 import { statusLabel, statusPage, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -179,7 +179,7 @@ export default function Home() {
       </View>
 
       <SnoozeCard alerts={alerts.data} />
-      <PermissionCard />
+      <SetupCard />
 
       {layout.wide ? (
         // Two columns that each flow on their own, so a long list on one side leaves no gap on the other.

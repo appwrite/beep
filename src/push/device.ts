@@ -30,6 +30,11 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/** Whether this install has registered a push target, read synchronously so a screen can decide before it renders. */
+export function hasPushTarget(): boolean {
+  return SecureStore.getItem(targetKey) !== null;
+}
+
 export type Permission = 'granted' | 'denied' | 'undetermined';
 
 export async function getPermission(): Promise<Permission> {
