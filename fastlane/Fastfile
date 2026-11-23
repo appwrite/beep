@@ -96,8 +96,6 @@ platform :ios do
       # With no build number, deliver waits for the newest build of app_version to finish processing and picks it.
       skip_binary_upload: true,
       skip_screenshots: true,
-      # The folder holds only the subtitle, keywords and promotional text, so those and the release notes are all that's
-      # sent; the rest of the listing stays as it is in App Store Connect.
       metadata_path: 'fastlane/metadata/ios',
       release_notes: { 'en-US' => options[:notes] },
       submit_for_review: true,
