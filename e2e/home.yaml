@@ -4,7 +4,7 @@ name: Home
 ---
 - runFlow: helpers/launch.yaml
 - extendedWaitUntil:
-    visible: 3 firing, 2 critical · 1 error · 2 acknowledged
+    visible: 3 firing, 1 critical · 1 error · 2 acknowledged
     timeout: 10000
 - assertVisible: .*Delayed Realtime events
 - scrollUntilVisible:
