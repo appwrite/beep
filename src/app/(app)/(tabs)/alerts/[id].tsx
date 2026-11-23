@@ -163,8 +163,6 @@ export default function AlertDetail() {
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
       </View>
 
-      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
-
       {probe ? (
         // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
         <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
@@ -211,7 +209,9 @@ export default function AlertDetail() {
 
       {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
 
-      {/* Who else hears about it comes after what fired. */}
+      {/* What fired comes first; then taking it on, and who else hears about it. */}
+      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
+
       <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
 
       {monitor !== undefined && outlasts(alert, monitor) && (
