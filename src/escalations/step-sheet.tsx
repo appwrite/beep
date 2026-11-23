@@ -64,15 +64,14 @@ export function StepSheet({
   const [unit, setUnit] = useState<Unit>(unitOf(step.delay));
   const [amount, setAmount] = useState(String(step.delay / units[unitOf(step.delay)]));
   const [search, setSearch] = useState('');
-  // Members picked when the sheet opened come first, and stay put while the person ticks others.
-  const [order] = useState(() => {
-    const known = members.map((member) => member.userId);
-    const all = [...step.userIds, ...known].filter((userId, position, list) => list.indexOf(userId) === position);
-    return [
-      ...all.filter((userId) => step.userIds.includes(userId)),
-      ...all.filter((userId) => !step.userIds.includes(userId)),
-    ];
-  });
+  // Members picked when the sheet opened come first, and stay put while the person ticks others. The rest follow the
+  // organization's members as they load.
+  const known = members.map((member) => member.userId);
+  const all = [...step.userIds, ...known].filter((userId, position, list) => list.indexOf(userId) === position);
+  const order = [
+    ...all.filter((userId) => step.userIds.includes(userId)),
+    ...all.filter((userId) => !step.userIds.includes(userId)),
+  ];
 
   const typed = Number(amount.trim().replace(',', '.'));
   const customDelay =
