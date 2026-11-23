@@ -45,8 +45,8 @@ const causes = android
     ];
 
 /**
- * Proves alerts reach this device: a real push through APNs or FCM, five seconds after the tap so there's time to lock
- * the phone. The person says whether it arrived; if not, the usual causes, each opening its system screen.
+ * Proves alerts reach this device: a real push through APNs or FCM, sent as soon as the person taps. They say whether it
+ * arrived; if not, the usual causes, each opening its system screen.
  */
 export default function SetupCheck() {
   const [stage, setStage] = useState<Stage>('ready');
@@ -134,11 +134,11 @@ export default function SetupCheck() {
       icon={{ ios: 'bell.and.waves.left.and.right', android: 'notifications_active' }}
       tone="success"
       title="Send a test"
-      body={`Tap the button, then lock this ${deviceName} or switch it to silent. A test alert arrives in about five seconds, the way a real one would.`}
+      body="Tap the button and a test alert arrives right away, the way a real one would."
       actions={
         <>
           <Button
-            title={stage === 'sending' ? 'Arriving in a few seconds…' : 'Send a test alert'}
+            title={stage === 'sending' ? 'Sending…' : 'Send a test alert'}
             loading={stage === 'sending'}
             onPress={send}
           />
