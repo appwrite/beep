@@ -1,5 +1,13 @@
 import { formatDay } from '@/alerts/format';
-import { type Alert, isAcknowledged, isBudget, isUnhandled, type Monitor, projectOf } from '@/alerts/model';
+import {
+  type Alert,
+  conditionOf,
+  isAcknowledged,
+  isBudget,
+  isUnhandled,
+  type Monitor,
+  projectOf,
+} from '@/alerts/model';
 import { type Severity, severityOf } from '@/alerts/severity';
 
 export type Filter = {
@@ -37,6 +45,27 @@ export function projects(subjects: (Alert | Monitor)[], names = new Map<string, 
     }
   }
   return [...found].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** An organization's budget monitors: one reading, a threshold each. */
+export type Budget = { $id: string; monitors: Monitor[] };
+
+export function isBudgetGroup(subject: Alert | Monitor | Budget): subject is Budget {
+  return 'monitors' in subject;
+}
+
+/**
+ * The monitors, with two or more budget monitors folded into one entry where the first of them stood, lowest
+ * threshold first. They read the same percentage, so one card says it once.
+ */
+export function watched(monitors: Monitor[]): (Monitor | Budget)[] {
+  const budget = monitors.filter(isBudget).sort((a, b) => conditionOf(a).threshold - conditionOf(b).threshold);
+  if (budget.length < 2) {
+    return monitors;
+  }
+  const at = monitors.findIndex(isBudget);
+  const rest = monitors.filter((monitor) => !isBudget(monitor));
+  return [...rest.slice(0, at), { $id: 'budget', monitors: budget }, ...rest.slice(at)];
 }
 
 export type Section = { title: string; data: Alert[] };

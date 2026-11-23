@@ -4,11 +4,21 @@ import { useMemo, useState } from 'react';
 import { Platform, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
 import { AlertRow } from '@/alerts/alert-row';
+import { BudgetRow } from '@/alerts/budget-row';
 import { type Alert, isAcknowledged, isMonitor, isUnhandled, type Monitor } from '@/alerts/model';
 import { MonitorRow } from '@/alerts/monitor-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { severities, severityLabels, severityOf } from '@/alerts/severity';
-import { everything, type Filter, matches, projects, sections } from '@/alerts/timeline';
+import {
+  type Budget,
+  everything,
+  type Filter,
+  isBudgetGroup,
+  matches,
+  projects,
+  sections,
+  watched,
+} from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -65,12 +75,18 @@ export default function Alerts() {
     [ready, monitors.data, filter],
   );
   // Firing alerts come first, then acknowledged ones; what's watched sits between them and the history.
-  const shown = useMemo((): { title: string; data: (Alert | Monitor)[] }[] => {
+  // Its count is of monitors, though the budget ones share a card.
+  const shown = useMemo((): { title: string; count: number; data: (Alert | Monitor | Budget)[] }[] => {
+    const history = timeline.map((section) => ({ ...section, count: section.data.length }));
     if (watching.length === 0) {
-      return timeline;
+      return history;
     }
     const at = timeline.filter((section) => section.title === 'Firing' || section.title === 'Acknowledged').length;
-    return [...timeline.slice(0, at), { title: 'Watching', data: watching }, ...timeline.slice(at)];
+    return [
+      ...history.slice(0, at),
+      { title: 'Watching', count: watching.length, data: watched(watching) },
+      ...history.slice(at),
+    ];
   }, [timeline, watching]);
   const names = useMemo(
     () => new Map((catalog.data ?? []).map((project) => [project.id, project.name])),
@@ -113,7 +129,7 @@ export default function Alerts() {
         style={{ backgroundColor: palette.background.default }}
         contentContainerStyle={[styles.list, layout.reading]}
         sections={shown}
-        keyExtractor={(item) => (isMonitor(item) ? `monitor-${item.$id}` : item.$id)}
+        keyExtractor={(item) => (isBudgetGroup(item) || isMonitor(item) ? `monitor-${item.$id}` : item.$id)}
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
@@ -152,29 +168,30 @@ export default function Alerts() {
         }
         renderSectionHeader={({ section }) => (
           <Text accessibilityRole="header" style={[styles.section, { color: palette.foreground.primary }]}>
-            {section.title} <Text style={{ color: palette.foreground.tertiary }}>{section.data.length}</Text>
+            {section.title} <Text style={{ color: palette.foreground.tertiary }}>{section.count}</Text>
           </Text>
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => {
           const open = (id: string) =>
             router.push({ pathname: '/alerts/[id]', params: { id, organizationId: organization?.$id ?? '' } });
+          // A firing monitor leads to the alert it's firing for; the rest to their own screen.
+          const inspect = (monitor: Monitor) =>
+            monitor.enabled && monitor.status === 'firing' && monitor.alertId !== ''
+              ? open(monitor.alertId)
+              : router.push({
+                  pathname: '/alerts/monitors/[id]',
+                  params: { id: monitor.$id, organizationId: organization?.$id ?? '' },
+                });
+          if (isBudgetGroup(item)) {
+            return <BudgetRow budget={item} onOpen={inspect} />;
+          }
           if (isMonitor(item)) {
-            // A firing monitor leads to the alert it's firing for; the rest to their own screen.
-            const alertId = item.enabled && item.status === 'firing' ? item.alertId : '';
             return (
               <MonitorRow
                 monitor={item}
                 project={names.get(item.projectId) ?? item.projectId}
-                onPress={
-                  alertId === ''
-                    ? () =>
-                        router.push({
-                          pathname: '/alerts/monitors/[id]',
-                          params: { id: item.$id, organizationId: organization?.$id ?? '' },
-                        })
-                    : () => open(alertId)
-                }
+                onPress={() => inspect(item)}
               />
             );
           }
