@@ -22,9 +22,59 @@ jest.mock('@/organizations/context', () => ({
   useOrganization: () => ({ organization: { $id: 'acme', name: 'Acme Inc' } }),
 }));
 
-// The screen opens on whatever the alert list already holds; here it holds nothing.
+// The screen opens on whatever the alert list already holds; here it holds nothing. Failures show at once.
 function Queries({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      {children}
+    </QueryClientProvider>
+  );
+}
+
+const inMinutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
+
+const onCall = {
+  $id: 'on-call',
+  $createdAt: '2026-11-01T09:00:00.000+00:00',
+  $updatedAt: '2026-11-01T09:00:00.000+00:00',
+  name: 'On-call',
+  steps: [
+    { delay: 0, roles: ['developer'], userIds: [] },
+    { delay: 600, roles: [], userIds: ['grace'] },
+  ],
+  repeat: 0,
+};
+
+/** Cloud with escalations, keeping the alert's state the way the server does across reads and acknowledgements. */
+function serveEscalating(fields: Parameters<typeof alert>[0]) {
+  jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
+  let current = alert({
+    acknowledgedAt: null,
+    acknowledgedBy: '',
+    acknowledgedByName: '',
+    escalationId: 'on-call',
+    escalationStep: 1,
+    escalationRound: 0,
+    escalatesAt: inMinutes(6),
+    ...fields,
+  });
+  const calls = fakeServer((call) => {
+    if (call.path === '/organization/escalations') {
+      return { body: { total: 1, escalations: [onCall] } };
+    }
+    if (call.path !== '/organizations/acme/alerts/alert-1') {
+      return undefined;
+    }
+    if (call.method === 'PATCH') {
+      const on = (call.body as { acknowledged: boolean }).acknowledged;
+      // Acknowledging stops the escalation; undoing it makes the next step due its delay from now.
+      current = on
+        ? { ...current, acknowledgedAt: new Date().toISOString(), acknowledgedByName: 'Ada', escalatesAt: null }
+        : { ...current, acknowledgedAt: null, acknowledgedByName: '', escalatesAt: inMinutes(10) };
+    }
+    return { body: current };
+  });
+  return calls;
 }
 
 function serve(fields: Parameters<typeof alert>[0]) {
@@ -57,19 +107,20 @@ describe('alert detail', () => {
 
   it('acknowledges a firing alert for the team, and undoes it', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
-    const nobody = { acknowledgedAt: null, acknowledgedBy: '', acknowledgedByName: '' };
+    let current = alert({ acknowledgedAt: null, acknowledgedBy: '', acknowledgedByName: '' });
     const calls = fakeServer((call) => {
       if (call.path !== '/organizations/acme/alerts/alert-1') {
         return undefined;
       }
-      const on = call.method === 'PATCH' && (call.body as { acknowledged: boolean }).acknowledged;
-      return {
-        body: alert(
+      if (call.method === 'PATCH') {
+        const on = (call.body as { acknowledged: boolean }).acknowledged;
+        current = alert(
           on
             ? { acknowledgedAt: new Date().toISOString(), acknowledgedBy: 'user-1', acknowledgedByName: 'Ada' }
-            : nobody,
-        ),
-      };
+            : { acknowledgedAt: null, acknowledgedBy: '', acknowledgedByName: '' },
+        );
+      }
+      return { body: current };
     });
 
     await render(<AlertDetail />, { wrapper: Queries });
@@ -82,6 +133,108 @@ describe('alert detail', () => {
       { acknowledged: true },
       { acknowledged: false },
     ]);
+  });
+
+  it('says when the escalation notifies next, and stops and resumes it with the acknowledgement', async () => {
+    const calls = serveEscalating({});
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Step 1 of 2')).toBeTruthy();
+    expect(screen.getByText('Next notification')).toBeTruthy();
+    expect(screen.getByText(/, in [56] min$/)).toBeTruthy();
+    expect(screen.getByText('Step 2 · grace')).toBeTruthy();
+    expect(screen.getByText('Acknowledging stops the escalation, so no more steps are notified.')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Acknowledge'));
+    expect(await screen.findByText('Stopped, acknowledged')).toBeTruthy();
+    expect(await screen.findByText('Undo resumes the escalation: step 2 is notified 10 minutes later.')).toBeTruthy();
+
+    fireEvent.press(screen.getByText('Undo'));
+    expect(await screen.findByText('Next notification')).toBeTruthy();
+    expect(await screen.findByText(/, in (9|10) min$/)).toBeTruthy();
+
+    // Each change is read back from the server, which owns the escalation's timing.
+    const methods = calls
+      .filter((call) => call.path === '/organizations/acme/alerts/alert-1')
+      .map((call) => call.method);
+    expect(methods).toEqual(['GET', 'PATCH', 'GET', 'PATCH', 'GET']);
+    expect(calls.find((call) => call.path === '/organization/escalations')?.headers).toMatchObject({
+      'x-appwrite-organization': 'acme',
+    });
+  });
+
+  // None of these has a next time: an empty `escalatesAt` alone doesn't mean someone acknowledged the alert.
+  it('reads an acknowledged escalation as stopped by the acknowledgement', async () => {
+    serveEscalating({ escalatesAt: null, acknowledgedAt: '2026-11-04T13:05:00.000+00:00', acknowledgedByName: 'Ada' });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Stopped, acknowledged')).toBeTruthy();
+  });
+
+  it('reads a resolved alert’s escalation as stopped by resolving', async () => {
+    serveEscalating({ escalatesAt: null, status: 'resolved', resolvedAt: '2026-11-04T13:09:00.000+00:00' });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Stopped, resolved')).toBeTruthy();
+  });
+
+  it('reads a firing alert with nothing due and nobody on it as every step notified', async () => {
+    serveEscalating({ escalatesAt: null, escalationStep: 2 });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('All steps notified')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 2')).toBeTruthy();
+    expect(screen.queryByText('Stopped, acknowledged')).toBeNull();
+    expect(screen.queryByText(/Acknowledging stops/)).toBeNull();
+  });
+
+  it('counts rounds as the console does', async () => {
+    serveEscalating({ escalationStep: 0, escalationRound: 1 });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('No step notified yet · round 2')).toBeTruthy();
+  });
+
+  it('still shows an escalating alert where the escalations can’t be read', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
+    fakeServer((call) => {
+      if (call.path === '/organization/escalations') {
+        return { status: 404, body: { message: 'Route not found.', code: 404, type: 'general_route_not_found' } };
+      }
+      return call.path === '/organizations/acme/alerts/alert-1'
+        ? {
+            body: alert({
+              acknowledgedAt: null,
+              escalationId: 'on-call',
+              escalationStep: 1,
+              escalatesAt: inMinutes(6),
+            }),
+          }
+        : undefined;
+    });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Step 1')).toBeTruthy();
+    // The section's title, and the policy's name read as just that.
+    expect(screen.getAllByText('Escalation')).toHaveLength(2);
+    expect(screen.getByText('Acknowledge')).toBeTruthy();
+  });
+
+  it('shows no escalation for an alert from a server without escalations', async () => {
+    const calls = serve({ acknowledgedAt: null });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('Acknowledge')).toBeTruthy();
+    expect(screen.queryByText('Escalation')).toBeNull();
+    expect(screen.queryByText(/Acknowledging stops/)).toBeNull();
+    expect(calls.some((call) => call.path === '/organization/escalations')).toBe(false);
   });
 
   it('keeps who acknowledged a resolved alert, with nothing to press', async () => {

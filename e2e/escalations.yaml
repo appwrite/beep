@@ -1,0 +1,86 @@
+# Demo mode: where an alert's escalation stands and what acknowledging does to it, a monitor's escalation picked and
+# cleared, and the organization's escalations, one kept while a monitor uses it.
+appId: io.appwrite.beep
+name: Escalations
+---
+- runFlow: helpers/launch.yaml
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts/6a2f0c1e9b7d4?organizationId=acme
+- extendedWaitUntil:
+    visible: Step 1 of 2
+    timeout: 30000
+- assertVisible: Next notification
+- assertVisible: Acknowledging stops the escalation.*
+# Acknowledging stops the escalation; undoing it brings the next step back, due its delay from now.
+- tapOn: Acknowledge
+- extendedWaitUntil:
+    visible: Stopped, acknowledged
+    timeout: 5000
+- assertVisible: 'Undo resumes the escalation: step 2 is notified 10 minutes later.'
+- tapOn: Undo the acknowledgement
+- extendedWaitUntil:
+    visible: Next notification
+    timeout: 5000
+- runFlow: helpers/back.yaml
+# A probe monitor's escalation: picked from the organization's, then cleared back to its roles.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://alerts/monitors/mail-relay?organizationId=acme
+- scrollUntilVisible:
+    element: .*Escalation, None.*
+    direction: DOWN
+    visibilityPercentage: 50
+- tapOn: .*Escalation, None.*
+- tapOn: Business hours.*
+- extendedWaitUntil:
+    visible: .*Escalation, Business hours.*
+    timeout: 5000
+# Its roles stay, so clearing goes back to them.
+- scrollUntilVisible:
+    element: .*Clearing it notifies Owners again\..*
+    direction: DOWN
+- scrollUntilVisible:
+    element: .*Escalation, Business hours.*
+    direction: UP
+- tapOn: .*Escalation, Business hours.*
+- tapOn: None.*
+- extendedWaitUntil:
+    visible: .*Escalation, None.*
+    timeout: 5000
+- assertNotVisible: .*Clearing it notifies Owners again\..*
+- runFlow: helpers/back.yaml
+# The organization's escalations: one a monitor uses is kept, and a new one is added.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://escalations
+- extendedWaitUntil:
+    visible: On-call.*
+    timeout: 5000
+- assertVisible: Business hours.*
+- tapOn: On-call.*
+- scrollUntilVisible:
+    element: Delete escalation
+    direction: DOWN
+- tapOn: Delete escalation
+- tapOn: Delete
+- extendedWaitUntil:
+    visible: “On-call” is still in use
+    timeout: 5000
+- tapOn: OK
+- assertVisible: Delete escalation
+- runFlow: helpers/back.yaml
+- tapOn: .*New escalation.*
+- tapOn: On-call
+- inputText: Weekend
+- tapOn: Name
+- scrollUntilVisible:
+    element: Create escalation
+    direction: DOWN
+- tapOn: Create escalation
+- extendedWaitUntil:
+    visible: Weekend.*Owners right away.*
+    timeout: 5000

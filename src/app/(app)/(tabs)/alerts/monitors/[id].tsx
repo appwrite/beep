@@ -25,9 +25,11 @@ import { ThresholdChart } from '@/alerts/threshold-chart';
 import { UptimeStrip } from '@/alerts/uptime-strip';
 import { useMonitorUpdate } from '@/alerts/use-monitor-update';
 import { track } from '@/analytics/tracker';
-import { isForbidden, openConsole } from '@/appwrite/client';
+import { isForbidden, isUnavailable, openConsole } from '@/appwrite/client';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
+import { formatClearing } from '@/escalations/model';
+import { escalationsQuery } from '@/escalations/queries';
 import { useOrganization } from '@/organizations/context';
 import { projectsQuery } from '@/projects/api';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -59,6 +61,7 @@ export default function MonitorDetail() {
   const project = projects.data?.find((entry) => entry.id === monitor?.projectId) ?? null;
   const usage = monitor !== undefined && !isBudget(monitor) && !isProbe(monitor);
   const history = useQuery(monitorHistoryQuery(usage ? project : null, monitor));
+  const escalations = useQuery(escalationsQuery(organizationId));
   const update = useMonitorUpdate(organizationId);
   const [pausing, setPausing] = useState(false);
 
@@ -83,6 +86,11 @@ export default function MonitorDetail() {
     .filter((alert) => alert.monitorId === monitor.$id)
     .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   const where = budget ? 'Organization' : (project?.name ?? monitor.projectId);
+  // A server from before escalations sends no `escalationId` and has no route to list them; the row has nothing to do.
+  const escalates = monitor.escalationId !== undefined && !(escalations.isError && isUnavailable(escalations.error));
+  const escalation = monitor.escalationId
+    ? (escalations.data?.find((entry) => entry.$id === monitor.escalationId)?.name ?? 'Escalation')
+    : null;
 
   async function togglePause(target: Monitor) {
     const enabled = !target.enabled;
@@ -155,6 +163,16 @@ export default function MonitorDetail() {
             onPress={() => (pausing ? undefined : togglePause(monitor))}
             accessory={pausing ? <ActivityIndicator /> : null}
           />
+          {escalates && (
+            <Row
+              title="Escalation"
+              icon={{ ios: 'person.3.sequence', android: 'campaign' }}
+              value={escalation ?? 'None'}
+              onPress={() =>
+                router.push({ pathname: '/escalations/assign', params: { organizationId, monitorId: monitor.$id } })
+              }
+            />
+          )}
         </Section>
       )}
 
@@ -185,7 +203,11 @@ export default function MonitorDetail() {
             ) : (
               <Row title="Adds up" value={formatWindow(monitor.window)} />
             ))}
-          <Row title="Notifies" value={formatRoles(monitor.notify)} />
+          {escalation === null ? (
+            <Row title="Notifies" value={formatRoles(monitor.notify)} />
+          ) : (
+            <Row title="Notifies" value={escalation} subtitle={formatClearing(monitor.notify)} />
+          )}
           <Row title="Repeats after" value={formatWindow(monitor.cooldown)} />
         </Section>
       )}

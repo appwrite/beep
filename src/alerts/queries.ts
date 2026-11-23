@@ -1,7 +1,7 @@
-import { queryOptions, skipToken } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, skipToken } from '@tanstack/react-query';
 
 import { firstDay } from '@/alerts/activity';
-import { listAlerts, listAlertsSince, listMonitors, loadMonitorHistory } from '@/alerts/api';
+import { getAlert, listAlerts, listAlertsSince, listMonitors, loadMonitorHistory } from '@/alerts/api';
 import { stripDays } from '@/alerts/uptime-strip';
 import type { Monitor } from '@/alerts/model';
 import type { ProjectScope } from '@/appwrite/client';
@@ -11,6 +11,18 @@ export const alertsQuery = (organizationId: string | null) =>
     queryKey: ['alerts', organizationId],
     queryFn: () => listAlerts(organizationId ?? ''),
     enabled: organizationId !== null,
+  });
+
+/**
+ * One alert as the server has it now. Keyed under `alerts` and the organization, so refreshing the organization's
+ * alerts, as a push's Acknowledge does, refreshes an open alert too.
+ */
+export const alertQuery = (organizationId: string, alertId: string) =>
+  queryOptions({
+    queryKey: ['alerts', organizationId, alertId],
+    queryFn: () => getAlert(organizationId, alertId),
+    enabled: organizationId !== '',
+    staleTime: 0,
   });
 
 /** The alerts the activity chart counts, back to its first day. */
@@ -51,3 +63,14 @@ export const recentAlertsQuery = (organizationId: string | null) =>
     enabled: organizationId !== null,
     staleTime: 60_000,
   });
+
+/**
+ * Reads an organization's alerts again after one was acknowledged or that was undone, wherever it happened: the
+ * server moves its escalation on, which only it knows the timing of.
+ */
+export function refreshAlerts(client: QueryClient, organizationId: string): Promise<void> {
+  return Promise.all([
+    client.invalidateQueries({ queryKey: ['alerts', organizationId] }),
+    client.invalidateQueries({ queryKey: ['recentAlerts', organizationId] }),
+  ]).then(() => undefined);
+}

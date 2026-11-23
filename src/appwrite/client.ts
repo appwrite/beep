@@ -28,25 +28,38 @@ export const demo = __DEV__ && process.env.EXPO_PUBLIC_DEMO === '1';
 /** A project's routes live on its region's host and take the console session in admin mode. */
 export type ProjectScope = { id: string; region: string };
 
+/** `/organization/*` routes act on the organization named by `X-Appwrite-Organization`, on the global host. */
+export type OrganizationScope = { organizationId: string };
+
 /**
  * Calls a route the client SDK has no method for, the way the console does: console routes on the global
- * host, project routes on the project's regional host.
+ * host, organization routes there with the organization's header, and project routes on the project's
+ * regional host.
  */
 export function call<T>(
   method: 'get' | 'post' | 'put' | 'patch' | 'delete',
   path: string,
   payload: Record<string, unknown> = {},
-  project?: ProjectScope,
+  scope?: ProjectScope | OrganizationScope,
 ): Promise<T> {
+  const project = scope !== undefined && 'region' in scope ? scope : undefined;
   const headers: Record<string, string> =
     project === undefined
       ? { 'X-Appwrite-Project': 'console' }
       : { 'X-Appwrite-Project': project.id, 'X-Appwrite-Mode': 'admin' };
+  if (scope !== undefined && 'organizationId' in scope) {
+    headers['X-Appwrite-Organization'] = scope.organizationId;
+  }
   if (method !== 'get') {
     headers['content-type'] = 'application/json';
   }
   const base = project === undefined ? endpoint : endpoint.replace('://', `://${project.region}.`);
   return client.call(method, new URL(base + path), headers, payload) as Promise<T>;
+}
+
+/** The server has no such route, as on a deployment from before a feature. */
+export function isUnavailable(error: unknown): boolean {
+  return error instanceof AppwriteException && error.code === 404 && error.type === 'general_route_not_found';
 }
 
 /** The session is fine but its role can't read this, such as a developer asking for billing. */

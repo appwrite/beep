@@ -13,6 +13,7 @@ import {
 } from '@/alerts/model';
 import { isProbe } from '@/alerts/probe';
 import { call, demo, type ProjectScope } from '@/appwrite/client';
+import { mockEscalations } from '@/escalations/mock';
 import { loadHourly } from '@/usage/project';
 import { earliest, type Point, roll, steps } from '@/usage/series';
 
@@ -100,6 +101,7 @@ export async function acknowledgeAlert(organizationId: string, alertId: string, 
       acknowledgedAt: on ? new Date().toISOString() : null,
       acknowledgedBy: on ? 'demo' : '',
       acknowledgedByName: on ? 'You' : '',
+      ...demoEscalation(samples[index], organizationId, on),
     };
     return { ...samples[index] };
   }
@@ -108,6 +110,24 @@ export async function acknowledgeAlert(organizationId: string, alertId: string, 
     `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
     { acknowledged: on },
   );
+}
+
+/**
+ * What the server does to a demo alert's escalation: acknowledging stops it, and undoing goes on from the next step,
+ * due its delay from now, unless every step already went out.
+ */
+function demoEscalation(alert: Alert, organizationId: string, on: boolean): Partial<Alert> {
+  if (!alert.escalationId) {
+    return {};
+  }
+  if (on) {
+    return { escalatesAt: null };
+  }
+  const steps = mockEscalations[organizationId]?.find((entry) => entry.$id === alert.escalationId)?.steps ?? [];
+  const next = steps[alert.escalationStep ?? 0];
+  return next === undefined || alert.status !== 'firing'
+    ? {}
+    : { escalatesAt: new Date(Date.now() + next.delay * 1000).toISOString() };
 }
 
 /** Stops this monitor's alerts, on email and push, with the token a push carries. */
@@ -126,8 +146,12 @@ export async function unmuteMonitor(unsubscribeToken: string): Promise<void> {
   await call('delete', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
 }
 
-/** What Beep changes on a monitor: its rules, for a usage monitor's threshold, or whether it's evaluated. */
-export type MonitorChange = { rules?: string[]; enabled?: boolean };
+/**
+ * What Beep changes on a monitor: its rules, for a usage monitor's threshold, whether it's evaluated, or the
+ * escalation that notifies its team, empty for none. Its `notify` roles are never sent, so they apply again once the
+ * escalation is cleared.
+ */
+export type MonitorChange = { rules?: string[]; enabled?: boolean; escalationId?: string };
 
 /**
  * Changes a usage or probe monitor in its project, sending only what changed. Budget monitors come from the
