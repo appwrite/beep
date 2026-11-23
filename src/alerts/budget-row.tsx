@@ -38,6 +38,16 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
     <Card
       onPress={() => onOpen(next ?? monitors[monitors.length - 1])}
       label={`Budget, ${reading}, ${upcoming}, ${severityLabels[severity]}${firing ? ', firing' : ''}`}
+      actions={monitors.map((monitor) => ({
+        name: monitor.$id,
+        label: `Open ${monitor.name}${monitor.enabled ? '' : ', paused'}`,
+      }))}
+      onAction={(event) => {
+        const monitor = monitors.find((candidate) => candidate.$id === event.nativeEvent.actionName);
+        if (monitor !== undefined) {
+          onOpen(monitor);
+        }
+      }}
       style={styles.inset}>
       <View style={styles.top}>
         <Text style={[styles.name, { color: palette.foreground.primary }]}>Budget</Text>
