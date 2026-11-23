@@ -81,7 +81,11 @@ export default function SetupCheck() {
         icon={{ ios: 'bell.and.waves.left.and.right', android: 'notifications_active' }}
         tone="success"
         title="Did it arrive?"
-        body={`The test left for this ${deviceName}. It said “Beep is set up”. Did you see and hear it?`}
+        body={
+          stage === 'delivered'
+            ? `${android ? 'Google' : 'Apple'} took the test for this ${deviceName}. It says “Beep is set up”. Did you see and hear it?`
+            : `The test is on its way, but ${android ? 'Google' : 'Apple'} hasn’t confirmed it yet. It says “Beep is set up”; give it a minute before sending another.`
+        }
         actions={
           <>
             <Button title="Yes, it arrived" onPress={() => arrived(true)} />

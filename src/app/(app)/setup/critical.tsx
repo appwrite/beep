@@ -3,10 +3,10 @@ import { Alert, AppState, Platform } from 'react-native';
 
 import { track } from '@/analytics/tracker';
 import { Button } from '@/components/button';
-import { type Critical, getCritical, requestCritical } from '@/critical/permission';
+import { type Critical, getCritical, openSettings, requestCritical } from '@/critical/permission';
 import { next } from '@/setup/flow';
 import { SetupScreen } from '@/setup/screen';
-import { deviceName, systemName } from '@/theme/platform';
+import { deviceName, settingsName, systemName } from '@/theme/platform';
 
 const android = Platform.OS === 'android';
 
@@ -57,8 +57,14 @@ export default function SetupCritical() {
           : `Monitors your team sets to Critical can ring this ${deviceName} on silent, in Do Not Disturb and in Sleep. Everything else stays a normal notification. ${systemName} asks once.`
       }
       actions={
-        android && critical === 'allowed' ? (
+        critical === 'allowed' ? (
           <Button title="Continue" onPress={done} />
+        ) : critical === 'off' ? (
+          // Refused once, the system won't ask again; only its settings turn critical alerts on.
+          <>
+            <Button title={`Open ${settingsName}`} onPress={() => void openSettings()} />
+            <Button title="Not now" variant="secondary" onPress={done} />
+          </>
         ) : (
           <>
             <Button
