@@ -9,7 +9,8 @@ import { alertsQuery } from '@/alerts/queries';
 import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, privacyPolicy } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
@@ -27,8 +28,6 @@ import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { productUpdates as loadProductUpdates, setProductUpdates } from '@/updates/push';
-
-const privacyPolicy = 'https://appwrite.io/privacy';
 
 const permissionLabels: Record<Permission, string> = {
   granted: 'Allowed',

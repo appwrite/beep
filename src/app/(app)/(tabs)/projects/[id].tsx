@@ -7,7 +7,8 @@ import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, StyleSh
 import { AlertRow } from '@/alerts/alert-row';
 import { projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl } from '@/appwrite/urls';
 import { formatPointTime, UsageChart } from '@/charts/usage-chart';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
