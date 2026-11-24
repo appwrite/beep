@@ -59,7 +59,11 @@ export default function Threshold() {
     return (
       <View style={[styles.sheet, { backgroundColor: palette.background.default }]}>
         <Text style={[styles.from, { color: palette.foreground.tertiary }]}>
-          {monitors.isError ? monitors.error.message : 'Loading monitor…'}
+          {monitors.isError
+            ? monitors.error.message
+            : monitors.isSuccess
+              ? 'This monitor no longer exists.'
+              : 'Loading monitor…'}
         </Text>
       </View>
     );
