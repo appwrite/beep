@@ -107,7 +107,8 @@ export async function getAlert(organizationId: string, alertId: string): Promise
  *
  * `seen` is the acknowledgement the person pressed on, from a screen that may be out of date. The alert is read again
  * first, and if someone acknowledged it or took that back since, it comes back as it is now, unchanged: undoing must
- * not take back someone else's acknowledgement, nor acknowledging put the person's name over theirs.
+ * not take back someone else's acknowledgement, nor acknowledging put the person's name over theirs. A change made
+ * between that read and the write can still be overwritten: the route takes no version to check against.
  */
 export async function acknowledgeAlert(
   organizationId: string,
