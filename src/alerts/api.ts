@@ -19,48 +19,53 @@ import { earliest, type Point, roll, steps } from '@/usage/series';
 
 const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
 
-/** The organization's alerts, budget and project alike, newest first. */
+/**
+ * The organization's alerts, budget and project alike, newest first. Every page of them, so an alert still firing
+ * from before the newest hundred still counts.
+ */
 export async function listAlerts(organizationId: string): Promise<Alert[]> {
   if (demo) {
     return [...samples].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  const reply = await call<AlertList>('get', `/organizations/${encodeURIComponent(organizationId)}/alerts`, {
-    queries: [Query.orderDesc('$createdAt'), Query.limit(100)],
-  });
-  return reply.alerts;
+  return listAll<AlertList, Alert>(
+    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
+    [Query.orderDesc('$createdAt')],
+    (reply) => reply.alerts,
+  );
+}
+
+/** Every alert the organization fired since `since`, as the history a chart of days needs. */
+export async function listAlertsSince(organizationId: string, since: Date): Promise<Alert[]> {
+  const from = since.toISOString();
+  if (demo) {
+    return samples.filter((alert) => alert.$createdAt >= from);
+  }
+  return listAll<AlertList, Alert>(
+    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
+    [Query.greaterThanEqual('$createdAt', from), Query.orderDesc('$createdAt')],
+    (reply) => reply.alerts,
+  );
 }
 
 const page = 100;
 
-/**
- * Every alert the organization fired since `since`, a page at a time, as the history a chart of days needs
- * may run past the newest hundred that `listAlerts` reads.
- */
-export async function listAlertsSince(organizationId: string, since: Date): Promise<Alert[]> {
-  const from = since.toISOString();
-  const recent = (alerts: Alert[]) => alerts.filter((alert) => alert.$createdAt >= from);
-  if (demo) {
-    return recent(samples);
-  }
-  const alerts: Alert[] = [];
+/** Reads a list a page at a time, after the last entry of the page before, until a page comes back short. */
+async function listAll<Reply, Entry extends { $id: string }>(
+  path: string,
+  queries: string[],
+  entries: (reply: Reply) => Entry[],
+): Promise<Entry[]> {
+  const all: Entry[] = [];
   let cursor: string | null = null;
   do {
-    const reply: AlertList = await call<AlertList>(
-      'get',
-      `/organizations/${encodeURIComponent(organizationId)}/alerts`,
-      {
-        queries: [
-          Query.greaterThanEqual('$createdAt', from),
-          Query.orderDesc('$createdAt'),
-          Query.limit(page),
-          ...(cursor === null ? [] : [Query.cursorAfter(cursor)]),
-        ],
-      },
-    );
-    alerts.push(...reply.alerts);
-    cursor = reply.alerts.length === page ? reply.alerts[page - 1].$id : null;
+    const reply: Reply = await call<Reply>('get', path, {
+      queries: [...queries, Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])],
+    });
+    const found = entries(reply);
+    all.push(...found);
+    cursor = found.length === page ? found[page - 1].$id : null;
   } while (cursor !== null);
-  return alerts;
+  return all;
 }
 
 /** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
@@ -70,10 +75,12 @@ export async function listMonitors(organizationId: string): Promise<Monitor[]> {
     // threshold does, so the query sees no change and screens keep showing the old threshold.
     return [...mockMonitors];
   }
-  const reply = await call<MonitorList>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
-    queries: [Query.limit(100)],
-  });
-  return [...reply.monitors].sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
+  const monitors = await listAll<MonitorList, Monitor>(
+    `/organizations/${encodeURIComponent(organizationId)}/monitors`,
+    [],
+    (reply) => reply.monitors,
+  );
+  return monitors.sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
 }
 
 export async function getAlert(organizationId: string, alertId: string): Promise<Alert> {
