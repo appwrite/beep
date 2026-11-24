@@ -61,3 +61,13 @@ export function toggle(ids: string[], id: string, muted: boolean): string[] {
   const rest = ids.filter((entry) => entry !== id);
   return muted ? [...rest, id] : rest;
 }
+
+/**
+ * Applies the mutes and unmutes that turned `before` into `after` to `current`, the server's latest list, so a mute
+ * another device saved meanwhile stays.
+ */
+export function rebase(current: string[], before: string[], after: string[]): string[] {
+  const muted = after.filter((id) => !before.includes(id));
+  const unmuted = before.filter((id) => !after.includes(id));
+  return [...current.filter((id) => !muted.includes(id) && !unmuted.includes(id)), ...muted];
+}
