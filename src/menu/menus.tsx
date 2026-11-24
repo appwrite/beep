@@ -57,14 +57,13 @@ export function useAlertMenu(alert: Alert, organizationId: string): MenuItem[] {
       acknowledgedByName: on ? (user?.name ?? '') : '',
     });
     try {
-      replace(await acknowledgeAlert(organizationId, alert.$id, on));
+      replace(await acknowledgeAlert(organizationId, alert.$id, on, alert.acknowledgedAt ?? null));
       track('alert_acknowledged', { props: { acknowledged: String(on), source: 'menu' } });
-      void refreshAlerts(client, organizationId);
     } catch (caught) {
       replace(alert);
-      if (explainAcknowledgement(caught, alert, on)) {
-        client.invalidateQueries({ queryKey: key });
-      }
+      explainAcknowledgement(caught, alert, on);
+    } finally {
+      void refreshAlerts(client, organizationId);
     }
   }
 

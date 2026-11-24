@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert as Dialog, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
-import { acknowledgeAlert, getAlert } from '@/alerts/api';
+import { acknowledgeAlert } from '@/alerts/api';
 import { formatAcknowledged, formatAgo } from '@/alerts/format';
 import { type Alert, isAcknowledgeable, isBudget } from '@/alerts/model';
 import { refreshAlerts } from '@/alerts/queries';
@@ -48,18 +48,14 @@ export function Acknowledgement({ alert, organizationId, onChange, note }: Props
       acknowledgedByName: on ? (user?.name ?? '') : '',
     });
     try {
-      onChange(await acknowledgeAlert(organizationId, alert.$id, on));
+      onChange(await acknowledgeAlert(organizationId, alert.$id, on, alert.acknowledgedAt ?? null));
       track('alert_acknowledged', { path: '/alerts/:id', props: { acknowledged: String(on) } });
-      void refreshAlerts(client, organizationId);
     } catch (caught) {
       onChange(before);
-      if (explainAcknowledgement(caught, alert, on)) {
-        getAlert(organizationId, alert.$id)
-          .then(onChange)
-          .catch(() => undefined);
-      }
+      explainAcknowledgement(caught, alert, on);
     } finally {
       setBusy(false);
+      void refreshAlerts(client, organizationId);
     }
   }
 
@@ -101,14 +97,11 @@ export function Acknowledgement({ alert, organizationId, onChange, note }: Props
   );
 }
 
-/**
- * Tells the person why acknowledging, or undoing it, failed. Returns whether the alert has resolved, so the caller
- * can read it again.
- */
-export function explainAcknowledgement(caught: unknown, alert: Alert, on: boolean): boolean {
+/** Tells the person why acknowledging, or undoing it, failed. */
+export function explainAcknowledgement(caught: unknown, alert: Alert, on: boolean): void {
   if (caught instanceof AppwriteException && caught.type === 'alert_resolved') {
     Dialog.alert('This alert has resolved', 'Only a firing alert can be acknowledged.');
-    return true;
+    return;
   }
   if (caught instanceof AppwriteException && caught.code === 401) {
     Dialog.alert(
@@ -123,7 +116,6 @@ export function explainAcknowledgement(caught: unknown, alert: Alert, on: boolea
       caught instanceof Error ? caught.message : String(caught),
     );
   }
-  return false;
 }
 
 const styles = StyleSheet.create({
