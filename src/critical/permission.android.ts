@@ -10,8 +10,8 @@ import { channels, createChannels } from '@/push/channels';
  * plays with the ringer on silent. Breaking through Do Not Disturb takes the channel's "Override Do Not
  * Disturb" switch, which only the person can turn on:
  * - `allowed`: the channel is on and overrides Do Not Disturb.
- * - `available`: the channel is on but doesn't override Do Not Disturb yet.
- * - `off`: notifications or the channel are off.
+ * - `available`: the channel is on but doesn't override Do Not Disturb yet, or notifications haven't been asked for.
+ * - `off`: the person refused notifications, or turned them or the channel off.
  * - `unavailable`: never on Android; kept so both platforms share one type.
  */
 export type Critical = 'allowed' | 'available' | 'off' | 'unavailable';
@@ -19,9 +19,11 @@ export type Critical = 'allowed' | 'available' | 'off' | 'unavailable';
 export const entitled = true;
 
 export async function getCritical(): Promise<Critical> {
-  const { status } = await Notifications.getPermissionsAsync();
+  // Android 13 and later reports `denied` until the person answers the system prompt, since notifications stay off
+  // until then; `canAskAgain` tells that apart from a refusal, so the app still offers to ask.
+  const { status, canAskAgain } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') {
-    return status === 'denied' ? 'off' : 'available';
+    return status === 'denied' && !canAskAgain ? 'off' : 'available';
   }
   const channel = await Notifications.getNotificationChannelAsync(channels.critical);
   if (channel === null) {

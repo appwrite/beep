@@ -11,7 +11,7 @@ import { Button } from '@/components/button';
 import { Toggle } from '@/components/toggle';
 import { useOrganization } from '@/organizations/context';
 import { projectsQuery, regionName } from '@/projects/api';
-import { toggle, usePrefs } from '@/settings/use-prefs';
+import { rebase, toggle, usePrefs } from '@/settings/use-prefs';
 import { next } from '@/setup/flow';
 import { SetupScreen } from '@/setup/screen';
 import { radius, space } from '@/theme/tokens';
@@ -53,8 +53,14 @@ export function Watch() {
     setSaving(true);
     const saved = await update((current) => ({
       ...current,
-      mutedOrganizationIds: mutedOrganizations ?? current.mutedOrganizationIds,
-      mutedProjectIds: mutedProjects,
+      mutedOrganizationIds:
+        organizationEdits === null
+          ? current.mutedOrganizationIds
+          : rebase(current.mutedOrganizationIds, prefs?.mutedOrganizationIds ?? [], organizationEdits),
+      mutedProjectIds:
+        projectEdits === null
+          ? current.mutedProjectIds
+          : rebase(current.mutedProjectIds, prefs?.mutedProjectIds ?? [], projectEdits),
     }));
     setSaving(false);
     if (saved) {

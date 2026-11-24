@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 
-import { type BeepPrefs, loadPrefs, savePrefs } from '@/settings/prefs';
+import { type BeepPrefs, changePrefs, loadPrefs } from '@/settings/prefs';
 
 /** The last load failure an alert has told the person about. */
 let reported: Error | null = null;
@@ -14,7 +14,8 @@ export const prefsQuery = {
 
 /**
  * `prefs.beep` with optimistic updates, shared by every screen that shows it, so a snooze set from Home shows in
- * Settings and the other way round. A failed save restores what the server has.
+ * Settings and the other way round. The save applies the change to the server's latest copy, so it keeps what another
+ * device changed since this one loaded, and the cache takes what was saved. A failed save restores what the server has.
  */
 export function usePrefs() {
   const client = useQueryClient();
@@ -36,10 +37,12 @@ export function usePrefs() {
       if (current === undefined) {
         return Promise.resolve(false);
       }
-      const next = change(current);
-      client.setQueryData(prefsQuery.queryKey, next);
-      return savePrefs(next).then(
-        () => true,
+      client.setQueryData(prefsQuery.queryKey, change(current));
+      return changePrefs(change).then(
+        (saved) => {
+          client.setQueryData(prefsQuery.queryKey, saved);
+          return true;
+        },
         (failure: Error) => {
           Alert.alert('Couldn’t save your settings', failure.message);
           client.invalidateQueries({ queryKey: prefsQuery.queryKey });
@@ -57,4 +60,14 @@ export function usePrefs() {
 export function toggle(ids: string[], id: string, muted: boolean): string[] {
   const rest = ids.filter((entry) => entry !== id);
   return muted ? [...rest, id] : rest;
+}
+
+/**
+ * Applies the mutes and unmutes that turned `before` into `after` to `current`, the server's latest list, so a mute
+ * another device saved meanwhile stays.
+ */
+export function rebase(current: string[], before: string[], after: string[]): string[] {
+  const muted = after.filter((id) => !before.includes(id));
+  const unmuted = before.filter((id) => !after.includes(id));
+  return [...current.filter((id) => !muted.includes(id) && !unmuted.includes(id)), ...muted];
 }

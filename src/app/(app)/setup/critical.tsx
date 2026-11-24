@@ -53,7 +53,7 @@ export default function SetupCritical() {
       title="Ring for what matters"
       body={
         android
-          ? 'Monitors your team sets to Critical already ring on silent, at alarm volume. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
+          ? 'Monitors your team sets to Critical ring on silent, at alarm volume, once Beep can send notifications. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
           : `Monitors your team sets to Critical can ring this ${deviceName} on silent, in Do Not Disturb and in Sleep. Everything else stays a normal notification. ${systemName} asks once.`
       }
       actions={
