@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isUnhandled, projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
+import { Button } from '@/components/button';
 import { Heading } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
@@ -19,7 +20,7 @@ import { usePalette } from '@/theme/use-palette';
 export default function Projects() {
   const palette = usePalette();
   const layout = useLayout();
-  const { organization, loaded } = useOrganization();
+  const { organization, loaded, error: organizationError, reload } = useOrganization();
   const organizationId = organization?.$id ?? null;
   const projects = useQuery(projectsQuery(organizationId));
   const alerts = useQuery(alertsQuery(organizationId));
@@ -46,7 +47,8 @@ export default function Projects() {
 
   async function refresh() {
     setRefreshing(true);
-    await projects.refetch();
+    // Without an organization there are no projects to ask for, only the organizations that didn't load.
+    await (organizationId === null ? reload() : projects.refetch());
     setRefreshing(false);
   }
 
@@ -62,8 +64,10 @@ export default function Projects() {
   const rest = shown.filter((project) => firing(project.id) === 0);
   const count = (total: number) => <Text style={{ color: palette.foreground.tertiary }}>{total}</Text>;
 
+  // An organization list that failed leaves nothing to load projects for, so it's the reason rather than "Loading".
+  const failure = projects.error ?? (organizationId === null ? organizationError : null);
   const message =
-    projects.error?.message ??
+    failure?.message ??
     (term !== '' && projects.data !== undefined ? `No projects match “${search.trim()}”.` : null) ??
     (projects.data === undefined && (!loaded || organizationId !== null)
       ? 'Loading projects…'
@@ -125,6 +129,9 @@ export default function Projects() {
           shown.length === 0 ? (
             <>
               <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>{message}</Text>
+              {failure !== null && (
+                <Button title="Try again" variant="secondary" loading={refreshing} onPress={refresh} />
+              )}
             </>
           ) : undefined
         }
