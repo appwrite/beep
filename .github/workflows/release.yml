@@ -27,6 +27,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Google Play takes at most 500 characters of "What's new", so longer notes stop the release before any build.
+      - name: Check the release notes fit Google Play
+        env:
+          NOTES: ${{ vars.RELEASE_NOTES }}
+        run: |
+          length=$(printf '%s' "$NOTES" | wc -m)
+          if [ "$length" -gt 500 ]; then
+            echo "::error::RELEASE_NOTES is $length characters; Google Play allows 500."
+            exit 1
+          fi
 
   release:
     name: Create the release
@@ -142,13 +152,17 @@ jobs:
           bundler-cache: true
       # Internal testing needs no review, so the release goes straight to testers. Set the PLAY_RELEASE_STATUS
       # repository variable to draft to roll releases out by hand in the Play Console instead.
+      # "What's new" uses the same RELEASE_NOTES variable as the App Store, and stays with the release when it's promoted.
       - name: Upload to Google Play
         if: matrix.profile == 'production'
         env:
           BUNDLE_GEMFILE: fastlane/Gemfile
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
           SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          NOTES: ${{ vars.RELEASE_NOTES || 'Bug fixes and improvements.' }}
         run: |
+          mkdir -p fastlane/metadata/android/en-US/changelogs
+          printf '%s\n' "$NOTES" > fastlane/metadata/android/en-US/changelogs/default.txt
           bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
 
   # With the STORE_RELEASE repository variable set to true, a release also goes to the stores: Play production
