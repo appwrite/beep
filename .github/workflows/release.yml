@@ -27,6 +27,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Google Play takes at most 500 characters of "What's new", so longer notes stop the release before any build.
+      - name: Check the release notes fit Google Play
+        env:
+          NOTES: ${{ vars.RELEASE_NOTES }}
+        run: |
+          length=$(printf '%s' "$NOTES" | wc -m)
+          if [ "$length" -gt 500 ]; then
+            echo "::error::RELEASE_NOTES is $length characters; Google Play allows 500."
+            exit 1
+          fi
 
   release:
     name: Create the release
