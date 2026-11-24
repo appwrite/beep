@@ -3,12 +3,13 @@ import { Platform } from 'react-native';
 import { Account, AppwriteException, Client, ExecutionMethod, Functions, ID, Messaging } from 'react-native-appwrite';
 
 import { bundleId, account as consoleAccount, demo } from '@/appwrite/client';
+import { beepEndpoint } from '@/appwrite/urls';
 
 /**
  * Product update pushes come from Beep's own Appwrite project through Appwrite Messaging. Each install signs in to it
  * as the console user it's signed in as, registers its push token and subscribes to the `changelog` topic.
  */
-const client = new Client().setEndpoint('https://fra.cloud.appwrite.io/v1').setProject('beep').setPlatform(bundleId);
+const client = new Client().setEndpoint(beepEndpoint).setProject('beep').setPlatform(bundleId);
 const account = new Account(client);
 const messaging = new Messaging(client);
 const functions = new Functions(client);

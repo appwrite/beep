@@ -89,6 +89,18 @@ flowchart LR
 
 </details>
 
+## The `beep` project
+
+Beep's own Appwrite project (`beep`, Frankfurt) sends product update pushes and the setup test alert. `appwrite.config.json` holds its settings, functions, bucket, topic and analytics property, and `functions/` its code:
+
+| Function    | What it does                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `changelog` | Every 10 minutes, pushes new changelog entries to the `changelog` topic and prunes old messages |
+| `session`   | Signs an install in to `beep` as its console user, from a console JWT                           |
+| `setup`     | Sends the setup test alert to the install that runs it and reports whether APNs or FCM took it  |
+
+Deploy a function with `appwrite push function --function-id changelog --activate`; its variables (`HEARTBEAT_URL`, `CONSOLE_ENDPOINT`) stay in the console. Pull after changing anything in the console, so the file keeps matching.
+
 ## Critical alerts
 
 **iOS**: `plugins/critical-alerts.js` adds the critical alerts entitlement, which Apple grants per app. Until it's granted, the plugin stays disabled in `app.json` and critical pushes arrive as normal ones. Once granted, enable it on the App ID, set `enabled: true` and regenerate the profile with `eas credentials`.

@@ -5,10 +5,11 @@ import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { formatDateTime } from '@/alerts/format';
+import { statusPage } from '@/appwrite/urls';
 import { Card } from '@/components/card';
 import { Heading } from '@/components/label';
 import { ScreenToolbar } from '@/organizations/header';
-import { statusPage, statusQuery } from '@/status/api';
+import { statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';

@@ -8,13 +8,15 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { ActivityCard } from '@/alerts/activity-card';
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { isAcknowledged, isUnhandled, projectOf } from '@/alerts/model';
 import { severityOf } from '@/alerts/severity';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, statusPage } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
@@ -22,7 +24,7 @@ import { projectsQuery } from '@/projects/api';
 import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
 import { SnoozeCard } from '@/settings/snooze-card';
 import { SetupCard } from '@/setup/setup-card';
-import { statusLabel, statusPage, statusQuery } from '@/status/api';
+import { statusLabel, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -102,13 +104,17 @@ export default function Home() {
     </View>
   );
 
-  if (loaded && organization === null) {
+  // A list that failed never loads, so its error stands in for the skeletons rather than leaving them up.
+  if (organization === null && (loaded || organizationError !== null)) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background.default }]}>
         <ScreenToolbar organizations={false} />
         <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
           {organizationError?.message ?? 'This account has no organizations yet. Create one in the console.'}
         </Text>
+        {organizationError !== null && (
+          <Button title="Try again" variant="secondary" loading={refreshing} onPress={refresh} />
+        )}
       </View>
     );
   }
@@ -281,6 +287,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: space.l,
     padding: space.xxl,
   },
   empty: {

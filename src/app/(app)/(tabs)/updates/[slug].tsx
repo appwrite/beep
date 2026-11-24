@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
+import { changelog } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -34,9 +35,7 @@ export default function UpdateDetail() {
             <Button
               title="Read on appwrite.io"
               variant="secondary"
-              onPress={() =>
-                WebBrowser.openBrowserAsync(`https://appwrite.io/changelog/entry/${encodeURIComponent(slug)}`)
-              }
+              onPress={() => WebBrowser.openBrowserAsync(`${changelog}/entry/${encodeURIComponent(slug)}`)}
             />
           </>
         )}

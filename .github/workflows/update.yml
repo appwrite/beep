@@ -42,6 +42,14 @@ jobs:
           # Installs EAS CLI with npm; the action's default, yarn, is no longer on the runners.
           packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
+      # Release builds put google-services.json in the Android config, and the runtime fingerprint hashes it,
+      # so without the same file an update targets a runtime no Android build has.
+      - name: Write the Firebase config
+        env:
+          FIREBASE_CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          printf '%s' "$FIREBASE_CONFIG" > "$RUNNER_TEMP/google-services.json"
+          echo "GOOGLE_SERVICES_JSON=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"
       - run: npm ci
       # Where usage analytics go is inlined into the bundle, as in a release; unset, the update sends none.
       # The preview APK is built as its own app (APP_VARIANT), which its runtime fingerprint covers too.
