@@ -1,4 +1,4 @@
-import { listMonitors, muteMonitor } from '@/alerts/api';
+import { listAlerts, listMonitors, muteMonitor } from '@/alerts/api';
 import { listOrganizations } from '@/organizations/api';
 import { loadPrefs, savePrefs } from '@/settings/prefs';
 
@@ -46,7 +46,50 @@ describe('monitors', () => {
     expect(calls).toEqual([expect.objectContaining({ method: 'GET', path: '/organizations/acme/monitors' })]);
     expect(decodeURIComponent(calls[0].search)).toContain('"method":"limit","values":[100]');
   });
+
+  it('reads every page, so a monitor past the first hundred can still be opened', async () => {
+    const monitors = Array.from({ length: 150 }, (_, index) => ({ $id: `monitor-${index}`, type: 'usage' }));
+    const calls = fakeServer((call) =>
+      call.path === '/organizations/acme/monitors'
+        ? { body: { total: 150, monitors: pageOf(monitors, call) } }
+        : undefined,
+    );
+
+    await expect(listMonitors('acme')).resolves.toEqual(monitors);
+    expect(calls).toHaveLength(2);
+    expect(decodeURIComponent(calls[1].search)).toContain('"method":"cursorAfter","values":["monitor-99"]');
+  });
 });
+
+describe('alerts', () => {
+  it('reads every firing alert and the latest hundred, so one firing from before the newest hundred still counts', async () => {
+    const alerts = Array.from({ length: 150 }, (_, index) => ({
+      $id: `alert-${index}`,
+      $createdAt: new Date(Date.UTC(2026, 10, 1) - index * 60_000).toISOString(),
+      status: index === 120 ? 'firing' : 'resolved',
+    }));
+    const calls = fakeServer((call) => {
+      if (call.path !== '/organizations/acme/alerts') {
+        return undefined;
+      }
+      const firing = decodeURIComponent(call.search).includes(
+        '"method":"equal","attribute":"status","values":["firing"]',
+      );
+      const found = firing ? alerts.filter((alert) => alert.status === 'firing') : alerts;
+      return { body: { total: found.length, alerts: pageOf(found, call) } };
+    });
+
+    await expect(listAlerts('acme')).resolves.toEqual([...alerts.slice(0, 100), alerts[120]]);
+    expect(calls).toHaveLength(2);
+  });
+});
+
+/** The page of `entries` a list call asks for: a hundred, after the cursor when it sends one. */
+function pageOf<Entry extends { $id: string }>(entries: Entry[], call: { search: string }): Entry[] {
+  const cursor = /"method":"cursorAfter","values":\["([^"]+)"\]/.exec(decodeURIComponent(call.search))?.[1];
+  const start = cursor === undefined ? 0 : entries.findIndex((entry) => entry.$id === cursor) + 1;
+  return entries.slice(start, start + 100);
+}
 
 describe('prefs', () => {
   const beep = {

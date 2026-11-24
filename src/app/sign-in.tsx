@@ -13,7 +13,7 @@ import {
 import { AppwriteException, OAuthProvider } from 'react-native-appwrite';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
 import { Logo } from '@/components/logo';

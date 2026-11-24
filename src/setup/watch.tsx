@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { alertsQuery } from '@/alerts/queries';
 import { projectOf } from '@/alerts/model';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { Toggle } from '@/components/toggle';
 import { useOrganization } from '@/organizations/context';

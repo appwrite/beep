@@ -40,20 +40,23 @@ export default function Mfa() {
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  // Shown on the screen rather than in a dialog, so the way back is still there once it's dismissed.
+  const [failure, setFailure] = useState<string | null>(null);
 
   const start = useCallback(
     (next: AuthenticationFactor) => {
       setFactor(next);
       setChallengeId(null);
       setCode('');
+      setFailure(null);
       challenge(next)
         .then(setChallengeId)
-        .catch((error: Error) => Alert.alert('Couldn’t start verification', error.message));
+        .catch((error: Error) => setFailure(`Couldn’t start verification. ${error.message}`));
     },
     [challenge],
   );
 
-  useEffect(() => {
+  const load = useCallback(() => {
     account
       .listMfaFactors()
       .then((list) => {
@@ -63,11 +66,22 @@ export default function Mfa() {
           start(available[0]);
         }
       })
-      .catch((error: Error) => {
-        setFactors([]);
-        Alert.alert('Couldn’t load your sign-in methods', error.message);
-      });
+      .catch((error: Error) => setFailure(`Couldn’t load your sign-in methods. ${error.message}`));
   }, [start]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // A failed list leaves no method to start yet; a failed code is sent again for the same method.
+  function retry() {
+    if (factor === null) {
+      setFailure(null);
+      load();
+    } else {
+      start(factor);
+    }
+  }
 
   async function submit(otp = code) {
     if (challengeId === null || busy) {
@@ -101,8 +115,14 @@ export default function Mfa() {
       contentContainerStyle={[styles.content, layout.reading]}
       style={{ backgroundColor: palette.background.default }}>
       <Text style={[styles.hint, { color: palette.foreground.secondary }]}>
-        {factor === null ? 'Loading…' : hints[factor]}
+        {factor !== null ? hints[factor] : failure === null ? 'Loading…' : ''}
       </Text>
+      {failure !== null && (
+        <View style={styles.failure}>
+          <Text style={[styles.failureText, { color: palette.foreground.error }]}>{failure}</Text>
+          <Button title="Try again" variant="secondary" onPress={retry} />
+        </View>
+      )}
       <TextField
         label={factor === AuthenticationFactor.Recoverycode ? 'Recovery code' : 'Code'}
         value={code}
@@ -172,6 +192,12 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     // Two lines, the longest hint, so the field doesn't move when "Loading…" is replaced.
     minHeight: 48,
+  },
+  failure: {
+    gap: space.m,
+  },
+  failureText: {
+    fontSize: 15,
   },
   others: {
     marginTop: space.l,

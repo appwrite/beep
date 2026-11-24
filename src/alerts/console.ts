@@ -1,5 +1,5 @@
 import { isBudget, type Monitor } from '@/alerts/model';
-import { consoleUrl } from '@/appwrite/client';
+import { consoleUrl } from '@/appwrite/urls';
 
 /** Where the console edits a monitor: the monitor in its project, or billing, where budget alerts are set. */
 export function monitorConsoleUrl(monitor: Monitor, organizationId: string): string {

@@ -8,13 +8,15 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { ActivityCard } from '@/alerts/activity-card';
 import { AlertRow } from '@/alerts/alert-row';
 import { alertsQuery, monitorsQuery } from '@/alerts/queries';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Heading, Label } from '@/components/label';
 import { Offline } from '@/components/offline';
 import { Row, Section } from '@/components/section';
 import { isAcknowledged, isUnhandled, projectOf } from '@/alerts/model';
 import { severityOf } from '@/alerts/severity';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, statusPage } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
@@ -22,7 +24,7 @@ import { projectsQuery } from '@/projects/api';
 import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
 import { SnoozeCard } from '@/settings/snooze-card';
 import { SetupCard } from '@/setup/setup-card';
-import { statusLabel, statusPage, statusQuery } from '@/status/api';
+import { statusLabel, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -75,6 +77,10 @@ export default function Home() {
   // Nothing has fired either way; only the monitors tell whether anything is watching.
   const unset = firing.length === 0 && acknowledged === 0 && monitors.data?.length === 0;
   const quiet = unset ? 'No monitors' : acknowledged > 0 ? `${acknowledged} acknowledged` : 'All clear';
+  // Without alerts to count, nothing can be called clear: the card says they're loading, or that they failed to.
+  const pending = alerts.data === undefined;
+  const failed = 'Couldn’t load alerts. Pull to retry.';
+  const note = alerts.isError ? failed : 'Loading alerts…';
   const incident = status.data?.incidents[0];
 
   const firingIn = (projectId: string) => firing.filter((alert) => projectOf(alert) === projectId).length;
@@ -98,13 +104,17 @@ export default function Home() {
     </View>
   );
 
-  if (loaded && organization === null) {
+  // A list that failed never loads, so its error stands in for the skeletons rather than leaving them up.
+  if (organization === null && (loaded || organizationError !== null)) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background.default }]}>
         <ScreenToolbar organizations={false} />
         <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
           {organizationError?.message ?? 'This account has no organizations yet. Create one in the console.'}
         </Text>
+        {organizationError !== null && (
+          <Button title="Try again" variant="secondary" loading={refreshing} onPress={refresh} />
+        )}
       </View>
     );
   }
@@ -122,21 +132,31 @@ export default function Home() {
       <View style={layout.wide ? styles.row : styles.stack}>
         <Card
           style={layout.wide && styles.side}
-          label={firing.length === 0 ? quiet : `${firing.length} firing${detail === '' ? '' : `, ${detail}`}`}
+          label={
+            pending
+              ? `Alerts: ${note}`
+              : firing.length === 0
+                ? quiet
+                : `${firing.length} firing${detail === '' ? '' : `, ${detail}`}`
+          }
           onPress={() => router.navigate('/alerts')}>
           <Label>Alerts</Label>
           <View style={styles.health}>
             <SymbolView
               name={
-                unset
-                  ? { ios: 'bell.slash', android: 'notifications_off' }
-                  : firing.length === 0
-                    ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                    : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
+                pending
+                  ? alerts.isError
+                    ? { ios: 'exclamationmark.triangle', android: 'warning' }
+                    : { ios: 'circle', android: 'radio_button_unchecked' }
+                  : unset
+                    ? { ios: 'bell.slash', android: 'notifications_off' }
+                    : firing.length === 0
+                      ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                      : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
               }
               size={24}
               tintColor={
-                unset || offline || (firing.length === 0 && acknowledged > 0)
+                pending || unset || offline || (firing.length === 0 && acknowledged > 0)
                   ? palette.foreground.tertiary
                   : firing.length === 0
                     ? palette.foreground.success
@@ -152,8 +172,10 @@ export default function Home() {
             </Text>
           </View>
           {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level. */}
-          {detail !== '' && (
-            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
+          {(pending || detail !== '') && (
+            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
+              {pending ? note : detail}
+            </Text>
           )}
         </Card>
 
@@ -200,11 +222,7 @@ export default function Home() {
               {firing.length === 0 ? (
                 <Card>
                   <Text style={[styles.note, { color: palette.foreground.secondary }]}>
-                    {alerts.isError
-                      ? 'Couldn’t load alerts. Pull to retry.'
-                      : alerts.data === undefined
-                        ? 'Loading alerts…'
-                        : 'Nothing is firing.'}
+                    {pending ? note : alerts.isError ? failed : 'Nothing is firing.'}
                   </Text>
                 </Card>
               ) : (
@@ -269,6 +287,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: space.l,
     padding: space.xxl,
   },
   empty: {

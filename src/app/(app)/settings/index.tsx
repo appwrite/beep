@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
@@ -8,7 +9,8 @@ import { alertsQuery } from '@/alerts/queries';
 import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, privacyPolicy } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
@@ -271,6 +273,7 @@ export default function Settings() {
             />
           }
         />
+        <Row title="Privacy policy" onPress={() => void WebBrowser.openBrowserAsync(privacyPolicy)} />
       </Section>
 
       <Section title="About">
