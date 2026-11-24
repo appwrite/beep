@@ -1,11 +1,14 @@
-Beep is the Appwrite Cloud companion. See whether anything is wrong, how each project is doing and what's new in Appwrite, and get a push when a monitor fires.
+Beep is the Appwrite Cloud companion for monitoring and on call. See what's firing, how each project is doing and what's new in Appwrite, and get a push the moment a monitor fires.
 
-• Home: what's firing, Appwrite Cloud's status, usage this cycle, your top projects and the latest update. On iPad or an open iPhone Duo it becomes a dashboard.
-• Projects: bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days, compared with the period before.
-• Alerts: what's firing now and what has resolved, by organization, with the reading against its threshold.
+• Setup on first launch: pick the organizations and projects to watch, turn on notifications, and send yourself a test alert to see it get through.
+• Alerts: firing, acknowledged and resolved alerts per organization, from usage and budget monitors and from HTTP, DNS, TCP and SMTP uptime checks, with the reading against its threshold.
 • Open a monitor to see what it watches, or adjust its threshold from an alert.
-• Notifications when an alert fires and when it resolves. Tap one to open its alert.
-• Updates: the Appwrite changelog and any ongoing Cloud incidents.
+• Notifications when an alert fires and when it resolves, with Acknowledge, Snooze and Mute buttons that work without opening the app.
+• Acknowledge an incident so your team knows someone has it, or snooze an organization's pushes while you handle it.
+• Escalations: see who else gets notified if nobody acknowledges, give a monitor an escalation, and edit your organization's escalations step by step.
+• Home: what's firing, Appwrite Cloud's status, how often alerts fired over two weeks, the projects that need a look and the latest update. On iPad or an open iPhone Duo it becomes a dashboard.
+• Projects: bandwidth, requests, storage, executions and compute over 24 hours, 7 days or 30 days, compared with the period before.
+• Updates: the Appwrite changelog and any ongoing Cloud incidents, with an optional push for each new product update.
 • Settings saved on your account: mute organizations and projects, and turn resolved pushes off.
 
 Sign in with your Appwrite Cloud console account: GitHub, Google, or email and password, with multi-factor authentication.
