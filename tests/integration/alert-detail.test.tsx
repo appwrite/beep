@@ -187,7 +187,7 @@ describe('alert detail', () => {
     await render(<AlertDetail />, { wrapper: Queries });
 
     expect(await screen.findByText('All steps notified')).toBeTruthy();
-    expect(screen.getByText('Step 2 of 2')).toBeTruthy();
+    expect(await screen.findByText('Step 2 of 2')).toBeTruthy();
     expect(screen.queryByText('Stopped, acknowledged')).toBeNull();
     expect(screen.queryByText(/Acknowledging stops/)).toBeNull();
   });

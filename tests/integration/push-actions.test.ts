@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 import { alertQuery } from '@/alerts/queries';
+import { client } from '@/appwrite/client';
 import { actions, alertName, categories, handleAction, registerCategories } from '@/push/actions';
 import { queryClient } from '@/query/provider';
 
@@ -31,6 +32,10 @@ jest.mock('expo-sqlite/kv-store', () => ({
     },
   },
 }));
+
+// An OAuth sign-in's session, kept where the app saves it.
+let mockSecret: string | null = null;
+jest.mock('expo-secure-store', () => ({ getItemAsync: jest.fn(async () => mockSecret) }));
 
 const push = {
   type: 'alert',
@@ -69,6 +74,8 @@ const posted = () => jest.mocked(Notifications.scheduleNotificationAsync).mock.c
 
 beforeEach(() => {
   mockStored = {};
+  mockSecret = null;
+  client.setSession('');
   jest.clearAllMocks();
 });
 
@@ -208,6 +215,16 @@ describe('push buttons', () => {
       title: 'Couldn’t mute the monitor',
       body: 'Sign in to Beep again, then try from the alert.',
     });
+  });
+
+  it('sends an OAuth sign-in’s saved session when no screen has loaded it', async () => {
+    mockSecret = 'oauth-secret';
+    const calls = fakeServer(() => ({ body: alert({ acknowledgedAt: '2026-11-17T12:00:00.000+00:00' }) }));
+
+    await handleAction(press(actions.acknowledge));
+
+    expect(calls[0].headers['x-appwrite-session']).toBe('oauth-secret');
+    expect(posted()[0].content.title).toBe('Acknowledged: Egress spike');
   });
 
   it('leaves taps, other notifications and its own reports alone', async () => {

@@ -6,6 +6,7 @@ import { AppwriteException } from 'react-native-appwrite';
 import { acknowledgeAlert, muteMonitor } from '@/alerts/api';
 import { refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
+import { loadSession } from '@/auth/stored';
 import { channels, createChannels } from '@/push/channels';
 import { type AlertPush, type Outcome, readPush } from '@/push/payload';
 import { queryClient } from '@/query/provider';
@@ -106,6 +107,9 @@ export async function handleAction(response: Notifications.NotificationResponse)
   const name = alertName(response.notification.request.content.title);
   let report: Report;
   try {
+    // A headless start on Android has no screen to have loaded an OAuth sign-in's session. An email sign-in's is in
+    // the cookie store, so a failed read still leaves it to try.
+    await loadSession().catch(() => undefined);
     report = await run(action, push, name);
     track(events[action], { path: '/alerts/:id', props: { source: 'push' } });
   } catch (caught) {
