@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
@@ -26,6 +27,8 @@ import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { productUpdates as loadProductUpdates, setProductUpdates } from '@/updates/push';
+
+const privacyPolicy = 'https://appwrite.io/privacy';
 
 const permissionLabels: Record<Permission, string> = {
   granted: 'Allowed',
@@ -256,6 +259,7 @@ export default function Settings() {
             />
           }
         />
+        <Row title="Privacy policy" onPress={() => void WebBrowser.openBrowserAsync(privacyPolicy)} />
       </Section>
 
       <Section title="About">
