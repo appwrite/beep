@@ -19,7 +19,11 @@ jest.mock('@/alerts/history', () => ({ AlertHistory: () => null }));
 jest.mock('@/auth/session', () => ({ useSession: () => ({ user: { $id: 'user-1', name: 'Ada' } }) }));
 
 jest.mock('@/organizations/context', () => ({
-  useOrganization: () => ({ organization: { $id: 'acme', name: 'Acme Inc' } }),
+  useOrganization: () => ({
+    organization: { $id: 'acme', name: 'Acme Inc' },
+    organizations: [{ $id: 'acme', name: 'Acme Inc' }],
+    select: jest.fn(),
+  }),
 }));
 
 // The screen opens on whatever the alert list already holds; here it holds nothing. Failures show at once.

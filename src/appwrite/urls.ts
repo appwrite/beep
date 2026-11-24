@@ -12,3 +12,14 @@ export const changelog = `${site}/changelog`;
 export const privacyPolicy = `${site}/privacy`;
 
 export const statusPage = 'https://appwrite.online';
+
+const trusted = [new URL(origin).origin, site, statusPage];
+
+/** Whether an address handed in by a push or a link is on Appwrite's own hosts, so Beep may open it. */
+export function isTrusted(url: string): boolean {
+  try {
+    return trusted.includes(new URL(url).origin);
+  } catch {
+    return false;
+  }
+}
