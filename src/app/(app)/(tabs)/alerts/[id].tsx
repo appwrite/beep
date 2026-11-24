@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
@@ -52,8 +52,21 @@ export default function AlertDetail() {
   const palette = usePalette();
   const layout = useLayout();
   const params = useLocalSearchParams<Params>();
-  const { organization } = useOrganization();
+  const { organization, organizations, select } = useOrganization();
   const organizationId = params.organizationId || organization?.$id || '';
+  // A push for another organization’s alert switches the app to it, once, so the list under the alert and the other
+  // tabs show the alert’s organization. A later switch by hand is kept.
+  const followed = useRef('');
+  useEffect(() => {
+    const target = params.organizationId ?? '';
+    if (target === '' || followed.current === target || !organizations.some((entry) => entry.$id === target)) {
+      return;
+    }
+    followed.current = target;
+    if (target !== organization?.$id) {
+      select(target);
+    }
+  }, [params.organizationId, organizations, organization, select]);
   const client = useQueryClient();
   const key = alertQuery(organizationId, params.id).queryKey;
   // The list usually has it already, so the screen opens filled in and the read only refreshes it. The read runs again
