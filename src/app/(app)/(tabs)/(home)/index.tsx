@@ -75,6 +75,10 @@ export default function Home() {
   // Nothing has fired either way; only the monitors tell whether anything is watching.
   const unset = firing.length === 0 && acknowledged === 0 && monitors.data?.length === 0;
   const quiet = unset ? 'No monitors' : acknowledged > 0 ? `${acknowledged} acknowledged` : 'All clear';
+  // Without alerts to count, nothing can be called clear: the card says they're loading, or that they failed to.
+  const pending = alerts.data === undefined;
+  const failed = 'Couldn’t load alerts. Pull to retry.';
+  const note = alerts.isError ? failed : 'Loading alerts…';
   const incident = status.data?.incidents[0];
 
   const firingIn = (projectId: string) => firing.filter((alert) => projectOf(alert) === projectId).length;
@@ -122,21 +126,31 @@ export default function Home() {
       <View style={layout.wide ? styles.row : styles.stack}>
         <Card
           style={layout.wide && styles.side}
-          label={firing.length === 0 ? quiet : `${firing.length} firing${detail === '' ? '' : `, ${detail}`}`}
+          label={
+            pending
+              ? `Alerts: ${note}`
+              : firing.length === 0
+                ? quiet
+                : `${firing.length} firing${detail === '' ? '' : `, ${detail}`}`
+          }
           onPress={() => router.navigate('/alerts')}>
           <Label>Alerts</Label>
           <View style={styles.health}>
             <SymbolView
               name={
-                unset
-                  ? { ios: 'bell.slash', android: 'notifications_off' }
-                  : firing.length === 0
-                    ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                    : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
+                pending
+                  ? alerts.isError
+                    ? { ios: 'exclamationmark.triangle', android: 'warning' }
+                    : { ios: 'circle', android: 'radio_button_unchecked' }
+                  : unset
+                    ? { ios: 'bell.slash', android: 'notifications_off' }
+                    : firing.length === 0
+                      ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
+                      : { ios: 'exclamationmark.triangle.fill', android: 'warning' }
               }
               size={24}
               tintColor={
-                unset || offline || (firing.length === 0 && acknowledged > 0)
+                pending || unset || offline || (firing.length === 0 && acknowledged > 0)
                   ? palette.foreground.tertiary
                   : firing.length === 0
                     ? palette.foreground.success
@@ -152,8 +166,10 @@ export default function Home() {
             </Text>
           </View>
           {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level. */}
-          {detail !== '' && (
-            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>{detail}</Text>
+          {(pending || detail !== '') && (
+            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
+              {pending ? note : detail}
+            </Text>
           )}
         </Card>
 
@@ -200,11 +216,7 @@ export default function Home() {
               {firing.length === 0 ? (
                 <Card>
                   <Text style={[styles.note, { color: palette.foreground.secondary }]}>
-                    {alerts.isError
-                      ? 'Couldn’t load alerts. Pull to retry.'
-                      : alerts.data === undefined
-                        ? 'Loading alerts…'
-                        : 'Nothing is firing.'}
+                    {pending ? note : alerts.isError ? failed : 'Nothing is firing.'}
                   </Text>
                 </Card>
               ) : (
