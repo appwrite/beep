@@ -20,18 +20,25 @@ import { earliest, type Point, roll, steps } from '@/usage/series';
 const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
 
 /**
- * The organization's alerts, budget and project alike, newest first. Every page of them, so an alert still firing
- * from before the newest hundred still counts.
+ * The organization's alerts, budget and project alike, newest first: every one still firing, however old, and the
+ * latest hundred besides. Paging through every resolved alert ever raised would cost a request per hundred on each
+ * refresh.
  */
 export async function listAlerts(organizationId: string): Promise<Alert[]> {
   if (demo) {
     return [...samples].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  return listAll<AlertList, Alert>(
-    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
-    [Query.orderDesc('$createdAt')],
-    (reply) => reply.alerts,
-  );
+  const path = `/organizations/${encodeURIComponent(organizationId)}/alerts`;
+  const [firing, latest] = await Promise.all([
+    listAll<AlertList, Alert>(
+      path,
+      [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')],
+      (reply) => reply.alerts,
+    ),
+    call<AlertList>('get', path, { queries: [Query.orderDesc('$createdAt'), Query.limit(page)] }),
+  ]);
+  const byId = new Map([...latest.alerts, ...firing].map((alert) => [alert.$id, alert]));
+  return [...byId.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
 }
 
 /** Every alert the organization fired since `since`, as the history a chart of days needs. */

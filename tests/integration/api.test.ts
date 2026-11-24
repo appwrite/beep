@@ -62,18 +62,25 @@ describe('monitors', () => {
 });
 
 describe('alerts', () => {
-  it('reads every page, so an alert still firing from before the newest hundred counts', async () => {
-    const alerts = Array.from({ length: 101 }, (_, index) => ({
+  it('reads every firing alert and the latest hundred, so one firing from before the newest hundred still counts', async () => {
+    const alerts = Array.from({ length: 150 }, (_, index) => ({
       $id: `alert-${index}`,
-      status: index === 100 ? 'firing' : 'resolved',
+      $createdAt: new Date(Date.UTC(2026, 10, 1) - index * 60_000).toISOString(),
+      status: index === 120 ? 'firing' : 'resolved',
     }));
-    const calls = fakeServer((call) =>
-      call.path === '/organizations/acme/alerts' ? { body: { total: 101, alerts: pageOf(alerts, call) } } : undefined,
-    );
+    const calls = fakeServer((call) => {
+      if (call.path !== '/organizations/acme/alerts') {
+        return undefined;
+      }
+      const firing = decodeURIComponent(call.search).includes(
+        '"method":"equal","attribute":"status","values":["firing"]',
+      );
+      const found = firing ? alerts.filter((alert) => alert.status === 'firing') : alerts;
+      return { body: { total: found.length, alerts: pageOf(found, call) } };
+    });
 
-    await expect(listAlerts('acme')).resolves.toEqual(alerts);
+    await expect(listAlerts('acme')).resolves.toEqual([...alerts.slice(0, 100), alerts[120]]);
     expect(calls).toHaveLength(2);
-    expect(decodeURIComponent(calls[1].search)).toContain('"method":"cursorAfter","values":["alert-99"]');
   });
 });
 
