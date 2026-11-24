@@ -42,7 +42,17 @@ export default function AssignEscalation() {
     return (
       <View style={[styles.content, { backgroundColor: palette.background.default }]}>
         <Section>
-          <Row title={monitors.isLoading ? 'Loading monitor…' : 'This monitor can’t use an escalation.'} />
+          <Row
+            title={
+              monitor !== undefined
+                ? 'This monitor can’t use an escalation.'
+                : monitors.isError
+                  ? monitors.error.message
+                  : monitors.isSuccess
+                    ? 'This monitor no longer exists.'
+                    : 'Loading monitor…'
+            }
+          />
         </Section>
       </View>
     );
