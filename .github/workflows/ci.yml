@@ -48,6 +48,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:unit
+      - name: Changelog function
+        run: node --test functions/changelog/test/*.test.js
 
   integration:
     name: Integration tests

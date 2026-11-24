@@ -2,3 +2,4 @@ ios
 package-lock.json
 android
 .playwright-mcp
+appwrite.config.json
