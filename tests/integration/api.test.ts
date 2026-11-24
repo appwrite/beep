@@ -1,6 +1,6 @@
 import { listAlerts, listMonitors, muteMonitor } from '@/alerts/api';
 import { listOrganizations } from '@/organizations/api';
-import { loadPrefs, savePrefs } from '@/settings/prefs';
+import { changePrefs, loadPrefs } from '@/settings/prefs';
 
 import { fakeServer } from '../support/server';
 
@@ -99,15 +99,19 @@ describe('prefs', () => {
     snoozes: { acme: '2026-11-15T18:00:00.000Z' },
   };
 
-  it('keeps the console’s own prefs when saving', async () => {
+  it('keeps the console’s own prefs and other devices’ changes when saving', async () => {
     const calls = fakeServer((call) =>
-      call.path === '/account/prefs' ? { body: { 'console.theme': 'dark', beep: { resolved: true } } } : undefined,
+      call.path === '/account/prefs'
+        ? { body: { 'console.theme': 'dark', beep: { resolved: true, mutedProjectIds: ['billing'] } } }
+        : undefined,
     );
 
-    await savePrefs(beep);
+    await changePrefs((current) => ({ ...current, ...beep, mutedProjectIds: current.mutedProjectIds }));
 
     const saved = calls.find((call) => call.method === 'PATCH');
-    expect(saved?.body).toEqual({ prefs: { 'console.theme': 'dark', beep } });
+    expect(saved?.body).toEqual({
+      prefs: { 'console.theme': 'dark', beep: { ...beep, mutedProjectIds: ['billing'] } },
+    });
   });
 
   it('reads malformed prefs as the defaults', async () => {
