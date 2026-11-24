@@ -154,11 +154,11 @@ describe('alert detail', () => {
     expect(await screen.findByText('Next notification')).toBeTruthy();
     expect(await screen.findByText(/, in (9|10) min$/)).toBeTruthy();
 
-    // Each change is read back from the server, which owns the escalation's timing.
+    // Each change reads the alert fresh before it, and back from the server after, which owns the escalation's timing.
     const methods = calls
       .filter((call) => call.path === '/organizations/acme/alerts/alert-1')
       .map((call) => call.method);
-    expect(methods).toEqual(['GET', 'PATCH', 'GET', 'PATCH', 'GET']);
+    expect(methods).toEqual(['GET', 'GET', 'PATCH', 'GET', 'GET', 'PATCH', 'GET']);
     expect(calls.find((call) => call.path === '/organization/escalations')?.headers).toMatchObject({
       'x-appwrite-organization': 'acme',
     });

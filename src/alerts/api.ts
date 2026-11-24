@@ -104,8 +104,17 @@ export async function getAlert(organizationId: string, alertId: string): Promise
 /**
  * Acknowledges a firing alert for the whole organization, or undoes that. The server refuses a resolved alert
  * with `alert_resolved`, and a member who can read the alert but not change it with a 401.
+ *
+ * `seen` is the acknowledgement the person pressed on, from a screen that may be out of date. The alert is read again
+ * first, and if someone acknowledged it or took that back since, it comes back as it is now, unchanged: undoing must
+ * not take back someone else's acknowledgement, nor acknowledging put the person's name over theirs.
  */
-export async function acknowledgeAlert(organizationId: string, alertId: string, on: boolean): Promise<Alert> {
+export async function acknowledgeAlert(
+  organizationId: string,
+  alertId: string,
+  on: boolean,
+  seen?: string | null,
+): Promise<Alert> {
   const index = demo ? samples.findIndex((alert) => alert.$id === alertId) : -1;
   if (index !== -1) {
     // The sample is replaced, not changed in place: a refetch then hands the query new objects, which it can tell
@@ -118,6 +127,12 @@ export async function acknowledgeAlert(organizationId: string, alertId: string, 
       ...demoEscalation(samples[index], organizationId, on),
     };
     return { ...samples[index] };
+  }
+  if (seen !== undefined) {
+    const current = await getAlert(organizationId, alertId);
+    if ((current.acknowledgedAt ?? null) !== (seen ?? null)) {
+      return current;
+    }
   }
   return call<Alert>(
     'patch',
