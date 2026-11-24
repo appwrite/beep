@@ -49,7 +49,9 @@ export function call<T>(
   if (method !== 'get') {
     headers['content-type'] = 'application/json';
   }
-  const base = project === undefined ? endpoint : endpoint.replace('://', `://${project.region}.`);
+  // A project in the `default` region, or one from before regions, has no regional host and lives on the global one.
+  const regional = project !== undefined && project.region !== '' && project.region !== 'default';
+  const base = regional ? endpoint.replace('://', `://${project.region}.`) : endpoint;
   return client.call(method, new URL(base + path), headers, payload) as Promise<T>;
 }
 
