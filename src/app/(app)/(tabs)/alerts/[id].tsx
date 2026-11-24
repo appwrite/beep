@@ -27,7 +27,7 @@ import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { useProjectNames } from '@/projects/use-names';
 import { openConsole } from '@/appwrite/client';
-import { consoleUrl } from '@/appwrite/urls';
+import { consoleUrl, isTrusted } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { AlertEscalationSection } from '@/escalations/alert-escalation';
 import { escalationOf, formatEffect } from '@/escalations/model';
@@ -101,8 +101,9 @@ export default function AlertDetail() {
   const budget = isBudget(alert);
   const project = projectOf(alert);
   const location = budget ? 'Organization budget' : alert.projectName || names.get(project) || project;
+  // A link can carry any address, so only one on Appwrite's own hosts is opened.
   const link =
-    params.url ||
+    (params.url && isTrusted(params.url) ? params.url : '') ||
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
   const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
