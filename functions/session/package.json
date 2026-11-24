@@ -1,0 +1,5 @@
+{
+  "name": "appwrite-beep-session",
+  "private": true,
+  "type": "module"
+}
