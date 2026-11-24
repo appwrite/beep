@@ -37,7 +37,7 @@ export default function ProjectDetail() {
   const palette = usePalette();
   const layout = useLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { organization } = useOrganization();
+  const { organization, error: organizationError, reload } = useOrganization();
   const organizationId = organization?.$id ?? null;
   const projects = useQuery(projectsQuery(organizationId));
   const project = projects.data?.find((entry) => entry.id === id) ?? null;
@@ -71,6 +71,14 @@ export default function ProjectDetail() {
     setRefreshing(false);
   }
 
+  // Without the project there's no usage to ask for, so trying again goes back to whichever list didn't load.
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    setRetrying(true);
+    await (project !== null ? usage.refetch() : organization === null ? reload() : projects.refetch());
+    setRetrying(false);
+  }
+
   const metric = projectMetrics.find((entry) => entry.id === metricId) ?? projectMetrics[0];
   const current = usage.data?.[metric.id];
   const projectAlerts = (alerts.data ?? []).filter((alert) => projectOf(alert) === id).slice(0, 5);
@@ -84,8 +92,10 @@ export default function ProjectDetail() {
         : palette.foreground.error;
   const earlier =
     selected === null ? undefined : current?.previous?.points.find((point) => point.time === selected.time);
+  const lost = project === null ? (projects.error ?? (organization === null ? organizationError : null)) : null;
   const problem =
     usage.error?.message ??
+    lost?.message ??
     (project === null && projects.data !== undefined ? 'Project not found in this organization.' : null);
 
   return (
@@ -181,13 +191,8 @@ export default function ProjectDetail() {
         {problem !== null && current === undefined ? (
           <View style={styles.problem}>
             <Text style={[styles.note, { color: palette.foreground.tertiary }]}>{problem}</Text>
-            {usage.isError && (
-              <Button
-                title="Try again"
-                variant="secondary"
-                loading={usage.isFetching}
-                onPress={() => usage.refetch()}
-              />
+            {(usage.isError || lost !== null) && (
+              <Button title="Try again" variant="secondary" loading={retrying} onPress={retry} />
             )}
           </View>
         ) : (
