@@ -3,11 +3,7 @@ import 'react-native-url-polyfill/auto';
 import { Linking } from 'react-native';
 import { Account, AppwriteException, Client } from 'react-native-appwrite';
 
-/** Beep signs in to Appwrite Cloud's console project only; there is no server switcher. The variable is for testing against staging. */
-const origin = process.env.EXPO_PUBLIC_CLOUD_ORIGIN ?? 'https://cloud.appwrite.io';
-
-export const endpoint = `${origin}/v1`;
-export const consoleUrl = `${origin}/console`;
+import { endpoint } from '@/appwrite/urls';
 
 /**
  * Opens the console in the system browser, where the person is usually signed in already. An in-app browser
