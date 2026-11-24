@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Storage } from 'expo-sqlite/kv-store';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Networking } from 'react-native';
 import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvider } from 'react-native-appwrite';
 
 import { track } from '@/analytics/tracker';
@@ -35,7 +35,8 @@ type Session = {
   /** The account shown is the saved copy, because the server couldn't be reached to confirm it. */
   offline: boolean;
   refresh: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** Resolves to whether the server ended the session; without a connection it's only ended on this device. */
+  signOut: () => Promise<boolean>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -202,21 +203,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     generation.current += 1;
     closing.current = true;
+    let ended = true;
     try {
       if (!demo) {
         // Deleting the session also removes this device's push targets on the server.
-        await account.deleteSession({ sessionId: 'current' }).catch(() => undefined);
+        ended = await account.deleteSession({ sessionId: 'current' }).then(
+          () => true,
+          () => false,
+        );
       }
       client.setSession('');
       await SecureStore.deleteItemAsync(sessionKey);
       await Storage.removeItem(accountKey);
       await forgetDevice();
+      if (!demo) {
+        // An email sign-in's session is a cookie, which a failed delete leaves for the next launch to sign in with.
+        // React Native can only clear them all; product updates' session went with `forgetDevice` above.
+        await new Promise<void>((resolve) => Networking.clearCookies(() => resolve()));
+      }
     } finally {
       closing.current = false;
     }
     setUser(null);
     setOffline(false);
     setStatus('signedOut');
+    return ended;
   }, []);
 
   const value = useMemo(

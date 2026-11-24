@@ -100,8 +100,23 @@ export default function Settings() {
   function confirmSignOut() {
     Alert.alert('Sign out?', `This ${deviceName} stops getting alerts until you sign in again.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: signOut },
+      { text: 'Sign out', style: 'destructive', onPress: leave },
     ]);
+  }
+
+  // Signed out here either way; only the server can end the session and stop its alerts.
+  async function leave() {
+    if (await signOut()) {
+      return;
+    }
+    Alert.alert(
+      'Signed out on this device only',
+      `Beep couldn’t reach Appwrite, so this ${deviceName} may keep getting alerts. End its session in the Appwrite Console.`,
+      [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Console', onPress: () => void openConsole(`${consoleUrl}/account/sessions`) },
+      ],
+    );
   }
 
   // Your Appwrite account is the Console's, so it's deleted there, with everything it owns.
