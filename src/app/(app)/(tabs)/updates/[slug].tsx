@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { changelog } from '@/appwrite/urls';
@@ -21,7 +21,10 @@ export default function UpdateDetail() {
 
   if (update === undefined) {
     return (
-      <View style={[styles.content, { flex: 1, backgroundColor: palette.background.default }]}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: palette.background.default }}
+        contentContainerStyle={[styles.content, layout.reading]}>
         <Text style={{ color: palette.foreground.secondary }}>
           {updates.isFetching
             ? 'Loading update…'
@@ -39,7 +42,7 @@ export default function UpdateDetail() {
             />
           </>
         )}
-      </View>
+      </ScrollView>
     );
   }
 
