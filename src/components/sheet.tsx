@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { fonts, space } from '@/theme/tokens';
+import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 type Props = {
@@ -13,25 +13,51 @@ type Props = {
   onDone?: () => void;
   doneDisabled?: boolean;
   doneLabel?: string;
+  /** Sizes the sheet to its content from the bottom of the screen instead of covering it, for short sheets. */
+  fit?: boolean;
   children: ReactNode;
 };
 
 /**
  * A task on top of a screen that keeps the screen's state, such as editing one step of a form: a page sheet on iOS,
- * a full screen on Android, with Cancel and Done in its header.
+ * a full screen on Android, with Cancel and Done in its header. With `fit`, a card as tall as its content instead.
  */
-export function Sheet({ visible, title, onCancel, onDone, doneDisabled = false, doneLabel = 'Done', children }: Props) {
+export function Sheet({
+  visible,
+  title,
+  onCancel,
+  onDone,
+  doneDisabled = false,
+  doneLabel = 'Done',
+  fit = false,
+  children,
+}: Props) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const ios = Platform.OS === 'ios';
   return (
     <Modal
       visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
+      animationType={fit ? 'fade' : 'slide'}
+      presentationStyle={fit ? 'overFullScreen' : 'pageSheet'}
+      transparent={fit}
       onRequestClose={onCancel}
-      statusBarTranslucent={!ios}>
-      <View style={[styles.fill, { backgroundColor: palette.background.default, paddingTop: ios ? 0 : insets.top }]}>
+      statusBarTranslucent={fit || !ios}>
+      {fit && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={[StyleSheet.absoluteFill, styles.scrim]}
+          onPress={onCancel}
+        />
+      )}
+      <View
+        accessibilityViewIsModal={fit}
+        style={[
+          fit ? styles.card : styles.fill,
+          { backgroundColor: palette.background.default, paddingTop: ios || fit ? 0 : insets.top },
+        ]}>
+        {fit && <View style={[styles.handle, { backgroundColor: palette.border.neutral }]} />}
         <View style={styles.header}>
           <Pressable accessibilityRole="button" hitSlop={space.m} onPress={onCancel} style={styles.side}>
             <Text style={[styles.action, { color: palette.foreground.accent }]}>Cancel</Text>
@@ -60,6 +86,8 @@ export function Sheet({ visible, title, onCancel, onDone, doneDisabled = false, 
           </View>
         </View>
         <ScrollView
+          bounces={!fit}
+          style={fit && styles.fitted}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
           {children}
@@ -72,6 +100,25 @@ export function Sheet({ visible, title, onCancel, onDone, doneDisabled = false, 
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  scrim: {
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+  },
+  card: {
+    marginTop: 'auto',
+    maxHeight: '90%',
+    borderTopLeftRadius: radius.l * 1.5,
+    borderTopRightRadius: radius.l * 1.5,
+    paddingTop: space.s,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 32,
+    height: 4,
+    borderRadius: 2,
+  },
+  fitted: {
+    flexGrow: 0,
   },
   header: {
     flexDirection: 'row',
