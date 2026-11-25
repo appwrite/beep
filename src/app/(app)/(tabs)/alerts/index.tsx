@@ -6,7 +6,7 @@ import { Platform, RefreshControl, SectionList, StyleSheet, Text, View } from 'r
 import { AlertRow } from '@/alerts/alert-row';
 import { AllClear } from '@/alerts/all-clear';
 import { type Alert, isAcknowledged, isUnhandled, projectOf } from '@/alerts/model';
-import { alertsQuery, monitorsQuery } from '@/alerts/queries';
+import { alertsQuery, historyQuery, monitorsQuery } from '@/alerts/queries';
 import { ResolvedRow } from '@/alerts/resolved-row';
 import { severities, severityLabels, severityOf } from '@/alerts/severity';
 import {
@@ -20,7 +20,6 @@ import {
   type Range,
   ranges,
   sections,
-  within,
 } from '@/alerts/timeline';
 import { useSession } from '@/auth/session';
 import { Button } from '@/components/button';
@@ -58,6 +57,7 @@ export default function Alerts() {
   const query = useQuery(alertsQuery(organizationId));
   const alerts = query.data ?? null;
   const monitors = useQuery(monitorsQuery(organizationId));
+  const resolved = useQuery(historyQuery(organizationId, range, history));
   const catalog = useQuery(projectsQuery(organizationId));
   const error = query.error?.message ?? null;
 
@@ -78,7 +78,9 @@ export default function Alerts() {
     if (session.offline) {
       await session.refresh();
     }
-    await (organizationId === null ? reload() : Promise.all([query.refetch(), monitors.refetch()]));
+    await (organizationId === null
+      ? reload()
+      : Promise.all([query.refetch(), monitors.refetch(), ...(history ? [resolved.refetch()] : [])]));
     setRefreshing(false);
   }
 
@@ -88,13 +90,13 @@ export default function Alerts() {
   );
   const nameOf = (alert: Alert) => alert.projectName || names.get(projectOf(alert)) || projectOf(alert);
   // What a filter would keep, before it's applied too, so the sheet can say how many it shows.
+  // The latest alerts hold every one still firing; the history comes in full from its own query.
+  const candidates = [
+    ...(alerts ?? []).filter((alert) => alert.status === 'firing'),
+    ...(history ? (resolved.data ?? []) : []),
+  ];
   const kept = (selection: Filter) =>
-    (alerts ?? []).filter(
-      (alert) =>
-        matches(alert, selection) &&
-        found(alert, search, nameOf(alert)) &&
-        (alert.status === 'firing' || (history && within(alert, range))),
-    );
+    candidates.filter((alert) => matches(alert, selection) && found(alert, search, nameOf(alert)));
   const shownAlerts = kept(filter);
 
   const shown = ((): Shown[] => {
@@ -217,7 +219,13 @@ export default function Alerts() {
               <Segments options={ranges} value={range} onChange={setRange} />
               {shown.every((entry) => entry.kind !== 'day') && (
                 <Text style={[styles.quiet, { color: palette.foreground.tertiary }]}>
-                  {narrowed ? 'No resolved alerts match.' : 'Nothing resolved in this range.'}
+                  {resolved.isPending
+                    ? 'Loading history…'
+                    : resolved.isError
+                      ? 'Couldn’t load the history. Pull to retry.'
+                      : narrowed
+                        ? 'No resolved alerts match.'
+                        : 'Nothing resolved in this range.'}
                 </Text>
               )}
             </View>

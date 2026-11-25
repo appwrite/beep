@@ -68,12 +68,9 @@ export const ranges: { value: Range; label: string }[] = [
 
 const rangeHours: Record<Exclude<Range, 'all'>, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 };
 
-/** Whether a resolved alert resolved within the range. */
-export function within(alert: Alert, range: Range, now: Date = new Date()): boolean {
-  if (range === 'all') {
-    return true;
-  }
-  return now.getTime() - new Date(resolvedAt(alert)).getTime() <= rangeHours[range] * 3_600_000;
+/** When the range starts, or null for all of it. A range holds the alerts that fired in it. */
+export function rangeStart(range: Range, now: Date = new Date()): Date | null {
+  return range === 'all' ? null : new Date(now.getTime() - rangeHours[range] * 3_600_000);
 }
 
 export type Project = { id: string; name: string };

@@ -1,4 +1,4 @@
-import { everything, found, matches, projects, sections, within } from '@/alerts/timeline';
+import { everything, found, matches, projects, rangeStart, sections } from '@/alerts/timeline';
 
 import { alert } from '../support/alert';
 
@@ -38,13 +38,12 @@ describe('matches', () => {
   });
 });
 
-describe('within', () => {
-  it('keeps what resolved inside the range', () => {
+describe('rangeStart', () => {
+  it('starts a range that long before now, and all of it nowhere', () => {
     const now = new Date('2026-11-05T12:00:00.000+00:00');
-    expect(within(resolved, '24h', now)).toBe(true);
-    expect(within(resolved, '24h', new Date('2026-11-07T12:00:00.000+00:00'))).toBe(false);
-    expect(within(resolved, '7d', new Date('2026-11-07T12:00:00.000+00:00'))).toBe(true);
-    expect(within(resolved, 'all', new Date('2027-11-07T12:00:00.000+00:00'))).toBe(true);
+    expect(rangeStart('24h', now)?.toISOString()).toBe('2026-11-04T12:00:00.000Z');
+    expect(rangeStart('7d', now)?.toISOString()).toBe('2026-10-29T12:00:00.000Z');
+    expect(rangeStart('all', now)).toBeNull();
   });
 });
 
