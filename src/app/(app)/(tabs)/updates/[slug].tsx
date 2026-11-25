@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { changelog } from '@/appwrite/urls';
@@ -11,6 +12,7 @@ import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { formatUpdateDate, updatesQuery } from '@/updates/api';
+import { MissingUpdate } from '@/updates/missing-update';
 
 export default function UpdateDetail() {
   const palette = usePalette();
@@ -18,28 +20,34 @@ export default function UpdateDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const updates = useQuery(updatesQuery);
   const update = updates.data?.find((entry) => entry.slug === slug);
+  const restoring = useIsRestoring();
+  // A push can name an entry newer than the list on hand: a push that launches the app invalidates the list before
+  // the stored copy is restored over it. So a missing entry is fetched for once before it's called missing.
+  const requested = useRef<string | null>(null);
+  const [checked, setChecked] = useState<string | null>(null);
+  const refetch = updates.refetch;
+
+  useEffect(() => {
+    if (!restoring && update === undefined && requested.current !== slug) {
+      requested.current = slug;
+      void refetch().then(() => setChecked(slug));
+    }
+  }, [restoring, update, slug, refetch]);
 
   if (update === undefined) {
     return (
-      <View style={[styles.content, { flex: 1, backgroundColor: palette.background.default }]}>
-        <Text style={{ color: palette.foreground.secondary }}>
-          {updates.isFetching
-            ? 'Loading update…'
-            : updates.isError
-              ? 'Couldn’t load this update.'
-              : 'This update is no longer in the latest changelog.'}
-        </Text>
-        {!updates.isFetching && (
-          <>
-            <Button title="Try again" onPress={() => void updates.refetch()} />
-            <Button
-              title="Read on appwrite.io"
-              variant="secondary"
-              onPress={() => WebBrowser.openBrowserAsync(`${changelog}/entry/${encodeURIComponent(slug)}`)}
-            />
-          </>
-        )}
-      </View>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: palette.background.default }}
+        contentContainerStyle={layout.reading}>
+        <MissingUpdate
+          state={
+            restoring || updates.isFetching || checked !== slug ? 'loading' : updates.isError ? 'failed' : 'missing'
+          }
+          onRetry={() => void refetch()}
+          onRead={() => WebBrowser.openBrowserAsync(`${changelog}/entry/${encodeURIComponent(slug)}`)}
+        />
+      </ScrollView>
     );
   }
 

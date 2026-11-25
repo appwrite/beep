@@ -22,7 +22,8 @@ export async function listUpdates(): Promise<Update[]> {
   if (demo) {
     return mockUpdates;
   }
-  const response = await fetch(`${changelog}.json`);
+  // The feed is served with a one-hour max-age, so the URL cache would hide an entry a push just announced.
+  const response = await fetch(`${changelog}.json`, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error('Couldn’t load the changelog.');
   }
