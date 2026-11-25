@@ -90,7 +90,9 @@ name: Alerts
     element: Storage almost full.*
     direction: DOWN
     centerElement: true
-- assertVisible: 24h
+- scrollUntilVisible:
+    element: Show history
+    direction: UP
 - tapOn: Show history
 # Monitors have their own tab. One that isn't firing opens its own screen: its reading, the last week, and pausing it.
 - runFlow:

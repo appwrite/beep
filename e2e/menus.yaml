@@ -36,13 +36,10 @@ tags:
 # And take it back.
 - longPressOn: Egress spike.*
 - tapOn: Undo acknowledgement
-- extendedWaitUntil:
-    visible: 3 firing · 2 acknowledged
-    timeout: 10000
-# Snooze this organization's pushes from the submenu, see it on Home, and resume from the same menu.
 - scrollUntilVisible:
-    element: Egress spike.*
+    element: 3 firing · 2 acknowledged
     direction: UP
+# Snooze this organization's pushes from the submenu, see it on Home, and resume from the same menu.
 - longPressOn: Egress spike.*
 - tapOn: Snooze notifications
 - extendedWaitUntil:
