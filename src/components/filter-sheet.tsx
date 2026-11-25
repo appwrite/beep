@@ -83,6 +83,7 @@ export function FilterSheet<S extends Selection>({
 
   return (
     <Sheet
+      fit
       visible={visible}
       title="Filters"
       onCancel={onClose}
