@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert as Dialog, ScrollView, StyleSheet, View } from
 import { AppwriteException } from 'react-native-appwrite';
 
 import { formatRoles } from '@/alerts/format';
-import { isBudget } from '@/alerts/model';
+import { findMonitor, isBudget } from '@/alerts/model';
 import { monitorsQuery } from '@/alerts/queries';
 import { useMonitorUpdate } from '@/alerts/use-monitor-update';
 import { track } from '@/analytics/tracker';
@@ -19,7 +19,7 @@ import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
-type Params = { organizationId: string; monitorId: string };
+type Params = { organizationId: string; monitorId: string; projectId?: string };
 
 /**
  * Picks the escalation a usage or probe monitor notifies its team through, from the monitor's organization, or none,
@@ -29,14 +29,14 @@ export default function AssignEscalation() {
   const palette = usePalette();
   const layout = useLayout();
   const client = useQueryClient();
-  const { organizationId, monitorId } = useLocalSearchParams<Params>();
+  const { organizationId, monitorId, projectId } = useLocalSearchParams<Params>();
   const monitors = useQuery(monitorsQuery(organizationId));
   const escalations = useQuery(escalationsQuery(organizationId));
   const canManage = useCanManageEscalations(organizationId);
   const memberName = useMemberName(organizationId);
   const update = useMonitorUpdate(organizationId);
   const [saving, setSaving] = useState<string | null>(null);
-  const monitor = monitors.data?.find((entry) => entry.$id === monitorId);
+  const monitor = findMonitor(monitors.data, monitorId, projectId);
 
   if (monitor === undefined || isBudget(monitor)) {
     return (

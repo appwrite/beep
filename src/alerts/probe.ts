@@ -22,7 +22,8 @@ export type ProbeResult =
   | 'tls_failed'
   | 'timeout'
   | 'smtp_rejected'
-  | 'target_denied';
+  | 'target_denied'
+  | 'rule_matched';
 
 const probes: Record<ProbeType, { label: string; icon: SymbolViewProps['name'] }> = {
   http: { label: 'HTTP', icon: { ios: 'globe', android: 'language' } },
@@ -57,6 +58,7 @@ const results: Record<ProbeResult, string> = {
   smtp_rejected: 'Server refused the session',
   target_denied: 'Target is in a denied network',
   timeout: 'Timed out',
+  rule_matched: 'Failing rule matched',
 };
 
 /** `Connection refused`; a result this build doesn't know reads as a failed check. */
@@ -136,10 +138,74 @@ const tlsModes: Record<string, string> = {
   implicit: 'Implicit TLS',
 };
 
-/** The TLS an SMTP monitor uses; an empty mode follows the port, as the server does. */
+/** The TLS an SMTP monitor uses; an empty or `auto` mode follows the port, as the server does. */
 export function formatTlsMode(port: number, mode: string): string {
-  const resolved = mode || (port === 465 ? 'implicit' : port === 587 ? 'starttls' : 'none');
+  const resolved = mode && mode !== 'auto' ? mode : port === 465 ? 'implicit' : port === 587 ? 'starttls' : 'none';
   return tlsModes[resolved] ?? resolved;
+}
+
+type Rule = { method?: string; attribute?: string; values?: unknown[] };
+
+const variables: Record<string, string> = {
+  statusCode: 'Status',
+  code: 'Reply',
+  latency: 'Latency',
+  certificateDays: 'Certificate days left',
+  certificateLifetime: 'Certificate lifetime left',
+  answer: 'Answer',
+  answers: 'Answers',
+};
+
+const operators: Record<string, string> = {
+  equal: 'is',
+  notEqual: 'is not',
+  greaterThan: '>',
+  greaterThanEqual: '≥',
+  lessThan: '<',
+  lessThanEqual: '≤',
+};
+
+function formatOperand(attribute: string, value: unknown): string {
+  if (typeof value !== 'number') {
+    return String(value);
+  }
+  return attribute === 'latency'
+    ? formatLatency(value)
+    : attribute === 'certificateLifetime'
+      ? `${value}%`
+      : `${value}`;
+}
+
+function describeRule(rule: Rule, nested: boolean): string {
+  const values = rule.values ?? [];
+  if (rule.method === 'and' || rule.method === 'or') {
+    const parts = values.map((value) => describeRule(value as Rule, true));
+    const joined = parts.join(rule.method === 'and' ? ' and ' : ' or ');
+    return nested && parts.length > 1 ? `(${joined})` : joined;
+  }
+  const attribute = rule.attribute ?? '';
+  const name = variables[attribute] ?? attribute;
+  const operands = values.map((value) => formatOperand(attribute, value));
+  if (rule.method === 'between' || rule.method === 'notBetween') {
+    return `${name} ${rule.method === 'between' ? 'within' : 'outside'} ${operands[0]}–${operands[1]}`;
+  }
+  return `${name} ${operators[rule.method ?? ''] ?? rule.method} ${operands.join(', ')}`;
+}
+
+/**
+ * When a probe monitor fires, from the Query `rules` newer servers describe its check with: `Status outside 200–299
+ * or (Certificate days left < 14 and Certificate lifetime left < 25%)`. Empty when it has none, as on older servers.
+ */
+export function formatProbeRules(rules: string[]): string {
+  return rules
+    .map((text) => {
+      try {
+        return describeRule(JSON.parse(text) as Rule, rules.length > 1);
+      } catch {
+        return text;
+      }
+    })
+    .join(' and ');
 }
 
 /** `Expires in 9 days`, `Expires today`, `Expired 2 days ago` */

@@ -16,7 +16,7 @@ import {
   formatWindow,
   isGauge,
 } from '@/alerts/format';
-import { conditionOf, isBudget, type Monitor } from '@/alerts/model';
+import { conditionOf, findMonitor, isBudget, type Monitor, projectOf } from '@/alerts/model';
 import { formatCode, formatInterval, formatProbeReading, isProbe, type ProbeType, resultLabel } from '@/alerts/probe';
 import { ProbeCheck } from '@/alerts/probe-check';
 import { monitorHistoryQuery, monitorsQuery, recentAlertsQuery } from '@/alerts/queries';
@@ -36,7 +36,7 @@ import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 
-type Params = { id: string; organizationId?: string };
+type Params = { id: string; organizationId?: string; projectId?: string };
 
 /** How many of a monitor's recent alerts the screen lists; the rest are on the Alerts tab. */
 const listed = 5;
@@ -57,7 +57,7 @@ export default function MonitorDetail() {
   const monitors = useQuery(monitorsQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
   const recent = useQuery(recentAlertsQuery(organizationId));
-  const monitor = monitors.data?.find((entry) => entry.$id === id);
+  const monitor = findMonitor(monitors.data, id, params.projectId);
   const project = projects.data?.find((entry) => entry.id === monitor?.projectId) ?? null;
   const usage = monitor !== undefined && !isBudget(monitor) && !isProbe(monitor);
   const history = useQuery(monitorHistoryQuery(usage ? project : null, monitor));
@@ -83,7 +83,7 @@ export default function MonitorDetail() {
   const probe = isProbe(monitor);
   const firing = monitor.enabled && monitor.status === 'firing';
   const alerts = (recent.data ?? [])
-    .filter((alert) => alert.monitorId === monitor.$id)
+    .filter((alert) => alert.monitorId === monitor.$id && [projectOf(monitor), ''].includes(projectOf(alert)))
     .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   const where = budget ? 'Organization' : (project?.name ?? monitor.projectId);
   // A server from before escalations sends no `escalationId` and has no route to list them; the row has nothing to do.
@@ -151,7 +151,10 @@ export default function MonitorDetail() {
               title="Adjust threshold"
               icon={{ ios: 'slider.horizontal.3', android: 'tune' }}
               onPress={() =>
-                router.push({ pathname: '/threshold', params: { organizationId, monitorId: monitor.$id } })
+                router.push({
+                  pathname: '/threshold',
+                  params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
+                })
               }
             />
           )}
@@ -169,7 +172,10 @@ export default function MonitorDetail() {
               icon={{ ios: 'person.3.sequence', android: 'campaign' }}
               value={escalation ?? 'None'}
               onPress={() =>
-                router.push({ pathname: '/escalations/assign', params: { organizationId, monitorId: monitor.$id } })
+                router.push({
+                  pathname: '/escalations/assign',
+                  params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
+                })
               }
             />
           )}

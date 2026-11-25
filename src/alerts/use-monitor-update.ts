@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 
 import { type MonitorChange, updateMonitor } from '@/alerts/api';
-import type { Monitor } from '@/alerts/model';
+import { isSameMonitor, type Monitor } from '@/alerts/model';
 import { monitorsQuery } from '@/alerts/queries';
 import { projectsQuery } from '@/projects/api';
 
@@ -19,7 +19,7 @@ export function useMonitorUpdate(organizationId: string) {
     }
     const updated = await updateMonitor(project, monitor, change);
     client.setQueryData(monitorsQuery(organizationId).queryKey, (list) =>
-      list?.map((entry) => (entry.$id === updated.$id ? updated : entry)),
+      list?.map((entry) => (isSameMonitor(entry, updated) ? updated : entry)),
     );
     return updated;
   };

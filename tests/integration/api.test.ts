@@ -67,6 +67,11 @@ describe('alerts', () => {
       $id: `alert-${index}`,
       $createdAt: new Date(Date.UTC(2026, 10, 1) - index * 60_000).toISOString(),
       status: index === 120 ? 'firing' : 'resolved',
+      type: 'usage',
+      rules: [],
+      metric: 'network.outbound',
+      comparator: 'greaterThan',
+      threshold: 100,
     }));
     const calls = fakeServer((call) => {
       if (call.path !== '/organizations/acme/alerts') {
@@ -81,6 +86,45 @@ describe('alerts', () => {
 
     await expect(listAlerts('acme')).resolves.toEqual([...alerts.slice(0, 100), alerts[120]]);
     expect(calls).toHaveLength(2);
+  });
+
+  it('reads the metric and threshold from the rules a server without them fired on', async () => {
+    const rules = [
+      '{"method":"equal","attribute":"resourceType","values":["buckets"]}',
+      '{"method":"greaterThan","attribute":"storage","values":[5000000000]}',
+    ];
+    fakeServer((call) =>
+      call.path === '/organizations/acme/alerts'
+        ? {
+            body: {
+              total: 2,
+              alerts: [
+                {
+                  $id: 'usage',
+                  $createdAt: '2026-11-02',
+                  status: 'firing',
+                  type: 'usage',
+                  resourceType: 'buckets',
+                  rules,
+                },
+                {
+                  $id: 'probe',
+                  $createdAt: '2026-11-01',
+                  status: 'firing',
+                  type: 'http',
+                  resourceType: 'project',
+                  rules,
+                },
+              ],
+            },
+          }
+        : undefined,
+    );
+
+    const [usage, probe] = await listAlerts('acme');
+
+    expect(usage).toMatchObject({ metric: 'storage', comparator: 'greaterThan', threshold: 5_000_000_000 });
+    expect(probe).toMatchObject({ metric: null, comparator: null, threshold: 0 });
   });
 });
 

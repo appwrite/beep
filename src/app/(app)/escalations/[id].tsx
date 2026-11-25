@@ -291,10 +291,13 @@ export default function EscalationEditor() {
         <Section title="Used by" footer="These monitors notify this escalation’s steps instead of their roles.">
           {using.map((monitor) => (
             <Row
-              key={monitor.$id}
+              key={`${monitor.projectId}-${monitor.$id}`}
               title={monitor.name}
               onPress={() =>
-                router.push({ pathname: '/escalations/assign', params: { organizationId, monitorId: monitor.$id } })
+                router.push({
+                  pathname: '/escalations/assign',
+                  params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
+                })
               }
             />
           ))}

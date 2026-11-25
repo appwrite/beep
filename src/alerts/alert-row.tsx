@@ -11,7 +11,7 @@ import {
   metricLabel,
   ratio,
 } from '@/alerts/format';
-import { type Alert, isAcknowledged, isBudget, type Monitor, projectOf } from '@/alerts/model';
+import { type Alert, findMonitor, isAcknowledged, isBudget, type Monitor, projectOf } from '@/alerts/model';
 import { formatCode, formatLatency, isProbe, probeIcon, probeShortTarget } from '@/alerts/probe';
 import { monitorsQuery } from '@/alerts/queries';
 import { severityLabels, severityOf } from '@/alerts/severity';
@@ -41,7 +41,7 @@ export function AlertRow({ alert, onPress, inset = true, organizationId, status 
   const menu = useAlertMenu(alert, id);
   // A probe's alert doesn't say what it checks; its monitor does, and the list has usually loaded them already.
   const monitors = useQuery({ ...monitorsQuery(id || null), enabled: id !== '' && isProbe(alert) });
-  const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+  const monitor = findMonitor(monitors.data, alert.monitorId, projectOf(alert));
   const names = useProjectNames(id || null);
   const where = isBudget(alert)
     ? 'Organization budget'

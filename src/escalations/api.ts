@@ -1,7 +1,7 @@
 import { AppwriteException, ID, Query } from 'react-native-appwrite';
 
 import { mockMonitors } from '@/alerts/mock';
-import { call, demo } from '@/appwrite/client';
+import { call, demo, update } from '@/appwrite/client';
 import { mockEscalations } from '@/escalations/mock';
 import type { Escalation, EscalationInput, EscalationList } from '@/escalations/model';
 
@@ -69,7 +69,7 @@ export async function updateEscalation(
     list[index] = { ...list[index], ...changes, $updatedAt: new Date().toISOString() };
     return copy(list[index]);
   }
-  return call<Escalation>('put', escalationPath(escalationId), changes, { organizationId });
+  return update<Escalation>(escalationPath(escalationId), changes, { organizationId });
 }
 
 /** Refused with `escalation_in_use` while a monitor uses the escalation. */

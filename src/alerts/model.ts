@@ -1,4 +1,4 @@
-import type { ProbeResult } from '@/alerts/probe';
+import { isProbe, type ProbeResult } from '@/alerts/probe';
 import type { Severity } from '@/alerts/severity';
 
 export type Comparator = 'greaterThan' | 'greaterThanEqual' | 'lessThan' | 'lessThanEqual';
@@ -24,15 +24,17 @@ export type Alert = {
   rules: string[];
   /** The monitor's severity when the alert fired. Absent on servers from before severities; read it with `severityOf`. */
   severity?: Severity;
-  /** Deprecated by `severity`: whether that severity is `critical`. */
-  critical: boolean;
-  /** Null for a probe monitor's alert. */
+  /** Deprecated by `severity`: whether that severity is `critical`. Absent on newer servers. */
+  critical?: boolean;
+  /** Null for a probe monitor's alert. Newer servers may leave these three out; `withCondition` reads them from `rules`. */
   metric: string | null;
   /** Null for a probe monitor's alert. */
   comparator: Comparator | null;
   threshold: number;
   /** Latest reading while the alert fired: the metric's value, or a probe's latency in milliseconds. */
   value: number;
+  /** Probe monitors: the latency of the latest check on the alert, in milliseconds. Absent on older servers. */
+  latency?: number | null;
   /** Reading furthest past the threshold. */
   peak: number;
   type: string;
@@ -70,7 +72,7 @@ export type Alert = {
 
 export type AlertList = {
   total: number;
-  alerts: Alert[];
+  alerts: AlertReply[];
 };
 
 /**
@@ -86,7 +88,10 @@ export type Monitor = {
   name: string;
   /** Empty for budget monitors. */
   projectId: string;
-  /** Query strings that must all hold to fire: one compares the metric with the threshold, others scope it. */
+  /**
+   * Query strings that must all hold to fire: one compares the metric with the threshold, others scope it. Probe
+   * monitors on newer servers describe their check here too, in place of `statusCodes`, `certificateDays` and `answer`.
+   */
   rules: string[];
   type: string;
   resourceType: string;
@@ -102,8 +107,8 @@ export type Monitor = {
   escalationId?: string;
   /** How urgent its alerts are. Absent on servers from before severities; read it with `severityOf`. */
   severity?: Severity;
-  /** Deprecated by `severity`: whether that severity is `critical`. */
-  critical: boolean;
+  /** Deprecated by `severity`: whether that severity is `critical`. Absent on newer servers. */
+  critical?: boolean;
   status: 'ok' | 'firing';
   /**
    * The reading at the last evaluation in the metric's unit, percent of the budget used for budget monitors.
@@ -117,22 +122,22 @@ export type Monitor = {
   /** Probe monitors: seconds between two checks, and how long one may take. */
   interval?: number;
   timeout?: number;
-  /** HTTP monitors: what is requested and which status codes pass (empty for any 2xx). */
+  /** HTTP monitors: what is requested and which status codes pass (empty for any 2xx). The last two on older servers. */
   url?: string;
-  method?: string;
+  method?: string | null;
   statusCodes?: number[];
   /** HTTP monitors: days before the certificate expires from which the check fails; 0 never warns. */
   certificateDays?: number;
   /** DNS monitors: the record queried, the resolver (empty for the server's) and the answer expected (empty for any). */
   domain?: string;
-  record?: string;
+  record?: string | null;
   resolver?: string;
   answer?: string;
   /** TCP and SMTP monitors. */
   host?: string;
   port?: number;
-  /** SMTP monitors: `none`, `starttls` or `implicit`; empty follows the port. */
-  tlsMode?: string;
+  /** SMTP monitors: `none`, `starttls` or `implicit`; empty (older servers) or `auto` follows the port. */
+  tlsMode?: string | null;
   /** Probe monitors: what the last check found, null before the first. */
   result?: ProbeResult | null;
   /** Probe monitors: milliseconds the last check took. */
@@ -159,7 +164,7 @@ const comparators: Comparator[] = ['greaterThan', 'greaterThanEqual', 'lessThan'
 
 type Rule = { method?: string; attribute?: string; values?: unknown[] };
 
-export function conditionOf(monitor: Monitor): Condition {
+export function conditionOf(monitor: Pick<Monitor, 'type' | 'resourceType' | 'rules'>): Condition {
   const condition: Condition = {
     type: monitor.type,
     resourceType: monitor.resourceType,
@@ -181,6 +186,44 @@ export function conditionOf(monitor: Monitor): Condition {
     }
   }
   return condition;
+}
+
+/** An alert as the server sends it: newer servers leave out what its `rules` snapshot already says. */
+export type AlertReply = Omit<Alert, 'metric' | 'comparator' | 'threshold'> &
+  Partial<Pick<Alert, 'metric' | 'comparator' | 'threshold'>>;
+
+/**
+ * The alert with its metric, comparator and threshold, read from the `rules` it fired with when the server left them
+ * out. A probe's alert compares no metric, as older servers say with nulls and a threshold of 0.
+ */
+export function withCondition(alert: AlertReply): Alert {
+  if (alert.metric !== undefined && alert.comparator !== undefined && alert.threshold !== undefined) {
+    return alert as Alert;
+  }
+  if (isProbe(alert)) {
+    return { ...alert, metric: null, comparator: null, threshold: 0 };
+  }
+  const condition = conditionOf(alert);
+  const found = condition.metric !== '';
+  return {
+    ...alert,
+    metric: found ? condition.metric : null,
+    comparator: found ? condition.comparator : null,
+    threshold: condition.threshold,
+  };
+}
+
+/**
+ * The monitor an alert or a link names. IDs are unique only within a project on newer servers, so the project picks
+ * between monitors of the same ID when it's known; budget monitors, and links without one, match on the ID alone.
+ */
+export function findMonitor(monitors: Monitor[] | undefined, monitorId: string, projectId = ''): Monitor | undefined {
+  return monitors?.find((entry) => entry.$id === monitorId && (projectId === '' || projectOf(entry) === projectId));
+}
+
+/** Whether two monitors are the same one: the same ID in the same project. */
+export function isSameMonitor(a: Monitor, b: Monitor): boolean {
+  return a.$id === b.$id && projectOf(a) === projectOf(b);
 }
 
 /** The monitor's rules with the comparison's threshold set to `threshold`, and the rules that scope it as they were. */
