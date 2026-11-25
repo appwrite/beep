@@ -1,5 +1,5 @@
-# Demo mode: the timeline, an alert, acknowledging it, one that outlasted its monitor, a probe's alert, a filter, and
-# what the organization watches, with its budget monitors on one card.
+# Demo mode: what fires, an alert, acknowledging it, one that outlasted its monitor, a probe's alert, the filters and
+# the history; then the Monitors tab, with its budget monitors on one card.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -61,30 +61,46 @@ name: Alerts
 - assertVisible: Firing for 1 d 7 h
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
-# A chip for each level in use narrows the list to it.
+# Filters change in one sheet: a level narrows the list, and the button counts it.
 - scrollUntilVisible:
-    element: 3 firing · 2 acknowledged
+    element: Search alerts
     direction: UP
-- tapOn: Error
+- tapOn: Filters
+- tapOn: .*Error
+- tapOn: Show \d+ alerts?
+- assertVisible: Filters, 1 on
 - assertVisible: Function executions.*
 - assertNotVisible: Egress spike.*
-- tapOn: Error
-- tapOn: Critical
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: .*Critical
+- tapOn: Show \d+ alerts?
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
-# Budgets read as warnings whatever level billing gave them, so their card sits under Warning, not Critical.
-- tapOn: Critical
-- tapOn: Warning
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: Show \d+ alerts?
+- assertVisible: Function executions.*
+# Resolved alerts stay out of the list until History is on, then sit under their own heading by day.
+- assertNotVisible: 24h
+- tapOn: Show history
 - scrollUntilVisible:
-    element: Budget, .*used.*, Warning.*
+    element: Storage almost full.*
     direction: DOWN
     centerElement: true
-# A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
-- scrollUntilVisible:
-    element: 3 firing · 2 acknowledged
-    direction: UP
-- tapOn: Warning
-- tapOn: Info
+- assertVisible: 24h
+- tapOn: Show history
+# Monitors have their own tab. One that isn't firing opens its own screen: its reading, the last week, and pausing it.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://monitors
+- extendedWaitUntil:
+    visible: 11 monitors · 1 paused
+    timeout: 10000
+- tapOn: Filters
+- tapOn: .*Info
+- tapOn: Show \d+ monitors?
 - scrollUntilVisible:
     element: Storage used.*
     direction: DOWN
@@ -105,10 +121,12 @@ name: Alerts
 - runFlow: helpers/back.yaml
 # The budget monitors share one card: the reading once, then a button per threshold opening its monitor.
 - scrollUntilVisible:
-    element: 3 firing · 2 acknowledged
+    element: Search monitors
     direction: UP
-- tapOn: Info
-- tapOn: Budget
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: .*Budget
+- tapOn: Show \d+ monitors?
 - scrollUntilVisible:
     element: Budget, 102% used, every threshold reached.*
     direction: DOWN

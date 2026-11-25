@@ -1,4 +1,4 @@
-import { everything, matches, projects, sections } from '@/alerts/timeline';
+import { everything, found, matches, projects, sections, within } from '@/alerts/timeline';
 
 import { alert } from '../support/alert';
 
@@ -17,17 +17,34 @@ describe('matches', () => {
     expect([firing, resolved, budget].every((entry) => matches(entry, everything))).toBe(true);
   });
 
-  it('filters by firing and critical', () => {
-    expect(matches(resolved, { ...everything, firing: true })).toBe(false);
-    expect(matches(budget, { ...everything, severity: 'critical' })).toBe(false);
-    expect(matches(firing, { ...everything, firing: true, severity: 'critical' })).toBe(true);
+  it('keeps any of the picked severities', () => {
+    expect(matches(budget, { ...everything, severity: ['critical'] })).toBe(false);
+    expect(matches(firing, { ...everything, severity: ['critical'] })).toBe(true);
+    expect(matches(budget, { ...everything, severity: ['critical', 'warning'] })).toBe(true);
   });
 
-  it('filters by budget or by project', () => {
-    expect(matches(budget, { ...everything, scope: 'budget' })).toBe(true);
-    expect(matches(firing, { ...everything, scope: 'budget' })).toBe(false);
-    expect(matches(firing, { ...everything, scope: 'project-1' })).toBe(true);
-    expect(matches(resolved, { ...everything, scope: 'project-1' })).toBe(false);
+  it('filters by type or by project, leaving budgets out of projects', () => {
+    expect(matches(budget, { ...everything, kind: ['budget'] })).toBe(true);
+    expect(matches(firing, { ...everything, kind: ['budget'] })).toBe(false);
+    expect(matches(firing, { ...everything, project: ['project-1'] })).toBe(true);
+    expect(matches(resolved, { ...everything, project: ['project-1'] })).toBe(false);
+    expect(matches(budget, { ...everything, project: ['project-1', 'project-2'] })).toBe(false);
+  });
+
+  it('searches the name and the project', () => {
+    expect(found(firing, 'store')).toBe(true);
+    expect(found(resolved, 'store')).toBe(false);
+    expect(found(resolved, '')).toBe(true);
+  });
+});
+
+describe('within', () => {
+  it('keeps what resolved inside the range', () => {
+    const now = new Date('2026-11-05T12:00:00.000+00:00');
+    expect(within(resolved, '24h', now)).toBe(true);
+    expect(within(resolved, '24h', new Date('2026-11-07T12:00:00.000+00:00'))).toBe(false);
+    expect(within(resolved, '7d', new Date('2026-11-07T12:00:00.000+00:00'))).toBe(true);
+    expect(within(resolved, 'all', new Date('2027-11-07T12:00:00.000+00:00'))).toBe(true);
   });
 });
 

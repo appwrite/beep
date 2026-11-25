@@ -28,7 +28,7 @@ name: Escalations
 - runFlow:
     file: helpers/open.yaml
     env:
-      LINK: beep://alerts/monitors/mail-relay?organizationId=acme
+      LINK: beep://monitors/mail-relay?organizationId=acme
 - scrollUntilVisible:
     element: .*Escalation, None.*
     direction: DOWN
