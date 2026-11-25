@@ -5,14 +5,16 @@ import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } fr
 import {
   type Alert,
   type AlertList,
+  type AlertReply,
   conditionOf,
   isBudget,
   type Monitor,
   type MonitorList,
+  withCondition,
   withThreshold,
 } from '@/alerts/model';
 import { isProbe } from '@/alerts/probe';
-import { call, demo, type ProjectScope } from '@/appwrite/client';
+import { call, demo, type ProjectScope, update } from '@/appwrite/client';
 import { mockEscalations } from '@/escalations/mock';
 import { loadHourly } from '@/usage/project';
 import { earliest, type Point, roll, steps } from '@/usage/series';
@@ -30,14 +32,12 @@ export async function listAlerts(organizationId: string): Promise<Alert[]> {
   }
   const path = `/organizations/${encodeURIComponent(organizationId)}/alerts`;
   const [firing, latest] = await Promise.all([
-    listAll<AlertList, Alert>(
-      path,
-      [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')],
-      (reply) => reply.alerts,
+    listAll<AlertList, Alert>(path, [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')], (reply) =>
+      reply.alerts.map(withCondition),
     ),
     call<AlertList>('get', path, { queries: [Query.orderDesc('$createdAt'), Query.limit(page)] }),
   ]);
-  const byId = new Map([...latest.alerts, ...firing].map((alert) => [alert.$id, alert]));
+  const byId = new Map([...latest.alerts.map(withCondition), ...firing].map((alert) => [alert.$id, alert]));
   return [...byId.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
 }
 
@@ -50,7 +50,7 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
   return listAll<AlertList, Alert>(
     `/organizations/${encodeURIComponent(organizationId)}/alerts`,
     [Query.greaterThanEqual('$createdAt', from), Query.orderDesc('$createdAt')],
-    (reply) => reply.alerts,
+    (reply) => reply.alerts.map(withCondition),
   );
 }
 
@@ -72,7 +72,7 @@ export async function listResolved(organizationId: string, since: Date | null): 
       ...(since === null ? [] : [Query.greaterThanEqual('$createdAt', from)]),
       Query.orderDesc('$createdAt'),
     ],
-    (reply) => reply.alerts,
+    (reply) => reply.alerts.map(withCondition),
   );
 }
 
@@ -117,9 +117,11 @@ export async function getAlert(organizationId: string, alertId: string): Promise
   if (sample !== undefined) {
     return sample;
   }
-  return call<Alert>(
-    'get',
-    `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
+  return withCondition(
+    await call<AlertReply>(
+      'get',
+      `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
+    ),
   );
 }
 
@@ -157,10 +159,12 @@ export async function acknowledgeAlert(
       return current;
     }
   }
-  return call<Alert>(
-    'patch',
-    `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
-    { acknowledged: on },
+  return withCondition(
+    await call<AlertReply>(
+      'patch',
+      `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
+      { acknowledged: on },
+    ),
   );
 }
 
@@ -219,7 +223,7 @@ export async function updateMonitor(project: ProjectScope, monitor: Monitor, cha
     return updated;
   }
   const kind = isProbe(monitor) ? monitor.type : 'usage';
-  return call<Monitor>('put', `/monitors/${kind}/${encodeURIComponent(monitor.$id)}`, change, project);
+  return update<Monitor>(`/monitors/${kind}/${encodeURIComponent(monitor.$id)}`, change, project);
 }
 
 /** A usage monitor's rules with a new threshold. Its other rules, which scope it to a resource, go back as they were. */

@@ -7,7 +7,7 @@ import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { thresholdChange } from '@/alerts/api';
 import { formatShort, formatValue, scaleOf } from '@/alerts/format';
-import { conditionOf } from '@/alerts/model';
+import { conditionOf, findMonitor } from '@/alerts/model';
 import { monitorHistoryQuery, monitorsQuery } from '@/alerts/queries';
 import { nudge, snap, suggest } from '@/alerts/threshold';
 import { ThresholdChart } from '@/alerts/threshold-chart';
@@ -19,7 +19,7 @@ import { trim } from '@/usage/format';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-type Params = { organizationId: string; monitorId: string };
+type Params = { organizationId: string; monitorId: string; projectId?: string };
 
 const android = Platform.OS === 'android';
 
@@ -30,10 +30,10 @@ const android = Platform.OS === 'android';
  */
 export default function Threshold() {
   const palette = usePalette();
-  const { organizationId, monitorId } = useLocalSearchParams<Params>();
+  const { organizationId, monitorId, projectId } = useLocalSearchParams<Params>();
   const monitors = useQuery(monitorsQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
-  const monitor = monitors.data?.find((entry) => entry.$id === monitorId);
+  const monitor = findMonitor(monitors.data, monitorId, projectId);
   const project = projects.data?.find((entry) => entry.id === monitor?.projectId) ?? null;
   const history = useQuery(monitorHistoryQuery(project, monitor));
   const update = useMonitorUpdate(organizationId);

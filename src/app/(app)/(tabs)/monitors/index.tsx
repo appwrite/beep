@@ -138,7 +138,10 @@ export default function Monitors() {
   const inspect = (monitor: Monitor) =>
     monitor.enabled && monitor.status === 'firing' && monitor.alertId !== ''
       ? router.push({ pathname: '/alerts/[id]', params: { id: monitor.alertId, organizationId: organizationId ?? '' } })
-      : router.push({ pathname: '/monitors/[id]', params: { id: monitor.$id, organizationId: organizationId ?? '' } });
+      : router.push({
+          pathname: '/monitors/[id]',
+          params: { id: monitor.$id, organizationId: organizationId ?? '', projectId: projectOf(monitor) },
+        });
 
   const empty =
     organizationError?.message ??
@@ -160,7 +163,7 @@ export default function Monitors() {
         style={{ backgroundColor: palette.background.default }}
         contentContainerStyle={[styles.list, layout.reading]}
         sections={shown}
-        keyExtractor={(item: Monitor | Budget) => `monitor-${item.$id}`}
+        keyExtractor={(item: Monitor | Budget) => `monitor-${isBudgetGroup(item) ? '' : item.projectId}-${item.$id}`}
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={

@@ -102,7 +102,7 @@ function cloud(monitors: object[] = [monitor]) {
     if (call.path === '/projects') {
       return { body: { total: 1, projects: [{ $id: 'project-1', name: 'checkout-api', region: 'fra' }] } };
     }
-    if (call.method === 'PUT' && call.path.startsWith('/monitors/')) {
+    if (call.method === 'PATCH' && call.path.startsWith('/monitors/')) {
       return { body: { ...monitor, ...(call.body as object) } };
     }
     if (call.method === 'DELETE' && call.path === '/organization/escalations/on-call') {
@@ -161,10 +161,27 @@ describe('escalation routes', () => {
 
     expect(calls).toEqual([
       expect.objectContaining({
-        method: 'PUT',
+        method: 'PATCH',
         path: '/organization/escalations/on-call',
         body: { name: 'Night shift' },
       }),
+    ]);
+  });
+
+  it('sends the same edit with PUT to a server that has no PATCH route yet', async () => {
+    const calls = fakeServer((call) =>
+      call.method === 'PATCH'
+        ? { status: 404, body: { message: 'Route not found.', code: 404, type: 'general_route_not_found' } }
+        : { body: escalation('on-call', 'Night shift') },
+    );
+
+    await expect(updateEscalation('acme', 'on-call', { name: 'Night shift' })).resolves.toMatchObject({
+      name: 'Night shift',
+    });
+
+    expect(calls.map((call) => [call.method, call.path, call.body])).toEqual([
+      ['PATCH', '/organization/escalations/on-call', { name: 'Night shift' }],
+      ['PUT', '/organization/escalations/on-call', { name: 'Night shift' }],
     ]);
   });
 
@@ -242,7 +259,7 @@ describe('monitor escalation', () => {
     fireEvent.press(await screen.findByText('On-call'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
-    const update = calls.find((call) => call.method === 'PUT');
+    const update = calls.find((call) => call.method === 'PATCH');
     expect(update).toMatchObject({ host: 'fra.cloud.appwrite.io', path: '/monitors/http/monitor-1' });
     expect(update?.body).toEqual({ escalationId: 'on-call' });
   });
@@ -256,7 +273,7 @@ describe('monitor escalation', () => {
     fireEvent.press(screen.getByText('None'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
-    const update = calls.find((call) => call.method === 'PUT');
+    const update = calls.find((call) => call.method === 'PATCH');
     expect(update).toMatchObject({ path: '/monitors/usage/monitor-1', body: { escalationId: '' } });
     expect(update?.body).not.toHaveProperty('notify');
   });
@@ -269,6 +286,6 @@ describe('monitor escalation', () => {
     fireEvent.press(await screen.findByText('On-call'));
 
     expect(router.back).toHaveBeenCalled();
-    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
+    expect(calls.some((call) => call.method === 'PATCH' || call.method === 'PUT')).toBe(false);
   });
 });

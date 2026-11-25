@@ -10,7 +10,8 @@ import { membersQuery, scopesQuery } from '@/escalations/queries';
 export function useCanManageEscalations(organizationId: string | null): boolean {
   const scopes = useQuery(scopesQuery(organizationId));
   if (scopes.data !== undefined) {
-    return scopes.data.includes('monitors.write');
+    // Newer servers give escalations a scope of their own, and still accept `monitors.write` for them.
+    return scopes.data.includes('escalations.write') || scopes.data.includes('monitors.write');
   }
   return scopes.isError;
 }

@@ -18,7 +18,7 @@ import {
   ratio,
 } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
-import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { type Alert, findMonitor, isBudget, projectOf } from '@/alerts/model';
 import { formatCode, formatLatency, isProbe, type ProbeType, resultLabel } from '@/alerts/probe';
 import { ProbeCheck } from '@/alerts/probe-check';
 import { severityOf } from '@/alerts/severity';
@@ -106,7 +106,7 @@ export default function AlertDetail() {
     (params.url && isTrusted(params.url) ? params.url : '') ||
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
-  const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+  const monitor = findMonitor(monitors.data, alert.monitorId, project);
   const probe = isProbe(alert);
   // The code the target answered with lives on the monitor, so it's only this alert's while the same failure fires.
   const code = firing && monitor?.result === alert.result ? formatCode(alert.type, monitor?.code) : '';
@@ -248,7 +248,12 @@ export default function AlertDetail() {
           alert={alert}
           monitor={monitor}
           organizationId={organizationId}
-          onAdjust={() => router.push({ pathname: '/threshold', params: { organizationId, monitorId: monitor.$id } })}
+          onAdjust={() =>
+            router.push({
+              pathname: '/threshold',
+              params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
+            })
+          }
         />
       )}
 

@@ -55,6 +55,26 @@ export function call<T>(
   return client.call(method, new URL(base + path), headers, payload) as Promise<T>;
 }
 
+/**
+ * Changes a resource with PATCH, the way newer servers update monitors and escalations, and with PUT on a server that
+ * still has only that route for it. Both take the same partial body, so installed builds work before and after the
+ * server moves.
+ */
+export async function update<T>(
+  path: string,
+  payload: Record<string, unknown>,
+  scope?: ProjectScope | OrganizationScope,
+): Promise<T> {
+  try {
+    return await call<T>('patch', path, payload, scope);
+  } catch (error) {
+    if (isUnavailable(error) || (error instanceof AppwriteException && error.code === 405)) {
+      return call<T>('put', path, payload, scope);
+    }
+    throw error;
+  }
+}
+
 /** The server has no such route, as on a deployment from before a feature. */
 export function isUnavailable(error: unknown): boolean {
   return error instanceof AppwriteException && error.code === 404 && error.type === 'general_route_not_found';

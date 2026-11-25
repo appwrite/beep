@@ -310,8 +310,10 @@ describe('alert detail', () => {
       if (call.path === '/organizations/acme/monitors') {
         const monitor = {
           $id: 'monitor-1',
+          projectId: 'project-1',
           type: 'http',
           enabled: true,
+          rules: [],
           url: 'https://example.com/health',
           method: 'GET',
           statusCodes: [],
@@ -337,6 +339,46 @@ describe('alert detail', () => {
     expect(screen.getByText('Any 2xx')).toBeTruthy();
     expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
     expect(screen.queryByText(/threshold/)).toBeNull();
+  });
+
+  it('describes a probe’s check from its rules, and picks the monitor of the alert’s project', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
+    const fired = { type: 'http', projectId: 'project-1', rules: [], value: 412, peak: 1840, latency: 412 };
+    const check = (projectId: string, url: string, rules: string[]) => ({
+      $id: 'monitor-1',
+      projectId,
+      type: 'http',
+      enabled: true,
+      rules,
+      url,
+      method: 'GET',
+      tlsMode: null,
+      interval: 60,
+      result: 'rule_matched',
+    });
+    fakeServer((call) => {
+      if (call.path === '/organizations/acme/alerts/alert-1') {
+        const { metric, comparator, threshold, critical, ...reply } = alert({ ...fired, result: 'rule_matched' });
+        return { body: reply };
+      }
+      if (call.path === '/organizations/acme/monitors') {
+        const monitors = [
+          check('project-2', 'https://other.example.com', []),
+          check('project-1', 'https://example.com/health', [
+            '{"method":"or","values":[{"method":"notBetween","attribute":"statusCode","values":[200,299]},{"method":"greaterThan","attribute":"latency","values":[2000]}]}',
+          ]),
+        ];
+        return { body: { total: monitors.length, monitors } };
+      }
+      return undefined;
+    });
+
+    await render(<AlertDetail />, { wrapper: Queries });
+
+    expect(await screen.findByText('GET https://example.com/health')).toBeTruthy();
+    expect(screen.getByText('Status outside 200–299 or Latency > 2 s')).toBeTruthy();
+    expect(screen.queryByText('Any 2xx')).toBeNull();
+    expect(screen.queryByText(/null|undefined|NaN/)).toBeNull();
   });
 
   it('shows the error when the alert can’t load', async () => {
