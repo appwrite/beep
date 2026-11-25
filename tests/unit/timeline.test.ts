@@ -1,4 +1,4 @@
-import { everything, matches, projects, sections } from '@/alerts/timeline';
+import { everything, found, matches, projects, rangeStart, sections } from '@/alerts/timeline';
 
 import { alert } from '../support/alert';
 
@@ -17,17 +17,33 @@ describe('matches', () => {
     expect([firing, resolved, budget].every((entry) => matches(entry, everything))).toBe(true);
   });
 
-  it('filters by firing and critical', () => {
-    expect(matches(resolved, { ...everything, firing: true })).toBe(false);
-    expect(matches(budget, { ...everything, severity: 'critical' })).toBe(false);
-    expect(matches(firing, { ...everything, firing: true, severity: 'critical' })).toBe(true);
+  it('keeps any of the picked severities', () => {
+    expect(matches(budget, { ...everything, severity: ['critical'] })).toBe(false);
+    expect(matches(firing, { ...everything, severity: ['critical'] })).toBe(true);
+    expect(matches(budget, { ...everything, severity: ['critical', 'warning'] })).toBe(true);
   });
 
-  it('filters by budget or by project', () => {
-    expect(matches(budget, { ...everything, scope: 'budget' })).toBe(true);
-    expect(matches(firing, { ...everything, scope: 'budget' })).toBe(false);
-    expect(matches(firing, { ...everything, scope: 'project-1' })).toBe(true);
-    expect(matches(resolved, { ...everything, scope: 'project-1' })).toBe(false);
+  it('filters by type or by project, leaving budgets out of projects', () => {
+    expect(matches(budget, { ...everything, kind: ['budget'] })).toBe(true);
+    expect(matches(firing, { ...everything, kind: ['budget'] })).toBe(false);
+    expect(matches(firing, { ...everything, project: ['project-1'] })).toBe(true);
+    expect(matches(resolved, { ...everything, project: ['project-1'] })).toBe(false);
+    expect(matches(budget, { ...everything, project: ['project-1', 'project-2'] })).toBe(false);
+  });
+
+  it('searches the name and the project', () => {
+    expect(found(firing, 'store')).toBe(true);
+    expect(found(resolved, 'store')).toBe(false);
+    expect(found(resolved, '')).toBe(true);
+  });
+});
+
+describe('rangeStart', () => {
+  it('starts a range that long before now, and all of it nowhere', () => {
+    const now = new Date('2026-11-05T12:00:00.000+00:00');
+    expect(rangeStart('24h', now)?.toISOString()).toBe('2026-11-04T12:00:00.000Z');
+    expect(rangeStart('7d', now)?.toISOString()).toBe('2026-10-29T12:00:00.000Z');
+    expect(rangeStart('all', now)).toBeNull();
   });
 });
 

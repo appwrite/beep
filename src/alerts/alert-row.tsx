@@ -30,10 +30,12 @@ type Props = {
   inset?: boolean;
   /** The organization the alert is in; the selected one when left out. */
   organizationId?: string;
+  /** Leaves out the firing or resolved pill where a section heading already says it. */
+  status?: boolean;
 };
 
 /** An alert as a card, whose long press offers acknowledging it, snoozing, muting its project and more. */
-export function AlertRow({ alert, onPress, inset = true, organizationId }: Props) {
+export function AlertRow({ alert, onPress, inset = true, organizationId, status = true }: Props) {
   const { organization } = useOrganization();
   const id = organizationId || organization?.$id || '';
   const menu = useAlertMenu(alert, id);
@@ -49,7 +51,7 @@ export function AlertRow({ alert, onPress, inset = true, organizationId }: Props
       href={{ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: id } }}
       title={alert.name}
       items={menu}>
-      <Card alert={alert} where={where} monitor={monitor} onPress={onPress} inset={inset} />
+      <Card alert={alert} where={where} monitor={monitor} onPress={onPress} inset={inset} status={status} />
     </ContextMenu>
   );
 }
@@ -61,6 +63,7 @@ function Card({
   onPress,
   onLongPress,
   inset,
+  status,
 }: {
   alert: Alert;
   /** The project's name, or the organization budget. */
@@ -69,6 +72,7 @@ function Card({
   onPress?: () => void;
   onLongPress?: () => void;
   inset: boolean;
+  status: boolean;
 }) {
   const palette = usePalette();
   const firing = alert.status === 'firing';
@@ -90,12 +94,14 @@ function Card({
         inset && styles.inset,
         {
           backgroundColor: pressed ? palette.surface.raised : palette.surface.card,
-          borderColor: palette.surface.edge,
+          // A firing alert's edge is red, so it never reads like one in the history.
+          borderColor: firing ? palette.border.error : palette.surface.edge,
+          borderWidth: firing ? 1 : StyleSheet.hairlineWidth,
         },
       ]}>
       <View style={styles.top}>
         <View style={styles.pills}>
-          <StatusPill status={alert.status} />
+          {status && <StatusPill status={alert.status} />}
           <StatusPill status={severityOf(alert)} />
           {isBudget(alert) && <StatusPill status="budget" />}
         </View>

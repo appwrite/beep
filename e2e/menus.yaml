@@ -28,13 +28,17 @@ tags:
 - extendedWaitUntil:
     visible: 2 firing · 3 acknowledged
     timeout: 10000
-- assertVisible: Acknowledged by .* · just now
+# It moves down to the acknowledged ones.
+- scrollUntilVisible:
+    element: Acknowledged by .* · just now
+    direction: DOWN
+    centerElement: true
 # And take it back.
 - longPressOn: Egress spike.*
 - tapOn: Undo acknowledgement
-- extendedWaitUntil:
-    visible: 3 firing · 2 acknowledged
-    timeout: 10000
+- scrollUntilVisible:
+    element: 3 firing · 2 acknowledged
+    direction: UP
 # Snooze this organization's pushes from the submenu, see it on Home, and resume from the same menu.
 - longPressOn: Egress spike.*
 - tapOn: Snooze notifications

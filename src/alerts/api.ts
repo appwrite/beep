@@ -54,6 +54,28 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
   );
 }
 
+/**
+ * Resolved alerts that fired since `since`, or every one ever when it's null, newest first: the history a range asks
+ * for, read in full rather than from the latest hundred `listAlerts` keeps.
+ */
+export async function listResolved(organizationId: string, since: Date | null): Promise<Alert[]> {
+  const from = since?.toISOString() ?? '';
+  if (demo) {
+    return samples
+      .filter((alert) => alert.status === 'resolved' && alert.$createdAt >= from)
+      .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+  }
+  return listAll<AlertList, Alert>(
+    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
+    [
+      Query.equal('status', 'resolved'),
+      ...(since === null ? [] : [Query.greaterThanEqual('$createdAt', from)]),
+      Query.orderDesc('$createdAt'),
+    ],
+    (reply) => reply.alerts,
+  );
+}
+
 const page = 100;
 
 /** Reads a list a page at a time, after the last entry of the page before, until a page comes back short. */

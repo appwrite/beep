@@ -1,9 +1,10 @@
 import { type QueryClient, queryOptions, skipToken } from '@tanstack/react-query';
 
 import { firstDay } from '@/alerts/activity';
-import { getAlert, listAlerts, listAlertsSince, listMonitors, loadMonitorHistory } from '@/alerts/api';
+import { getAlert, listAlerts, listAlertsSince, listMonitors, listResolved, loadMonitorHistory } from '@/alerts/api';
 import { stripDays } from '@/alerts/uptime-strip';
 import type { Monitor } from '@/alerts/model';
+import { type Range, rangeStart } from '@/alerts/timeline';
 import type { ProjectScope } from '@/appwrite/client';
 
 export const alertsQuery = (organizationId: string | null) =>
@@ -11,6 +12,17 @@ export const alertsQuery = (organizationId: string | null) =>
     queryKey: ['alerts', organizationId],
     queryFn: () => listAlerts(organizationId ?? ''),
     enabled: organizationId !== null,
+  });
+
+/**
+ * The resolved alerts a history range covers. Keyed under `alerts` and the organization, so whatever refreshes the
+ * organization's alerts refreshes the history too. Read only while the history shows.
+ */
+export const historyQuery = (organizationId: string | null, range: Range, shown: boolean) =>
+  queryOptions({
+    queryKey: ['alerts', organizationId, 'history', range],
+    queryFn: () => listResolved(organizationId ?? '', rangeStart(range)),
+    enabled: organizationId !== null && shown,
   });
 
 /**

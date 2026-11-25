@@ -97,7 +97,7 @@ export default function MonitorDetail() {
     setPausing(true);
     try {
       await update(target, { enabled });
-      track(enabled ? 'monitor_resumed' : 'monitor_paused', { path: '/alerts/monitors/:id' });
+      track(enabled ? 'monitor_resumed' : 'monitor_paused', { path: '/monitors/:id' });
     } catch (caught) {
       if (isForbidden(caught)) {
         Dialog.alert(`You can’t ${enabled ? 'resume' : 'pause'} monitors`, `Ask an owner of ${where} to change it.`);

@@ -1,17 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
-import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useState } from 'react';
-import { FlatList, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMemo, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { isUnhandled, projectOf } from '@/alerts/model';
 import { alertsQuery } from '@/alerts/queries';
 import { Button } from '@/components/button';
+import { FilterBar } from '@/components/filter-bar';
+import { activeFilters, type FilterGroup, FilterSheet } from '@/components/filter-sheet';
 import { Heading } from '@/components/label';
 import { useOrganization } from '@/organizations/context';
 import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
+import { allProjects, filterProjects, type ProjectFilter, regions, sortLabels } from '@/projects/filter';
 import { ProjectRow } from '@/projects/project-row';
 import { space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
@@ -26,23 +26,13 @@ export default function Projects() {
   const alerts = useQuery(alertsQuery(organizationId));
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
-  // Searching only helps once the list runs past the screen, and it stays once shown so filtering can't hide it.
-  const [tall, setTall] = useState(false);
-  const [height, setHeight] = useState(0);
-  const [content, setContent] = useState(0);
+  const [filter, setFilter] = useState<ProjectFilter>(allProjects);
+  const [filtering, setFiltering] = useState(false);
   const [scoped, setScoped] = useState(organizationId);
   if (scoped !== organizationId) {
     setScoped(organizationId);
-    setTall(false);
-    setContent(0);
     setSearch('');
-  }
-  // iOS runs the list under the large title and the tab bar, so only the space between them is on screen.
-  const header = useHeaderHeight();
-  const insets = useSafeAreaInsets();
-  const visible = Platform.OS === 'ios' ? height - header - insets.bottom : height;
-  if (!tall && visible > 0 && content > visible) {
-    setTall(true);
+    setFilter(allProjects);
   }
 
   async function refresh() {
@@ -55,9 +45,28 @@ export default function Projects() {
   const firing = (id: string) =>
     (alerts.data ?? []).filter((alert) => isUnhandled(alert) && projectOf(alert) === id).length;
 
-  const term = search.trim().toLowerCase();
-  const shown = (projects.data ?? []).filter(
-    (project) => term === '' || project.name.toLowerCase().includes(term) || project.id.toLowerCase().includes(term),
+  const kept = (selection: ProjectFilter) => filterProjects(projects.data ?? [], selection, search, firing);
+  const shown = kept(filter);
+  const active = activeFilters(filter, allProjects);
+  const groups = useMemo(
+    (): FilterGroup<ProjectFilter>[] => [
+      {
+        key: 'status',
+        title: 'Status',
+        options: [
+          { value: 'firing', label: 'Firing' },
+          { value: 'healthy', label: 'Healthy' },
+        ],
+      },
+      { key: 'region', title: 'Region', options: regions(projects.data ?? []) },
+      {
+        key: 'sort',
+        title: 'Sort by',
+        single: true,
+        options: (['recent', 'name'] as const).map((sort) => ({ value: sort, label: sortLabels[sort] })),
+      },
+    ],
+    [projects.data],
   );
   // Projects with something firing are pinned over the rest, which keep their most recently updated order.
   const pinned = shown.filter((project) => firing(project.id) > 0);
@@ -68,7 +77,7 @@ export default function Projects() {
   const failure = projects.error ?? (organizationId === null ? organizationError : null);
   const message =
     failure?.message ??
-    (term !== '' && projects.data !== undefined ? `No projects match “${search.trim()}”.` : null) ??
+    ((search.trim() !== '' || active > 0) && projects.data !== undefined ? 'No projects match.' : null) ??
     (projects.data === undefined && (!loaded || organizationId !== null)
       ? 'Loading projects…'
       : 'No projects in this organization yet.');
@@ -76,17 +85,6 @@ export default function Projects() {
   return (
     <>
       <ScreenToolbar />
-      {tall && (
-        <Stack.SearchBar
-          // Below the title, as on iOS 26 the system would otherwise fold it in beside the settings button.
-          placement="stacked"
-          placeholder="Search projects"
-          hideWhenScrolling={false}
-          autoCapitalize="none"
-          onChangeText={(event) => setSearch(event.nativeEvent.text)}
-          onCancelButtonPress={() => setSearch('')}
-        />
-      )}
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: palette.background.default }}
@@ -96,13 +94,20 @@ export default function Projects() {
         numColumns={layout.wide ? 2 : 1}
         columnWrapperStyle={layout.wide ? styles.columns : undefined}
         data={rest}
-        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
-        onContentSizeChange={(_, size) => setContent(size)}
+        keyboardDismissMode="on-drag"
         keyExtractor={(project) => project.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <OrganizationPicker />
+            <FilterBar
+              search={search}
+              onSearch={setSearch}
+              placeholder="Search projects"
+              active={active}
+              onFilters={() => setFiltering(true)}
+              style={styles.filters}
+            />
             {pinned.length > 0 && (
               <>
                 <Heading>Firing {count(pinned.length)}</Heading>
@@ -141,6 +146,16 @@ export default function Projects() {
           </View>
         )}
       />
+      <FilterSheet
+        visible={filtering}
+        groups={groups}
+        value={filter}
+        initial={allProjects}
+        count={(selection) => kept(selection).length}
+        noun="project"
+        onApply={setFilter}
+        onClose={() => setFiltering(false)}
+      />
     </>
   );
 }
@@ -153,6 +168,10 @@ const styles = StyleSheet.create({
   header: {
     gap: space.s,
     paddingBottom: space.xs,
+  },
+  filters: {
+    paddingHorizontal: 0,
+    marginBottom: space.xs,
   },
   columns: {
     gap: space.m,
