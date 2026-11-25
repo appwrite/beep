@@ -55,8 +55,9 @@ export const monitorsQuery = (organizationId: string | null) =>
 /** The last week of a usage monitor's metric, on the threshold's scale. */
 export const monitorHistoryQuery = (project: ProjectScope | null, monitor: Monitor | undefined) =>
   queryOptions({
-    // The window decides what each point adds up, so a changed window is a different history.
-    queryKey: ['monitorHistory', monitor?.$id, monitor?.window],
+    // The window decides what each point adds up, so a changed window is a different history. IDs are unique only
+    // within a project, so the project is part of the key.
+    queryKey: ['monitorHistory', monitor?.projectId, monitor?.$id, monitor?.window],
     queryFn: project === null || monitor === undefined ? skipToken : () => loadMonitorHistory(project, monitor),
     staleTime: 5 * 60_000,
   });
