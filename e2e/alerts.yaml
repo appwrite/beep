@@ -80,7 +80,9 @@ name: Alerts
 - tapOn: Filters, 1 on
 - tapOn: Reset
 - tapOn: Show \d+ alerts?
-- assertVisible: Filters
+# Reset brings back what Critical left out.
+- assertNotVisible: Filters, 1 on
+- assertVisible: Checkout API health.*
 # Resolved alerts stay out of the list until History is on, then sit under their own heading by day.
 - assertNotVisible: 24h
 - tapOn: Show history
