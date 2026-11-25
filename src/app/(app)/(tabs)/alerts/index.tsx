@@ -91,10 +91,10 @@ export default function Alerts() {
   const nameOf = (alert: Alert) => alert.projectName || names.get(projectOf(alert)) || projectOf(alert);
   // What a filter would keep, before it's applied too, so the sheet can say how many it shows.
   // The latest alerts hold every one still firing; the history comes in full from its own query.
-  const candidates = [
-    ...(alerts ?? []).filter((alert) => alert.status === 'firing'),
-    ...(history ? (resolved.data ?? []) : []),
-  ];
+  const candidates = useMemo(
+    () => [...(alerts ?? []).filter((alert) => alert.status === 'firing'), ...(history ? (resolved.data ?? []) : [])],
+    [alerts, history, resolved.data],
+  );
   const kept = (selection: Filter) =>
     candidates.filter((alert) => matches(alert, selection) && found(alert, search, nameOf(alert)));
   const shownAlerts = kept(filter);
@@ -116,11 +116,11 @@ export default function Alerts() {
     return [...active, { key: 'history', title: 'History', kind: 'history', data: [] }, ...days];
   })();
 
-  const scopes = useMemo(() => projects(alerts ?? [], names), [alerts, names]);
+  // The sheet offers what the list can show: firing alerts, and the history range while it shows.
+  const scopes = useMemo(() => projects(candidates, names), [candidates, names]);
   const groups = useMemo((): FilterGroup<Filter>[] => {
-    const all = alerts ?? [];
-    const levels = new Set(all.map(severityOf));
-    const kinds = new Set(all.map(kindOf));
+    const levels = new Set(candidates.map(severityOf));
+    const kinds = new Set(candidates.map(kindOf));
     return [
       {
         key: 'severity',
@@ -142,7 +142,7 @@ export default function Alerts() {
         options: scopes.map((project) => ({ value: project.id, label: project.name })),
       },
     ];
-  }, [alerts, scopes, palette]);
+  }, [candidates, scopes, palette]);
 
   const ready = alerts !== null;
   const firing = (alerts ?? []).filter(isUnhandled).length;
