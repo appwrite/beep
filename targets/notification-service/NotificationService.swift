@@ -1,8 +1,8 @@
 import UserNotifications
 
 /// Adds the urgency icon to an alert push as an attachment, which iOS shows as a thumbnail beside the text, and puts the
-/// push in its status's category: the app registers each category's buttons (Acknowledge, Snooze and Mute while it
-/// fires, Mute once it resolves), and the notification content extension draws the expanded view for both.
+/// push in the category for its status and level: the app registers each category's buttons, and the notification
+/// content extension draws the expanded view for all of them.
 /// Anything else that goes wrong delivers the push as it arrived.
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
@@ -38,7 +38,7 @@ class NotificationService: UNNotificationServiceExtension {
     if let attachment = attachment(for: level(of: data)) {
       content.attachments = [attachment]
     }
-    content.categoryIdentifier = data["status"] as? String == "resolved" ? "alert_resolved" : "alert_firing"
+    content.categoryIdentifier = category(of: data)
     contentHandler(content)
   }
 
@@ -82,6 +82,15 @@ class NotificationService: UNNotificationServiceExtension {
     original = nil
     lock.unlock()
     if let handler, let result { handler(result) }
+  }
+
+  /// Mute once it resolves; Acknowledge and Open alert while a critical alert fires, since it rings through silent mode
+  /// and a lock-screen snooze or mute would quiet the incident; Acknowledge, Snooze and Mute while any other fires.
+  private func category(of data: [String: Any]) -> String {
+    if data["status"] as? String == "resolved" {
+      return "alert_resolved"
+    }
+    return data["severity"] as? String == "critical" ? "alert_critical" : "alert_firing"
   }
 
   /// Resolved alerts get the check; firing ones their severity, with the console's default for a missing or unknown one.

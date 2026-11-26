@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 
 import { alertQuery } from '@/alerts/queries';
 import { client } from '@/appwrite/client';
-import { actions, alertName, categories, handleAction, registerCategories } from '@/push/actions';
+import { alertName, handleAction, registerCategories } from '@/push/actions';
+import { actions, categories } from '@/push/categories';
 import { queryClient } from '@/query/provider';
 
 import { alert } from '../support/alert';
@@ -80,13 +81,19 @@ beforeEach(() => {
 });
 
 describe('push buttons', () => {
-  it('registers Acknowledge, Snooze and Mute for firing pushes, and Mute alone once resolved', async () => {
+  it('registers each notification’s buttons, with no snooze or mute on a critical push', async () => {
     await registerCategories();
     const calls = jest.mocked(Notifications.setNotificationCategoryAsync).mock.calls;
     const buttons = (category: string) =>
       calls.find(([identifier]) => identifier === category)?.[1].map((action) => action.identifier);
     expect(buttons(categories.firing)).toEqual(['acknowledge', 'snooze', 'mute']);
+    expect(buttons(categories.critical)).toEqual(['acknowledge', 'open']);
     expect(buttons(categories.resolved)).toEqual(['mute']);
+    expect(buttons(categories.acknowledged)).toEqual(['undo']);
+    expect(buttons(categories.snoozed)).toEqual(['resume', 'extend']);
+    expect(buttons(categories.muted)).toEqual(['unmute']);
+    expect(buttons(categories.failed)).toEqual(['retry']);
+    expect(buttons(categories.snoozeEnded)).toEqual(['again']);
     // Muting stops email too and is undone only in the app, so the lock screen asks to unlock first.
     const mute = calls[0][1].find((action) => action.identifier === 'mute');
     expect(mute?.options).toMatchObject({ isDestructive: true, isAuthenticationRequired: true });
@@ -107,7 +114,12 @@ describe('push buttons', () => {
       expect.objectContaining({
         content: expect.objectContaining({
           title: 'Acknowledged: Egress spike',
-          data: expect.objectContaining({ alertId: 'alert-1', outcome: 'acknowledged' }),
+          categoryIdentifier: categories.acknowledged,
+          data: expect.objectContaining({
+            alertId: 'alert-1',
+            outcome: 'acknowledged',
+            acknowledgedAt: '2026-11-17T12:00:00.000+00:00',
+          }),
         }),
       }),
     ]);
@@ -174,7 +186,8 @@ describe('push buttons', () => {
     ]);
     expect(posted()[0].content).toMatchObject({
       title: 'Muted: Egress spike on storefront-prod',
-      data: { outcome: 'muted' },
+      categoryIdentifier: categories.muted,
+      data: { outcome: 'muted', name: 'Egress spike on storefront-prod' },
     });
   });
 
@@ -201,6 +214,7 @@ describe('push buttons', () => {
       title: 'Couldn’t acknowledge',
       body: 'Your role can’t change this alert. Ask an owner or developer.',
     });
+    expect(posted()[0].content).not.toHaveProperty('categoryIdentifier');
   });
 
   it('asks to sign in again when the session has gone', async () => {
@@ -233,6 +247,8 @@ describe('push buttons', () => {
     await handleAction(press(Notifications.DEFAULT_ACTION_IDENTIFIER));
     await handleAction(press(actions.acknowledge, { type: 'snooze' }));
     await handleAction(press(actions.acknowledge, { ...push, outcome: 'acknowledged' }));
+    // The way back runs only on the notification that said what a button did.
+    await handleAction(press(actions.undo, push));
 
     expect(calls).toHaveLength(0);
     expect(posted()).toHaveLength(0);
