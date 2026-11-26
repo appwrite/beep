@@ -5,16 +5,13 @@ import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-nativ
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
 import { muteMonitor, unmuteMonitor } from '@/alerts/api';
-import { Baseline } from '@/alerts/baseline';
 import {
-  comparatorSymbol,
   formatAgo,
   formatDateTime,
   formatAcknowledger,
   formatDuration,
   formatValue,
   metricLabel,
-  outlasts,
   ratio,
 } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
@@ -22,6 +19,7 @@ import { type Alert, findMonitor, isBudget, projectOf } from '@/alerts/model';
 import { formatCode, formatLatency, isProbe, type ProbeType, resultLabel } from '@/alerts/probe';
 import { ProbeCheck } from '@/alerts/probe-check';
 import { severityOf } from '@/alerts/severity';
+import { ThresholdLine } from '@/alerts/threshold-line';
 import { alertQuery, alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
@@ -214,8 +212,7 @@ export default function AlertDetail() {
             {formatValue(alert, alert.value)}
           </Text>
           <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            {comparatorSymbol(alert)} {formatValue(alert, alert.threshold)} threshold · peak{' '}
-            {formatValue(alert, alert.peak)}
+            peak {formatValue(alert, alert.peak)}
           </Text>
           <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
             <View
@@ -233,6 +230,13 @@ export default function AlertDetail() {
             />
             <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
           </View>
+          <ThresholdLine
+            monitor={monitor}
+            alert={alert}
+            status={monitors.status}
+            organizationId={organizationId}
+            path="/alerts/:id"
+          />
         </View>
       )}
 
@@ -242,20 +246,6 @@ export default function AlertDetail() {
       <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
 
       <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
-
-      {monitor !== undefined && outlasts(alert, monitor) && (
-        <Baseline
-          alert={alert}
-          monitor={monitor}
-          organizationId={organizationId}
-          onAdjust={() =>
-            router.push({
-              pathname: '/threshold',
-              params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
-            })
-          }
-        />
-      )}
 
       {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 

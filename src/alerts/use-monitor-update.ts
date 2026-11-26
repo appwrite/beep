@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 
 import { type MonitorChange, updateMonitor } from '@/alerts/api';
+import { refuse } from '@/alerts/editable';
 import { isSameMonitor, type Monitor } from '@/alerts/model';
 import { monitorsQuery } from '@/alerts/queries';
+import { isForbidden } from '@/appwrite/client';
 import { projectsQuery } from '@/projects/api';
 
 /**
@@ -17,7 +19,15 @@ export function useMonitorUpdate(organizationId: string) {
     if (project === undefined) {
       throw new Error('This monitor’s project is no longer in the organization.');
     }
-    const updated = await updateMonitor(project, monitor, change);
+    let updated: Monitor;
+    try {
+      updated = await updateMonitor(project, monitor, change);
+    } catch (caught) {
+      if (isForbidden(caught)) {
+        refuse(organizationId, monitor.projectId);
+      }
+      throw caught;
+    }
     client.setQueryData(monitorsQuery(organizationId).queryKey, (list) =>
       list?.map((entry) => (isSameMonitor(entry, updated) ? updated : entry)),
     );
