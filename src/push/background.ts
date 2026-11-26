@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 
-import { handleAction, registerCategories } from '@/push/actions';
+import { handleAction, opens, registerCategories } from '@/push/actions';
 import { handOff, hasScreens } from '@/push/handoff';
 import { readNotification } from '@/push/payload';
 
@@ -25,7 +25,7 @@ function respond(response: Notifications.NotificationResponse | null) {
   if (response === null) {
     return;
   }
-  if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+  if (opens(response)) {
     // A runtime with screens opens the tap in `usePush`; one without leaves it for the runtime the tap starts.
     const push = readNotification(response.notification);
     if (!hasScreens() && push !== null) {
@@ -46,7 +46,7 @@ registerCategories().catch((error: Error) => console.warn('Push categories faile
 Notifications.addNotificationResponseReceivedListener(respond);
 // Cleared once read, so a later launch doesn't find it again after `handleAction` has forgotten it ran.
 const launch = Notifications.getLastNotificationResponse();
-if (launch !== null && launch.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+if (launch !== null && !opens(launch)) {
   respond(launch);
   Notifications.clearLastNotificationResponse();
 }

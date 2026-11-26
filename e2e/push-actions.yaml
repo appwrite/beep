@@ -1,7 +1,8 @@
 # Demo mode, Android: an alert push's buttons, pressed in the notification shade. The demo link posts a push as the
 # server shapes it, which goes through the same presentation as a real one. Each button replaces the push with a
-# quiet notification saying what it did. Acknowledge runs with the app open, Snooze with it in the background,
-# and Mute with its process killed, where only the background task can run it.
+# quiet notification saying what it did, whose own button takes it back. A critical push offers Acknowledge and Open
+# alert, run with the app open; another level's offers Snooze, run with it in the background, and Mute, run with its
+# process killed, where only the background task can run it.
 appId: io.appwrite.beep
 name: Push buttons
 tags:
@@ -11,7 +12,7 @@ onFlowComplete:
   - pressKey: back
 ---
 - runFlow: helpers/launch.yaml
-# With the app open.
+# With the app open: a critical push can't be snoozed or muted from the shade.
 - runFlow:
     file: helpers/open.yaml
     env:
@@ -21,8 +22,9 @@ onFlowComplete:
     visible: '\[Critical\] Egress spike on storefront-prod'
     timeout: 10000
 - assertVisible: Acknowledge
-- assertVisible: Snooze 1 hour
-- assertVisible: Mute this monitor
+- assertVisible: Open alert
+- assertNotVisible: Snooze 1 hour
+- assertNotVisible: Mute
 - tapOn: Acknowledge
 - extendedWaitUntil:
     visible: 'Acknowledged: Egress spike'
@@ -36,58 +38,62 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: 2 firing · 3 acknowledged
     timeout: 10000
+# The report's Undo takes the acknowledgement back.
+- runFlow: helpers/shade.yaml
+- extendedWaitUntil:
+    visible: 'Acknowledged: Egress spike'
+    timeout: 10000
+- tapOn: Undo
+- extendedWaitUntil:
+    visible: 'Acknowledgement undone: Egress spike'
+    timeout: 15000
+- pressKey: back
 # With the app in the background.
 - runFlow:
     file: helpers/open.yaml
     env:
-      LINK: beep://demo-push?alert=6a2f0c1e9b7d4
+      LINK: beep://demo-push?alert=6a2f0c1e9b7d5
 - pressKey: home
 - runFlow: helpers/shade.yaml
 - extendedWaitUntil:
-    visible: '\[Critical\] Egress spike on storefront-prod'
+    visible: '\[Error\] Function executions on checkout-api'
     timeout: 10000
 - tapOn: Snooze 1 hour
 - extendedWaitUntil:
     visible: Notifications snoozed until .*
     timeout: 20000
+# Resume now ends the snooze, so the other flows start with notifications on.
+- assertVisible: Make it 4 hours
+- tapOn: Resume now
+- extendedWaitUntil:
+    visible: Notifications are back on
+    timeout: 20000
 - pressKey: back
-# With the app's process gone: the button starts a background task.
+# With the app's process gone: the button starts a background task, as does the report's Unmute.
 - runFlow:
     file: helpers/open.yaml
     env:
-      LINK: beep://demo-push?alert=6a2f0c1e9b7d4
+      LINK: beep://demo-push?alert=6a2f0c1e9b7d5
 - pressKey: home
 - killApp
 - runFlow: helpers/shade.yaml
 - extendedWaitUntil:
-    visible: '\[Critical\] Egress spike on storefront-prod'
+    visible: '\[Error\] Function executions on checkout-api'
     timeout: 10000
-- tapOn: Mute this monitor
+- tapOn: Mute
 - extendedWaitUntil:
-    visible: 'Muted: Egress spike on storefront-prod'
+    visible: 'Muted: Function executions on checkout-api'
     timeout: 60000
-# The report leads to the alert, which offers the undo.
-- tapOn: 'Muted: Egress spike on storefront-prod'
+- tapOn: Unmute
 - extendedWaitUntil:
-    visible: Egress spike
+    visible: 'Unmuted: Function executions on checkout-api'
+    timeout: 60000
+# The report leads to the alert, with the monitor unmuted.
+- tapOn: 'Unmuted: Function executions on checkout-api'
+- extendedWaitUntil:
+    visible: Function executions
     timeout: 120000
 - scrollUntilVisible:
-    element: Unmute this monitor
+    element: Mute this monitor
     direction: DOWN
     centerElement: true
-- tapOn: Unmute this monitor
-- extendedWaitUntil:
-    visible: Mute this monitor
-    timeout: 10000
-# The snooze lasts past this flow, so it ends here and the other flows start with notifications on.
-- runFlow:
-    file: helpers/open.yaml
-    env:
-      LINK: beep://
-- extendedWaitUntil:
-    visible: Notifications snoozed
-    timeout: 10000
-- tapOn: Resume
-- extendedWaitUntil:
-    notVisible: Notifications snoozed
-    timeout: 10000

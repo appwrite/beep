@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 import { formatTime } from '@/alerts/format';
+import { categories } from '@/push/categories';
 
 /** How long a snooze can last, from the sheet. None is open-ended: muting is what stays. */
 export const durations = [
@@ -30,7 +31,9 @@ export async function scheduleReminder(key: string, name: string, until: Date): 
     content: {
       title: 'Notifications are back on',
       body: `The snooze for ${name} ended. Beep will notify you when an alert fires.`,
-      data: { type: 'snooze' },
+      // What Snooze 1 more hour snoozes again, and names in its reminder.
+      data: { type: 'snooze', key, name },
+      categoryIdentifier: categories.snoozeEnded,
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: until },
   });

@@ -2,7 +2,8 @@ import * as Notifications from 'expo-notifications';
 
 import { alertQuery } from '@/alerts/queries';
 import { client } from '@/appwrite/client';
-import { actions, alertName, categories, handleAction, registerCategories } from '@/push/actions';
+import { alertName, handleAction, registerCategories } from '@/push/actions';
+import { actions, categories } from '@/push/categories';
 import { queryClient } from '@/query/provider';
 
 import { alert } from '../support/alert';
@@ -80,13 +81,19 @@ beforeEach(() => {
 });
 
 describe('push buttons', () => {
-  it('registers Acknowledge, Snooze and Mute for firing pushes, and Mute alone once resolved', async () => {
+  it('registers each notification’s buttons, with no snooze or mute on a critical push', async () => {
     await registerCategories();
     const calls = jest.mocked(Notifications.setNotificationCategoryAsync).mock.calls;
     const buttons = (category: string) =>
       calls.find(([identifier]) => identifier === category)?.[1].map((action) => action.identifier);
     expect(buttons(categories.firing)).toEqual(['acknowledge', 'snooze', 'mute']);
+    expect(buttons(categories.critical)).toEqual(['acknowledge', 'open']);
     expect(buttons(categories.resolved)).toEqual(['mute']);
+    expect(buttons(categories.acknowledged)).toEqual(['undo']);
+    expect(buttons(categories.snoozed)).toEqual(['resume', 'extend']);
+    expect(buttons(categories.muted)).toEqual(['unmute']);
+    expect(buttons(categories.failed)).toEqual(['retry']);
+    expect(buttons(categories.snoozeEnded)).toEqual(['again']);
     // Muting stops email too and is undone only in the app, so the lock screen asks to unlock first.
     const mute = calls[0][1].find((action) => action.identifier === 'mute');
     expect(mute?.options).toMatchObject({ isDestructive: true, isAuthenticationRequired: true });
@@ -107,7 +114,12 @@ describe('push buttons', () => {
       expect.objectContaining({
         content: expect.objectContaining({
           title: 'Acknowledged: Egress spike',
-          data: expect.objectContaining({ alertId: 'alert-1', outcome: 'acknowledged' }),
+          categoryIdentifier: categories.acknowledged,
+          data: expect.objectContaining({
+            alertId: 'alert-1',
+            outcome: 'acknowledged',
+            acknowledgedAt: '2026-11-17T12:00:00.000+00:00',
+          }),
         }),
       }),
     ]);
@@ -174,7 +186,99 @@ describe('push buttons', () => {
     ]);
     expect(posted()[0].content).toMatchObject({
       title: 'Muted: Egress spike on storefront-prod',
-      data: { outcome: 'muted' },
+      categoryIdentifier: categories.muted,
+      data: { outcome: 'muted', name: 'Egress spike on storefront-prod' },
+    });
+  });
+
+  it('undoes its own acknowledgement from the notification that said so', async () => {
+    const at = '2026-11-17T12:00:00.000+00:00';
+    const calls = fakeServer((call) =>
+      call.method === 'GET'
+        ? { body: alert({ acknowledgedAt: at }) }
+        : { body: alert({ acknowledgedAt: null, escalationId: 'on-call' }) },
+    );
+
+    await handleAction(press(actions.undo, { ...push, outcome: 'acknowledged', acknowledgedAt: at }, 'report-a'));
+
+    expect(calls.map((call) => call.method)).toEqual(['GET', 'PATCH']);
+    expect(calls[1].body).toEqual({ acknowledged: false });
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledWith('report-a');
+    expect(posted()[0].content).toMatchObject({
+      title: 'Acknowledgement undone: Egress spike',
+      body: 'Your team no longer sees that you have it, and its escalation goes on.',
+      data: { outcome: 'unacknowledged' },
+    });
+  });
+
+  it('leaves an acknowledgement someone made since alone', async () => {
+    const calls = fakeServer(() => ({
+      body: alert({ acknowledgedAt: '2026-11-17T12:05:00.000+00:00', acknowledgedByName: 'Ada' }),
+    }));
+
+    await handleAction(
+      press(actions.undo, { ...push, outcome: 'acknowledged', acknowledgedAt: '2026-11-17T12:00:00.000+00:00' }),
+    );
+
+    expect(calls.map((call) => call.method)).toEqual(['GET']);
+    expect(posted()[0].content.title).toBe('Ada has Egress spike');
+  });
+
+  it('unmutes the monitor from the notification that said it was muted', async () => {
+    const calls = fakeServer(() => ({ body: {} }));
+
+    await handleAction(press(actions.unmute, { ...push, outcome: 'muted', name: 'Egress spike on storefront-prod' }));
+
+    expect(calls).toEqual([
+      expect.objectContaining({ method: 'DELETE', body: { token: 'push-token', scope: 'monitor' } }),
+    ]);
+    expect(posted()[0].content).toMatchObject({
+      title: 'Unmuted: Egress spike on storefront-prod',
+      data: { outcome: 'unmuted' },
+    });
+  });
+
+  it('ends the snooze from the notification that said it started', async () => {
+    const calls = fakeServer((call) =>
+      call.method === 'GET'
+        ? { body: { beep: { mutedProjectIds: [], snoozes: { acme: '2999-01-01T00:00:00.000Z' } } } }
+        : { body: {} },
+    );
+
+    await handleAction(press(actions.resume, { ...push, outcome: 'snoozed' }));
+
+    const saved = calls.find((call) => call.method === 'PATCH')?.body as {
+      prefs: { beep: { snoozes: Record<string, string> } };
+    };
+    expect(saved.prefs.beep.snoozes).toEqual({});
+    expect(Notifications.cancelScheduledNotificationAsync).toHaveBeenCalledWith('snooze-end:acme');
+    expect(posted()[0].content).toMatchObject({ title: 'Notifications are back on', data: { outcome: 'resumed' } });
+  });
+
+  it('offers Try again after a dropped connection, and runs the button that failed', async () => {
+    let online = false;
+    const calls = fakeServer(() => {
+      if (!online) {
+        throw new TypeError('Network request failed');
+      }
+      return { body: alert({ acknowledgedAt: '2026-11-17T12:00:00.000+00:00' }) };
+    });
+
+    await handleAction(press(actions.acknowledge));
+    const failed = posted()[0].content;
+    expect(failed).toMatchObject({
+      title: 'Couldn’t acknowledge',
+      categoryIdentifier: categories.failed,
+      data: { outcome: 'failed', action: 'acknowledge' },
+    });
+
+    online = true;
+    await handleAction(press(actions.retry, failed.data as Record<string, unknown>));
+
+    expect(calls.at(-1)).toEqual(expect.objectContaining({ method: 'PATCH', body: { acknowledged: true } }));
+    expect(posted()[1].content).toMatchObject({
+      title: 'Acknowledged: Egress spike',
+      data: { outcome: 'acknowledged' },
     });
   });
 
@@ -201,6 +305,7 @@ describe('push buttons', () => {
       title: 'Couldn’t acknowledge',
       body: 'Your role can’t change this alert. Ask an owner or developer.',
     });
+    expect(posted()[0].content).not.toHaveProperty('categoryIdentifier');
   });
 
   it('asks to sign in again when the session has gone', async () => {
@@ -233,6 +338,8 @@ describe('push buttons', () => {
     await handleAction(press(Notifications.DEFAULT_ACTION_IDENTIFIER));
     await handleAction(press(actions.acknowledge, { type: 'snooze' }));
     await handleAction(press(actions.acknowledge, { ...push, outcome: 'acknowledged' }));
+    // The way back runs only on the notification that said what a button did.
+    await handleAction(press(actions.undo, push));
 
     expect(calls).toHaveLength(0);
     expect(posted()).toHaveLength(0);
