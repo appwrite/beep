@@ -15,7 +15,7 @@ platform :android do
     )
   end
 
-  desc 'Move the release in internal testing to another track, without a new build: fastlane android promote version:0.13.1 track:production rollout:0.2'
+  desc 'Move the release in internal testing to another track, without a new build: fastlane android promote version:0.13.1 track:production'
   lane :promote do |options|
     # Every release goes to internal testing first, so the bundle testers already have is the one that moves on.
     # Only one release may be there, so the version codes below are all that release's.
@@ -25,33 +25,7 @@ platform :android do
       track: 'internal',
       track_promote_to: options[:track],
       track_promote_release_status: ENV.fetch('SUPPLY_RELEASE_STATUS', 'completed'),
-      # A fraction below 1 starts a staged rollout; the rollout lane widens it.
-      rollout: options[:rollout],
       version_code: google_play_track_version_codes(track: 'internal').max,
-      skip_upload_aab: true,
-      skip_upload_apk: true,
-      skip_upload_metadata: true,
-      skip_upload_changelogs: true,
-      skip_upload_images: true,
-      skip_upload_screenshots: true
-    )
-  end
-
-  desc 'Widen the staged rollout in production one step (20% → 50% → 100%): fastlane android rollout'
-  lane :rollout do
-    require 'supply'
-    Supply.config = FastlaneCore::Configuration.create(Supply::Options.available_options, { track: 'production' })
-    client = Supply::Client.make_from_config
-    client.begin_edit(package_name: Supply.config[:package_name])
-    release = client.track_releases('production').find { |entry| entry.status == 'inProgress' }
-    client.abort_current_edit
-    next UI.message('No staged rollout in production.') if release.nil?
-
-    fraction = [0.5, 1].find { |step| step > release.user_fraction.to_f }
-    UI.message("Widening #{release.name} from #{release.user_fraction} to #{fraction}.")
-    upload_to_play_store(
-      track: 'production',
-      rollout: fraction.to_s,
       skip_upload_aab: true,
       skip_upload_apk: true,
       skip_upload_metadata: true,
@@ -100,7 +74,7 @@ platform :ios do
       release_notes: { 'en-US' => options[:notes] },
       submit_for_review: true,
       automatic_release: options[:automatic].to_s == 'true',
-      # Phased release offers the update to automatic updates over seven days; anyone can still update by hand.
+      # Off unless asked for, and set either way: left unset, deliver keeps a phased release the version already has.
       phased_release: options[:phased].to_s == 'true',
       # A version still waiting for review is pulled back so this one replaces it.
       reject_if_possible: options[:replace].to_s == 'true',

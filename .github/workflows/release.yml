@@ -165,14 +165,14 @@ jobs:
           printf '%s\n' "$NOTES" > fastlane/metadata/android/en-US/changelogs/default.txt
           bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
 
-  # With the STORE_RELEASE repository variable set to true, a release also goes to the stores: Play production
-  # as a 20% staged rollout that rollout.yml widens each day, and the App Store with a phased release that goes out
-  # once Apple approves it. Without it, versions reach the stores by hand with play.yml and app-store.yml.
+  # With the STORE_RELEASE repository variable set to true, a release also goes to the stores, to everyone at once:
+  # Play production at 100%, and the App Store as soon as Apple approves it, with no phased release. Without it,
+  # versions reach the stores by hand with play.yml and app-store.yml.
   play:
     name: Roll out on Google Play
     needs: build
     if: vars.STORE_RELEASE == 'true'
-    # Shares play.yml's and rollout.yml's group, so no two edits of a Play track run at once.
+    # Shares play.yml's group, so no two edits of a Play track run at once.
     concurrency: play
     runs-on: gcrunner=${{ github.run_id }}-play/runner=standard
     timeout-minutes: 15
@@ -184,10 +184,10 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      - name: Start a staged rollout in production
+      - name: Release to everyone in production
         env:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
-        run: bundle exec fastlane android promote version:"$GITHUB_REF_NAME" track:production rollout:0.2
+        run: bundle exec fastlane android promote version:"$GITHUB_REF_NAME" track:production
 
   app-store:
     name: Submit to the App Store
@@ -205,7 +205,7 @@ jobs:
           bundler-cache: true
       # The "What's New" text comes from the RELEASE_NOTES repository variable, since the generated GitHub release
       # notes are written for developers.
-      - name: Submit for review with a phased release
+      - name: Submit for review, released to everyone once approved
         env:
           ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
           NOTES: ${{ vars.RELEASE_NOTES || 'Bug fixes and improvements.' }}
@@ -213,4 +213,4 @@ jobs:
           ASC_KEY_ID="$(jq -r .submit.testflight.ios.ascApiKeyId eas.json)"
           ASC_ISSUER_ID="$(jq -r .submit.testflight.ios.ascApiKeyIssuerId eas.json)"
           export ASC_KEY_ID ASC_ISSUER_ID
-          bundle exec fastlane ios submit version:"$GITHUB_REF_NAME" notes:"$NOTES" automatic:true phased:true replace:true
+          bundle exec fastlane ios submit version:"$GITHUB_REF_NAME" notes:"$NOTES" automatic:true replace:true
