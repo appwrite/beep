@@ -194,7 +194,10 @@ async function post(report: { title: string; body: string; data: Record<string, 
       ...(report.category === undefined ? {} : { categoryIdentifier: report.category }),
       ...(Platform.OS === 'android' ? {} : { interruptionLevel: 'passive' as const }),
     },
-    trigger: Platform.OS === 'android' ? { channelId: channels.results } : null,
+    trigger:
+      Platform.OS === 'android'
+        ? { channelId: report.category === undefined ? channels.results : channels.outcomes }
+        : null,
   });
 }
 

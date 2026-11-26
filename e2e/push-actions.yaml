@@ -81,6 +81,8 @@ onFlowComplete:
     visible: '\[Error\] Function executions on checkout-api'
     timeout: 10000
 - tapOn: Mute
+# Mute asks to unlock, which closes the shade first.
+- runFlow: helpers/shade.yaml
 - extendedWaitUntil:
     visible: 'Muted: Function executions on checkout-api'
     timeout: 60000
