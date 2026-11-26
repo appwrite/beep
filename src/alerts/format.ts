@@ -204,7 +204,7 @@ export function formatWatched(monitor: Monitor): string {
 export function formatReading(monitor: Monitor): string {
   const condition = conditionOf(monitor);
   const threshold = `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
-  if (monitor.value === null) {
+  if (monitor.value == null) {
     return threshold;
   }
   const value = formatValue(condition, monitor.value);

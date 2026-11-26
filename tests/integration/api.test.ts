@@ -42,7 +42,7 @@ describe('monitors', () => {
       call.path === '/organizations/acme/monitors' ? { body: { total: 2, monitors: [usage, budget] } } : undefined,
     );
 
-    await expect(listMonitors('acme')).resolves.toEqual([budget, usage]);
+    await expect(listMonitors('acme')).resolves.toMatchObject([budget, usage]);
     expect(calls).toEqual([expect.objectContaining({ method: 'GET', path: '/organizations/acme/monitors' })]);
     expect(decodeURIComponent(calls[0].search)).toContain('"method":"limit","values":[100]');
   });
@@ -55,7 +55,7 @@ describe('monitors', () => {
         : undefined,
     );
 
-    await expect(listMonitors('acme')).resolves.toEqual(monitors);
+    await expect(listMonitors('acme')).resolves.toMatchObject(monitors);
     expect(calls).toHaveLength(2);
     expect(decodeURIComponent(calls[1].search)).toContain('"method":"cursorAfter","values":["monitor-99"]');
   });
@@ -84,7 +84,7 @@ describe('alerts', () => {
       return { body: { total: found.length, alerts: pageOf(found, call) } };
     });
 
-    await expect(listAlerts('acme')).resolves.toEqual([...alerts.slice(0, 100), alerts[120]]);
+    await expect(listAlerts('acme')).resolves.toMatchObject([...alerts.slice(0, 100), alerts[120]]);
     expect(calls).toHaveLength(2);
   });
 

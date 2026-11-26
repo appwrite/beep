@@ -1,3 +1,4 @@
+import type { MonitorResult } from '@appwrite.io/console';
 import type { SymbolViewProps } from 'expo-symbols';
 
 import type { Monitor } from '@/alerts/model';
@@ -10,20 +11,7 @@ import type { Monitor } from '@/alerts/model';
 export type ProbeType = 'http' | 'dns' | 'tcp' | 'smtp';
 
 /** What a check found: only `ok` passes. */
-export type ProbeResult =
-  | 'ok'
-  | 'status_mismatch'
-  | 'tls_expiring'
-  | 'dns_failed'
-  | 'answer_mismatch'
-  | 'connect_refused'
-  | 'connect_timeout'
-  | 'connect_failed'
-  | 'tls_failed'
-  | 'timeout'
-  | 'smtp_rejected'
-  | 'target_denied'
-  | 'rule_matched';
+export type ProbeResult = `${MonitorResult}`;
 
 const probes: Record<ProbeType, { label: string; icon: SymbolViewProps['name'] }> = {
   http: { label: 'HTTP', icon: { ios: 'globe', android: 'language' } },
@@ -125,11 +113,6 @@ export function formatInterval(seconds: number): string {
     return plural(seconds / 3600, 'hour');
   }
   return plural(Math.round(seconds / 60), 'minute');
-}
-
-/** `Any 2xx` when the monitor accepts any success, else the codes it accepts. */
-export function formatStatusCodes(codes: number[] | undefined): string {
-  return codes === undefined || codes.length === 0 ? 'Any 2xx' : codes.join(', ');
 }
 
 const tlsModes: Record<string, string> = {

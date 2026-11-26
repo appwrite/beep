@@ -1,25 +1,16 @@
-import { Query } from 'react-native-appwrite';
+import { MonitorType, Monitors, Organizations, Query } from '@appwrite.io/console';
 
 import { isGauge } from '@/alerts/format';
 import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
-import {
-  type Alert,
-  type AlertList,
-  type AlertReply,
-  conditionOf,
-  isBudget,
-  type Monitor,
-  type MonitorList,
-  withCondition,
-  withThreshold,
-} from '@/alerts/model';
-import { isProbe } from '@/alerts/probe';
-import { call, demo, type ProjectScope, update } from '@/appwrite/client';
+import { type Alert, conditionOf, isBudget, type Monitor, withCondition, withThreshold } from '@/alerts/model';
+import { call, consoleClient, demo, projectClient, type ProjectScope } from '@/appwrite/client';
 import { mockEscalations } from '@/escalations/mock';
 import { loadHourly } from '@/usage/project';
 import { earliest, type Point, roll, steps } from '@/usage/series';
 
 const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
+
+const organizations = () => new Organizations(consoleClient());
 
 /**
  * The organization's alerts, budget and project alike, newest first: every one still firing, however old, and the
@@ -30,12 +21,9 @@ export async function listAlerts(organizationId: string): Promise<Alert[]> {
   if (demo) {
     return [...samples].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  const path = `/organizations/${encodeURIComponent(organizationId)}/alerts`;
   const [firing, latest] = await Promise.all([
-    listAll<AlertList, Alert>(path, [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')], (reply) =>
-      reply.alerts.map(withCondition),
-    ),
-    call<AlertList>('get', path, { queries: [Query.orderDesc('$createdAt'), Query.limit(page)] }),
+    listAlertPages(organizationId, [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')]),
+    organizations().listAlerts({ organizationId, queries: [Query.orderDesc('$createdAt'), Query.limit(page)] }),
   ]);
   const byId = new Map([...latest.alerts.map(withCondition), ...firing].map((alert) => [alert.$id, alert]));
   return [...byId.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
@@ -47,11 +35,7 @@ export async function listAlertsSince(organizationId: string, since: Date): Prom
   if (demo) {
     return samples.filter((alert) => alert.$createdAt >= from);
   }
-  return listAll<AlertList, Alert>(
-    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
-    [Query.greaterThanEqual('$createdAt', from), Query.orderDesc('$createdAt')],
-    (reply) => reply.alerts.map(withCondition),
-  );
+  return listAlertPages(organizationId, [Query.greaterThanEqual('$createdAt', from), Query.orderDesc('$createdAt')]);
 }
 
 /**
@@ -65,36 +49,35 @@ export async function listResolved(organizationId: string, since: Date | null): 
       .filter((alert) => alert.status === 'resolved' && alert.$createdAt >= from)
       .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  return listAll<AlertList, Alert>(
-    `/organizations/${encodeURIComponent(organizationId)}/alerts`,
-    [
-      Query.equal('status', 'resolved'),
-      ...(since === null ? [] : [Query.greaterThanEqual('$createdAt', from)]),
-      Query.orderDesc('$createdAt'),
-    ],
-    (reply) => reply.alerts.map(withCondition),
-  );
+  return listAlertPages(organizationId, [
+    Query.equal('status', 'resolved'),
+    ...(since === null ? [] : [Query.greaterThanEqual('$createdAt', from)]),
+    Query.orderDesc('$createdAt'),
+  ]);
 }
 
 const page = 100;
 
 /** Reads a list a page at a time, after the last entry of the page before, until a page comes back short. */
-async function listAll<Reply, Entry extends { $id: string }>(
-  path: string,
+async function listAll<Entry extends { $id: string }>(
+  read: (queries: string[]) => Promise<Entry[]>,
   queries: string[],
-  entries: (reply: Reply) => Entry[],
 ): Promise<Entry[]> {
   const all: Entry[] = [];
   let cursor: string | null = null;
   do {
-    const reply: Reply = await call<Reply>('get', path, {
-      queries: [...queries, Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])],
-    });
-    const found = entries(reply);
+    const found = await read([...queries, Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])]);
     all.push(...found);
     cursor = found.length === page ? found[page - 1].$id : null;
   } while (cursor !== null);
   return all;
+}
+
+function listAlertPages(organizationId: string, queries: string[]): Promise<Alert[]> {
+  return listAll(
+    async (paged) => (await organizations().listAlerts({ organizationId, queries: paged })).alerts.map(withCondition),
+    queries,
+  );
 }
 
 /** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
@@ -104,10 +87,9 @@ export async function listMonitors(organizationId: string): Promise<Monitor[]> {
     // threshold does, so the query sees no change and screens keep showing the old threshold.
     return [...mockMonitors];
   }
-  const monitors = await listAll<MonitorList, Monitor>(
-    `/organizations/${encodeURIComponent(organizationId)}/monitors`,
+  const monitors = await listAll(
+    async (queries) => (await organizations().listMonitors({ organizationId, queries })).monitors,
     [],
-    (reply) => reply.monitors,
   );
   return monitors.sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
 }
@@ -117,12 +99,7 @@ export async function getAlert(organizationId: string, alertId: string): Promise
   if (sample !== undefined) {
     return sample;
   }
-  return withCondition(
-    await call<AlertReply>(
-      'get',
-      `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
-    ),
-  );
+  return withCondition(await organizations().getAlert({ organizationId, alertId }));
 }
 
 /**
@@ -159,13 +136,7 @@ export async function acknowledgeAlert(
       return current;
     }
   }
-  return withCondition(
-    await call<AlertReply>(
-      'patch',
-      `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
-      { acknowledged: on },
-    ),
-  );
+  return withCondition(await organizations().updateAlert({ organizationId, alertId, acknowledged: on }));
 }
 
 /**
@@ -222,8 +193,20 @@ export async function updateMonitor(project: ProjectScope, monitor: Monitor, cha
     }
     return updated;
   }
-  const kind = isProbe(monitor) ? monitor.type : 'usage';
-  return update<Monitor>(`/monitors/${kind}/${encodeURIComponent(monitor.$id)}`, change, project);
+  const monitors = new Monitors(projectClient(project));
+  const params = { monitorId: monitor.$id, ...change };
+  switch (monitor.type) {
+    case MonitorType.Http:
+      return monitors.updateHttpMonitor(params);
+    case MonitorType.Dns:
+      return monitors.updateDnsMonitor(params);
+    case MonitorType.Tcp:
+      return monitors.updateTcpMonitor(params);
+    case MonitorType.Smtp:
+      return monitors.updateSmtpMonitor(params);
+    default:
+      return monitors.updateUsageMonitor(params);
+  }
 }
 
 /** A usage monitor's rules with a new threshold. Its other rules, which scope it to a resource, go back as they were. */

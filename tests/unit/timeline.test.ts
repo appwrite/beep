@@ -2,7 +2,7 @@ import { everything, found, matches, projects, rangeStart, sections } from '@/al
 
 import { alert } from '../support/alert';
 
-const firing = alert({ $id: 'firing', critical: true, resourceId: 'project-1', projectName: 'Storefront' });
+const firing = alert({ $id: 'firing', severity: 'critical', resourceId: 'project-1', projectName: 'Storefront' });
 const resolved = alert({
   $id: 'resolved',
   status: 'resolved',

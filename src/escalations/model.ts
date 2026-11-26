@@ -1,30 +1,16 @@
+import type { Models } from '@appwrite.io/console';
+
 import { formatDuration, formatRoles, formatTime } from '@/alerts/format';
 import type { Alert, Monitor } from '@/alerts/model';
 
-/** Who one step notifies, once it has waited `delay` seconds: after the alert fires for the first step, after the previous step for the others. */
-export type EscalationStep = {
-  delay: number;
-  /** Organization roles, such as `owner` or `developer`. */
-  roles: string[];
-  /** Organization members, whatever their role. */
-  userIds: string[];
-};
+/**
+ * Who one step notifies, once it has waited `delay` seconds (after the alert fires for the first step, after the
+ * previous step for the others): organization `roles` such as `owner` or `developer`, and members by `userIds`.
+ */
+export type EscalationStep = Models.EscalationStep;
 
-/** The console's `Escalation` model: an organization's steps, notified in turn until someone acknowledges the alert. */
-export type Escalation = {
-  $id: string;
-  $createdAt: string;
-  $updatedAt: string;
-  name: string;
-  steps: EscalationStep[];
-  /** How many more times the steps run from the first, a monitor's cooldown after the last step. */
-  repeat: number;
-};
-
-export type EscalationList = {
-  total: number;
-  escalations: Escalation[];
-};
+/** An organization's steps, notified in turn until someone acknowledges the alert, `repeat` more times from the first. */
+export type Escalation = Models.Escalation;
 
 /** What `createEscalation` takes, and the fields `updateEscalation` may change. */
 export type EscalationInput = Pick<Escalation, 'name' | 'steps' | 'repeat'>;

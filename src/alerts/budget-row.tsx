@@ -18,7 +18,7 @@ export function BudgetRow({ budget, onOpen }: { budget: Budget; onOpen: (monitor
   const palette = usePalette();
   const { monitors } = budget;
   const enabled = monitors.filter((monitor) => monitor.enabled);
-  const readings = enabled.map((monitor) => monitor.value).filter((value) => value !== null);
+  const readings = enabled.map((monitor) => monitor.value).filter((value) => value != null);
   const value = readings.length > 0 ? Math.max(...readings) : null;
   const thresholds = monitors.map((monitor) => conditionOf(monitor).threshold);
   const scale = Math.max(100, ...thresholds, value ?? 0);

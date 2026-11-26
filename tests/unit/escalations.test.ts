@@ -1,3 +1,4 @@
+import type { Sample } from '@/alerts/mock';
 import type { Alert } from '@/alerts/model';
 import {
   escalationChanges,
@@ -16,7 +17,7 @@ const steps = [
   { delay: 600, roles: [], userIds: ['grace'] },
 ];
 
-const escalating = (fields: Partial<Alert>) =>
+const escalating = (fields: Partial<Sample<Alert>>) =>
   escalationOf(alert({ escalationId: 'on-call', escalationStep: 1, escalationRound: 0, ...fields }))!;
 
 describe('escalationOf', () => {

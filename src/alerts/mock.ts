@@ -1,8 +1,13 @@
 import type { Alert, Monitor } from '@/alerts/model';
 
+type Value<V> = V extends string ? `${V}` : V;
+
+/** A model with its enum fields as their values, so samples read as the server's JSON. */
+export type Sample<T> = { [K in keyof T]: Value<T[K]> };
+
 const minutes = (count: number) => new Date(Date.now() - count * 60_000).toISOString();
 
-function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 'threshold' | 'value'>): Alert {
+function alert(fields: Partial<Sample<Alert>> & Pick<Alert, '$id' | 'name' | 'metric' | 'threshold' | 'value'>): Alert {
   const created = fields.$createdAt ?? minutes(5);
   return {
     $createdAt: created,
@@ -21,10 +26,11 @@ function alert(fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'metric' | 
     acknowledgedAt: null,
     acknowledgedBy: '',
     acknowledgedByName: '',
+    escalationId: '',
+    escalationStep: 0,
+    escalationRound: 0,
     ...fields,
-    // The server derives the deprecated flag from the severity.
-    critical: fields.severity === 'critical',
-  };
+  } as Alert;
 }
 
 const inMinutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
@@ -256,7 +262,7 @@ export const mockBudgetAlerts: Alert[] = [
 
 /** A probe monitor's alert, as Cloud records it: no metric or comparator, the check's latency as the reading. */
 function probeAlert(
-  fields: Partial<Alert> & Pick<Alert, '$id' | 'name' | 'type' | 'result' | 'value' | 'resourceId'>,
+  fields: Partial<Sample<Alert>> & Pick<Sample<Alert>, '$id' | 'name' | 'type' | 'result' | 'value' | 'resourceId'>,
 ): Alert {
   return alert({ metric: null, comparator: null, threshold: 0, projectName: fields.resourceId, ...fields });
 }
@@ -337,7 +343,8 @@ export const mockProbeAlerts: Alert[] = [
 ];
 
 function monitor(
-  fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'type' | 'resourceType' | 'resourceId' | 'rules'>,
+  fields: Partial<Sample<Monitor>> &
+    Pick<Sample<Monitor>, '$id' | 'name' | 'type' | 'resourceType' | 'resourceId' | 'rules'>,
 ): Monitor {
   return {
     $createdAt: minutes(60 * 24 * 30),
@@ -354,12 +361,19 @@ function monitor(
     evaluatedAt: minutes(5),
     alertId: '',
     triggeredAt: null,
+    interval: 0,
+    timeout: 0,
+    url: '',
+    body: '',
+    domain: '',
+    resolver: '',
+    host: '',
+    port: 0,
     ...fields,
-    critical: fields.severity === 'critical',
-  };
+  } as Monitor;
 }
 
-function budget(fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name'>, percent: number): Monitor {
+function budget(fields: Partial<Sample<Monitor>> & Pick<Monitor, '$id' | 'name'>, percent: number): Monitor {
   return monitor({
     type: 'budget',
     resourceType: 'organization',
@@ -372,7 +386,7 @@ function budget(fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name'>, percen
 }
 
 function usage(
-  fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'projectId'>,
+  fields: Partial<Sample<Monitor>> & Pick<Monitor, '$id' | 'name' | 'projectId'>,
   metric: string,
   threshold: number,
 ): Monitor {
@@ -385,24 +399,18 @@ function usage(
   });
 }
 
-function probe(fields: Partial<Monitor> & Pick<Monitor, '$id' | 'name' | 'type' | 'projectId'>): Monitor {
+function probe(
+  fields: Partial<Sample<Monitor>> & Pick<Sample<Monitor>, '$id' | 'name' | 'type' | 'projectId'>,
+): Monitor {
   return monitor({
     resourceType: 'project',
     resourceId: fields.projectId,
     rules: [],
     interval: 60,
     timeout: 10,
-    url: '',
-    method: '',
-    statusCodes: [],
-    certificateDays: 0,
-    domain: '',
-    record: '',
-    resolver: '',
-    answer: '',
-    host: '',
-    port: 0,
-    tlsMode: '',
+    method: null,
+    record: null,
+    tlsMode: null,
     result: 'ok',
     latency: null,
     code: null,
@@ -482,8 +490,15 @@ export const mockMonitors: Monitor[] = [
     severity: 'error',
     url: 'https://api.checkout.example.com/v1/health',
     method: 'GET',
-    statusCodes: [200, 204],
-    certificateDays: 14,
+    rules: [
+      JSON.stringify({
+        method: 'or',
+        values: [
+          { method: 'notEqual', attribute: 'statusCode', values: [200, 204] },
+          { method: 'lessThan', attribute: 'certificateDays', values: [14] },
+        ],
+      }),
+    ],
     status: 'firing',
     result: 'status_mismatch',
     latency: 412,
@@ -518,7 +533,7 @@ export const mockMonitors: Monitor[] = [
     domain: 'shop.example.com',
     record: 'A',
     resolver: '1.1.1.1',
-    answer: '203.0.113.24',
+    rules: [JSON.stringify({ method: 'notEqual', attribute: 'answer', values: ['203.0.113.24'] })],
     latency: 18,
     code: 0,
   }),
@@ -543,7 +558,7 @@ export const mockMonitors: Monitor[] = [
     interval: 3600,
     url: 'https://media.example.com',
     method: 'HEAD',
-    certificateDays: 21,
+    rules: [JSON.stringify({ method: 'lessThan', attribute: 'certificateDays', values: [21] })],
     latency: 96,
     code: 200,
     certificateExpiresAt: days(83),

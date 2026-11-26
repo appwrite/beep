@@ -251,8 +251,8 @@ export default function AlertDetail() {
           <Row title="Acknowledged" value={`${formatAcknowledger(alert)}, ${formatDateTime(alert.acknowledgedAt)}`} />
         )}
         {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
-        {alert.resolvedAt !== null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
-        {alert.resolvedAt !== null && (
+        {alert.resolvedAt != null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
+        {alert.resolvedAt != null && (
           <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
         )}
         <Row title="Announced" value={alert.notifications === 1 ? 'Once' : `${alert.notifications} times`} />

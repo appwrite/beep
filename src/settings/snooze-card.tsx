@@ -53,7 +53,7 @@ export function recentPushes(
     if (started > since) {
       pushes.push({ key: `${alert.$id}:firing`, at: started });
     }
-    const resolved = alert.resolvedAt === null ? Number.NaN : Date.parse(alert.resolvedAt);
+    const resolved = alert.resolvedAt == null ? Number.NaN : Date.parse(alert.resolvedAt);
     if (prefs.resolved && resolved > since) {
       pushes.push({ key: `${alert.$id}:resolved`, at: resolved });
     }
