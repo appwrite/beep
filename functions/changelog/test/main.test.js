@@ -79,6 +79,7 @@ test('the first run records recent entries as drafts without uploading covers', 
 
   assert.deepEqual(await run(), { entries: 1, first: true });
   assert.equal(stored.get(id('new')).draft, true);
+  assert.equal(stored.get(id('new')).scheduledAt, undefined);
   assert.equal(stored.has(id('old')), false);
   assert.equal(calls.filter((call) => call.url.pathname.endsWith('/files')).length, 0);
 });
@@ -90,7 +91,7 @@ test('a first run with nothing recent still records the newest entry', async (t)
   assert.equal(stored.get(id('last-week')).draft, true);
 });
 
-test('a new entry is pushed once with its cover, and a repeat run sends nothing', async (t) => {
+test('a new entry is scheduled once with its cover, and a repeat run sends nothing', async (t) => {
   const { run, stored, pushes } = fixture(t, {
     entries: [{ slug: 'ldap', title: 'LDAP', description: 'Sign in with LDAP.', date: date(0), cover }],
     messages: [{ $id: 'earlier', $createdAt: new Date().toISOString() }],
@@ -99,6 +100,7 @@ test('a new entry is pushed once with its cover, and a repeat run sends nothing'
   await run();
   const push = stored.get(id('ldap'));
   assert.equal(push.draft, false);
+  assert.ok(Date.parse(push.scheduledAt) - Date.now() > 9 * 60 * 1000);
   assert.deepEqual(push.topics, ['changelog']);
   assert.equal(push.image, `changelog:${id('ldap')}`);
   assert.equal(push.data.slug, 'ldap');

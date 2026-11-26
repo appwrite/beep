@@ -10,6 +10,9 @@ const PROJECT = process.env.APPWRITE_FUNCTION_PROJECT_ID;
 const WINDOW = 2 * 24 * 60 * 60 * 1000;
 // Messages and covers older than this are deleted; the push is long delivered and the entry long out of the window.
 const RETENTION = 30 * 24 * 60 * 60 * 1000;
+// A website deploy rolls out over a few minutes, so the feed can list an entry before every visitor is served it.
+// Each push waits this long, or a tap could open an entry the app's copy of the feed doesn't have yet.
+const DELAY = 10 * 60 * 1000;
 
 /**
  * Pushes each new Appwrite changelog entry to the Beep devices subscribed to the `changelog` topic. A push's
@@ -57,11 +60,12 @@ export default async ({ req, res, log, error }) => {
       channelId: 'updates',
       priority: 'normal',
       draft: first,
+      ...(first ? {} : { scheduledAt: new Date(Date.now() + DELAY).toISOString() }),
     });
     if (sent.status !== 201 && sent.status !== 409) {
       throw new Error(`Push for ${entry.slug} returned HTTP ${sent.status}: ${sent.body.message}`);
     }
-    log(`${first ? 'Recorded' : 'Pushed'} ${entry.slug}`);
+    log(`${first ? 'Recorded' : 'Scheduled'} ${entry.slug}`);
   }
 
   const pruned = await prune(api, error);
