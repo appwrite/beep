@@ -12,7 +12,7 @@ const id = (slug) => createHash('md5').update(slug).digest('hex');
 const cover = 'https://appwrite.io/images/blog/sample/cover.avif';
 
 /** A fake feed and Appwrite project behind the real handler. */
-function fixture(t, { entries, messages = [], failing = new Set() }) {
+function fixture(t, { entries, messages = [], failing = new Set(), unpublished = new Set() }) {
   const stored = new Map(messages.map((message) => [message.$id, message]));
   const calls = [];
   delete process.env.HEARTBEAT_URL;
@@ -23,6 +23,9 @@ function fixture(t, { entries, messages = [], failing = new Set() }) {
     calls.push({ method, url });
     if (url.href === 'https://appwrite.io/changelog.json') {
       return entries === null ? new Response('down', { status: 503 }) : json({ entries });
+    }
+    if (url.hostname === 'appwrite.io' && url.pathname.startsWith('/changelog/entry/')) {
+      return new Response('', { status: unpublished.has(url.pathname.split('/').at(-1)) ? 404 : 200 });
     }
     if (url.hostname === 'appwrite.io' && url.pathname === '/og/cover.jpg') {
       return new Response(new Uint8Array([0xff, 0xd8, 0xff]), { status: 200 });
@@ -40,8 +43,21 @@ function fixture(t, { entries, messages = [], failing = new Set() }) {
     }
     if (method === 'POST' && path === '/messaging/messages/push') {
       const body = JSON.parse(options.body);
-      stored.set(body.messageId, { $id: body.messageId, $createdAt: new Date().toISOString(), ...body });
+      stored.set(body.messageId, {
+        $id: body.messageId,
+        $createdAt: new Date().toISOString(),
+        status: body.draft ? 'draft' : 'processing',
+        topics: body.topics,
+        data: { title: body.title, body: body.body, data: body.data, image: body.image },
+      });
       return json(body, 201);
+    }
+    if (method === 'PATCH' && path.startsWith('/messaging/messages/push/')) {
+      const body = JSON.parse(options.body);
+      const message = stored.get(path.split('/').at(-1));
+      message.status = body.draft ? 'draft' : 'processing';
+      message.data.data = body.data;
+      return json(message);
     }
     if (method === 'POST' && path === '/storage/buckets/changelog/files') {
       return json({}, 201);
@@ -65,7 +81,7 @@ function fixture(t, { entries, messages = [], failing = new Set() }) {
       log: () => {},
       error: () => {},
     });
-  const pushes = () => calls.filter((call) => call.method === 'POST' && call.url.pathname.endsWith('/messages/push'));
+  const pushes = () => calls.filter((call) => call.method === 'PATCH' && call.url.pathname.includes('/messages/push/'));
   return { run, calls, stored, pushes };
 }
 
@@ -78,7 +94,7 @@ test('the first run records recent entries as drafts without uploading covers', 
   });
 
   assert.deepEqual(await run(), { entries: 1, first: true });
-  assert.equal(stored.get(id('new')).draft, true);
+  assert.equal(stored.get(id('new')).status, 'draft');
   assert.equal(stored.has(id('old')), false);
   assert.equal(calls.filter((call) => call.url.pathname.endsWith('/files')).length, 0);
 });
@@ -87,25 +103,53 @@ test('a first run with nothing recent still records the newest entry', async (t)
   const { run, stored } = fixture(t, { entries: [{ slug: 'last-week', title: 'Last week', date: date(7 * day) }] });
 
   await run();
-  assert.equal(stored.get(id('last-week')).draft, true);
+  assert.equal(stored.get(id('last-week')).status, 'draft');
 });
 
-test('a new entry is pushed once with its cover, and a repeat run sends nothing', async (t) => {
+test('a new entry is held as a draft, then pushed once with its cover when a later run finds it live', async (t) => {
   const { run, stored, pushes } = fixture(t, {
     entries: [{ slug: 'ldap', title: 'LDAP', description: 'Sign in with LDAP.', date: date(0), cover }],
-    messages: [{ $id: 'earlier', $createdAt: new Date().toISOString() }],
+    messages: [{ $id: 'earlier', $createdAt: new Date().toISOString(), status: 'sent' }],
   });
 
   await run();
   const push = stored.get(id('ldap'));
-  assert.equal(push.draft, false);
+  assert.equal(push.status, 'draft');
+  assert.equal(push.data.data.held, true);
+  assert.equal(pushes().length, 0);
+
+  await run();
+  assert.equal(push.status, 'processing');
   assert.deepEqual(push.topics, ['changelog']);
-  assert.equal(push.image, `changelog:${id('ldap')}`);
-  assert.equal(push.data.slug, 'ldap');
-  assert.match(push.data.image, /^https:\/\/appwrite\.io\/og\/cover\.jpg\?path=/);
+  assert.equal(push.data.image, `changelog:${id('ldap')}`);
+  assert.equal(push.data.data.slug, 'ldap');
+  assert.equal(push.data.data.held, undefined);
+  assert.match(push.data.data.image, /^https:\/\/appwrite\.io\/og\/cover\.jpg\?path=/);
 
   await run();
   assert.equal(pushes().length, 1);
+});
+
+test('a held entry waits while its page is not live', async (t) => {
+  const { run, stored, pushes } = fixture(t, {
+    entries: [{ slug: 'soon', title: 'Soon', date: date(0) }],
+    messages: [{ $id: 'earlier', $createdAt: new Date().toISOString(), status: 'sent' }],
+    unpublished: new Set(['soon']),
+  });
+
+  await run();
+  await run();
+  assert.equal(stored.get(id('soon')).status, 'draft');
+  assert.equal(pushes().length, 0);
+});
+
+test('a draft the first run recorded is never sent', async (t) => {
+  const { run, stored, pushes } = fixture(t, { entries: [{ slug: 'new', title: 'New', date: date(0) }] });
+
+  await run();
+  await run();
+  assert.equal(stored.get(id('new')).status, 'draft');
+  assert.equal(pushes().length, 0);
 });
 
 test('an empty feed fails before anything is recorded', async (t) => {

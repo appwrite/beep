@@ -93,11 +93,11 @@ flowchart LR
 
 Beep's own Appwrite project (`beep`, Frankfurt) sends product update pushes and the setup test alert. `appwrite.config.json` holds its settings, functions, bucket, topic and analytics property, and `functions/` its code:
 
-| Function    | What it does                                                                                    |
-| ----------- | ----------------------------------------------------------------------------------------------- |
-| `changelog` | Every 10 minutes, pushes new changelog entries to the `changelog` topic and prunes old messages |
-| `session`   | Signs an install in to `beep` as its console user, from a console JWT                           |
-| `setup`     | Sends the setup test alert to the install that runs it and reports whether APNs or FCM took it  |
+| Function    | What it does                                                                                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `changelog` | Every 10 minutes, holds each new changelog entry as a draft and pushes it to the `changelog` topic on a later run once its page is live, and prunes old messages |
+| `session`   | Signs an install in to `beep` as its console user, from a console JWT                                                                                            |
+| `setup`     | Sends the setup test alert to the install that runs it and reports whether APNs or FCM took it                                                                   |
 
 Deploy a function with `appwrite push function --function-id changelog --activate`; its variables (`HEARTBEAT_URL`, `CONSOLE_ENDPOINT`) stay in the console. Pull after changing anything in the console, so the file keeps matching.
 

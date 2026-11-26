@@ -12,9 +12,11 @@ const WINDOW = 2 * 24 * 60 * 60 * 1000;
 const RETENTION = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Pushes each new Appwrite changelog entry to the Beep devices subscribed to the `changelog` topic. A push's
- * message ID comes from the entry's slug, so a repeated run gets a 409 instead of sending it twice. The first run
- * only records what is already published, as drafts.
+ * Pushes each new Appwrite changelog entry to the Beep devices subscribed to the `changelog` topic. A run that finds a
+ * new entry holds its push as a draft; a later run sends it once the entry is still in the feed and its page is live,
+ * so the push never names an entry the website isn't serving yet. A push's message ID comes from the entry's slug, so a
+ * repeated run gets a 409 instead of sending it twice. The first run only records what is already published, as
+ * drafts that are never sent.
  */
 export default async ({ req, res, log, error }) => {
   const key = req.headers['x-appwrite-key'];
@@ -42,26 +44,48 @@ export default async ({ req, res, log, error }) => {
 
   for (const entry of pending) {
     const id = createHash('md5').update(entry.slug).digest('hex');
-    if ((await api('GET', `/messaging/messages/${id}`)).status === 200) {
+    const existing = await api('GET', `/messaging/messages/${id}`);
+    if (existing.status === 200) {
+      // Only a held draft goes out, and only once a later run still finds the entry in the feed and on its page.
+      if (existing.body.status !== 'draft' || existing.body.data?.data?.held !== true) {
+        continue;
+      }
+      if (!(await live(entry))) {
+        log(`Holding ${entry.slug}: not live on the website yet`);
+        continue;
+      }
+      const { held, ...data } = existing.body.data.data;
+      const sent = await api('PATCH', `/messaging/messages/push/${id}`, { data, draft: false });
+      if (sent.status !== 200) {
+        throw new Error(`Sending ${entry.slug} returned HTTP ${sent.status}: ${sent.body.message}`);
+      }
+      log(`Pushed ${entry.slug}`);
       continue;
     }
+    // A new entry is held as a draft: the feed can list it while a website deploy is still rolling out, before every
+    // visitor is served it, so a push sent now could open an entry the app can't load yet.
     const cover = first ? '' : await upload(key, id, entry.cover);
-    const sent = await api('POST', '/messaging/messages/push', {
+    const created = await api('POST', '/messaging/messages/push', {
       messageId: id,
       title: clip(entry.title, 160),
       body: clip(entry.description || 'Read the update in Beep.', 180),
       topics: [TOPIC],
-      data: { type: 'changelog', slug: entry.slug, ...(cover === '' ? {} : { image: image(entry.cover) }) },
+      data: {
+        type: 'changelog',
+        slug: entry.slug,
+        ...(cover === '' ? {} : { image: image(entry.cover) }),
+        ...(first ? {} : { held: true }),
+      },
       ...(cover === '' ? {} : { image: `${BUCKET}:${cover}` }),
       tag: id,
       channelId: 'updates',
       priority: 'normal',
-      draft: first,
+      draft: true,
     });
-    if (sent.status !== 201 && sent.status !== 409) {
-      throw new Error(`Push for ${entry.slug} returned HTTP ${sent.status}: ${sent.body.message}`);
+    if (created.status !== 201 && created.status !== 409) {
+      throw new Error(`Push for ${entry.slug} returned HTTP ${created.status}: ${created.body.message}`);
     }
-    log(`${first ? 'Recorded' : 'Pushed'} ${entry.slug}`);
+    log(`${first ? 'Recorded' : 'Held'} ${entry.slug}`);
   }
 
   const pruned = await prune(api, error);
@@ -117,6 +141,14 @@ async function prune(api, error) {
     pruned++;
   }
   return pruned;
+}
+
+/** Whether the entry's own page is published, fetched past any cache. */
+async function live(entry) {
+  const response = await fetch(`${WEBSITE}/changelog/entry/${encodeURIComponent(entry.slug)}?_=${Date.now()}`, {
+    cache: 'no-store',
+  });
+  return response.ok;
 }
 
 function request(key) {
