@@ -302,7 +302,7 @@ describe('alert detail', () => {
 
   it('shows what a probe’s check found and what it checks, with no metric or threshold', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
-    const probe = { type: 'http', metric: null, comparator: null, threshold: 0, value: 412, peak: 1840 };
+    const probe = { type: 'http' as const, metric: null, comparator: null, threshold: 0, value: 412, peak: 1840 };
     fakeServer((call) => {
       if (call.path === '/organizations/acme/alerts/alert-1') {
         return { body: alert({ ...probe, result: 'status_mismatch' }) };
@@ -343,7 +343,7 @@ describe('alert detail', () => {
 
   it('describes a probe’s check from its rules, and picks the monitor of the alert’s project', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'alert-1' });
-    const fired = { type: 'http', projectId: 'project-1', rules: [], value: 412, peak: 1840, latency: 412 };
+    const fired = { type: 'http' as const, projectId: 'project-1', rules: [], value: 412, peak: 1840, latency: 412 };
     const check = (projectId: string, url: string, rules: string[]) => ({
       $id: 'monitor-1',
       projectId,
@@ -358,7 +358,7 @@ describe('alert detail', () => {
     });
     fakeServer((call) => {
       if (call.path === '/organizations/acme/alerts/alert-1') {
-        const { metric, comparator, threshold, critical, ...reply } = alert({ ...fired, result: 'rule_matched' });
+        const { metric, comparator, threshold, ...reply } = alert({ ...fired, result: 'rule_matched' });
         return { body: reply };
       }
       if (call.path === '/organizations/acme/monitors') {

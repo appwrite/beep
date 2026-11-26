@@ -25,7 +25,7 @@ export function UptimeStrip({ alerts, since }: { alerts: Alert[]; since: string 
     }
     const down = alerts.some((alert) => {
       const from = new Date(alert.$createdAt).getTime();
-      const to = alert.resolvedAt === null ? now.getTime() : new Date(alert.resolvedAt).getTime();
+      const to = alert.resolvedAt == null ? now.getTime() : new Date(alert.resolvedAt).getTime();
       return from < end && to >= start;
     });
     return down ? 'down' : 'up';

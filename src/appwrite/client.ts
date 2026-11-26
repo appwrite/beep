@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 
+import { Client as ConsoleClient, type Payload } from '@appwrite.io/console';
 import { Linking } from 'react-native';
 import { Account, AppwriteException, Client } from 'react-native-appwrite';
 
@@ -27,52 +28,59 @@ export type ProjectScope = { id: string; region: string };
 /** `/organization/*` routes act on the organization named by `X-Appwrite-Organization`, on the global host. */
 export type OrganizationScope = { organizationId: string };
 
+/** A project in the `default` region, or one from before regions, has no regional host and lives on the global one. */
+function hostOf(project?: ProjectScope): string {
+  const regional = project !== undefined && project.region !== '' && project.region !== 'default';
+  return regional ? endpoint.replace('://', `://${project.region}.`) : endpoint;
+}
+
 /**
- * Calls a route the client SDK has no method for, the way the console does: console routes on the global
- * host, organization routes there with the organization's header, and project routes on the project's
- * regional host.
+ * A console SDK client that sends through Beep's client, so its requests carry the session that client holds (the
+ * cookie of an email sign-in, the secret of an OAuth one) and the app's origin, and fail with the same exception.
+ * The console client adds what scopes a request: the project, its mode and the organization.
+ */
+class Console extends ConsoleClient {
+  override call(
+    method: string,
+    url: URL,
+    headers: Record<string, string> = {},
+    params: Payload = {},
+    responseType?: string,
+  ): Promise<unknown> {
+    const scoped = Object.fromEntries(Object.entries(this.headers).filter(([name]) => !name.startsWith('x-sdk-')));
+    return client.call(method, url, { ...scoped, ...headers }, params, responseType);
+  }
+}
+
+/** For the console SDK's services: console routes on the global host, or an organization's with its header. */
+export function consoleClient(scope?: OrganizationScope): ConsoleClient {
+  const base = new Console().setEndpoint(endpoint).setProject('console');
+  return scope === undefined ? base : base.setOrganization(scope.organizationId);
+}
+
+/** For the console SDK's services on a project's routes: its regional host, with the console session in admin mode. */
+export function projectClient(project: ProjectScope): ConsoleClient {
+  return new Console().setEndpoint(hostOf(project)).setProject(project.id).setMode('admin');
+}
+
+/**
+ * Calls a route the console SDK isn't used for, the way the console does: console routes on the global host, and
+ * project routes on the project's regional host.
  */
 export function call<T>(
   method: 'get' | 'post' | 'put' | 'patch' | 'delete',
   path: string,
   payload: Record<string, unknown> = {},
-  scope?: ProjectScope | OrganizationScope,
+  project?: ProjectScope,
 ): Promise<T> {
-  const project = scope !== undefined && 'region' in scope ? scope : undefined;
   const headers: Record<string, string> =
     project === undefined
       ? { 'X-Appwrite-Project': 'console' }
       : { 'X-Appwrite-Project': project.id, 'X-Appwrite-Mode': 'admin' };
-  if (scope !== undefined && 'organizationId' in scope) {
-    headers['X-Appwrite-Organization'] = scope.organizationId;
-  }
   if (method !== 'get') {
     headers['content-type'] = 'application/json';
   }
-  // A project in the `default` region, or one from before regions, has no regional host and lives on the global one.
-  const regional = project !== undefined && project.region !== '' && project.region !== 'default';
-  const base = regional ? endpoint.replace('://', `://${project.region}.`) : endpoint;
-  return client.call(method, new URL(base + path), headers, payload) as Promise<T>;
-}
-
-/**
- * Changes a resource with PATCH, the way newer servers update monitors and escalations, and with PUT on a server that
- * still has only that route for it. Both take the same partial body, so installed builds work before and after the
- * server moves.
- */
-export async function update<T>(
-  path: string,
-  payload: Record<string, unknown>,
-  scope?: ProjectScope | OrganizationScope,
-): Promise<T> {
-  try {
-    return await call<T>('patch', path, payload, scope);
-  } catch (error) {
-    if (isUnavailable(error) || (error instanceof AppwriteException && error.code === 405)) {
-      return call<T>('put', path, payload, scope);
-    }
-    throw error;
-  }
+  return client.call(method, new URL(hostOf(project) + path), headers, payload) as Promise<T>;
 }
 
 /** The server has no such route, as on a deployment from before a feature. */
