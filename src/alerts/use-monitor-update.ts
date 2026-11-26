@@ -24,7 +24,7 @@ export function useMonitorUpdate(organizationId: string) {
       updated = await updateMonitor(project, monitor, change);
     } catch (caught) {
       if (isForbidden(caught)) {
-        refuse(organizationId);
+        refuse(organizationId, monitor.projectId);
       }
       throw caught;
     }

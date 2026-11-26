@@ -146,8 +146,9 @@ export default function MonitorDetail() {
           <ThresholdLine
             monitor={monitor}
             alert={alerts.find((alert) => alert.status === 'firing')}
-            loading={false}
+            status="success"
             organizationId={organizationId}
+            path="/monitors/:id"
           />
         )}
       </Reading>

@@ -230,7 +230,13 @@ export default function AlertDetail() {
             />
             <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
           </View>
-          <ThresholdLine monitor={monitor} alert={alert} loading={monitors.isPending} organizationId={organizationId} />
+          <ThresholdLine
+            monitor={monitor}
+            alert={alert}
+            status={monitors.status}
+            organizationId={organizationId}
+            path="/alerts/:id"
+          />
         </View>
       )}
 

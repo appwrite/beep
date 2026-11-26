@@ -19,9 +19,11 @@ type Props = {
   monitor: Monitor | undefined;
   /** The alert the screen is about: on an alert, the one it shows; on a monitor, the one firing now, if any. */
   alert?: Alert;
-  /** The monitor is still loading, so the alert's own threshold stands in and Adjust waits. */
-  loading: boolean;
+  /** How the organization's monitors loaded: while pending the alert's own threshold stands in and Adjust waits. */
+  status: 'pending' | 'error' | 'success';
   organizationId: string;
+  /** The screen it's on, for analytics. */
+  path: '/alerts/:id' | '/monitors/:id';
 };
 
 /**
@@ -31,10 +33,10 @@ type Props = {
  * fires. Only an alert that outlasted its window opens the editor on a suggested value: on a fresh alert the last week
  * holds the spike itself, so the suggestion would sit just above the incident.
  */
-export function ThresholdLine({ monitor, alert, loading, organizationId }: Props) {
+export function ThresholdLine({ monitor, alert, status, organizationId, path }: Props) {
   const palette = usePalette();
   const update = useMonitorUpdate(organizationId);
-  const editable = useEditable(organizationId);
+  const editable = useEditable(organizationId, monitor?.projectId ?? '');
   const [undoing, setUndoing] = useState(false);
   const condition = monitor === undefined ? undefined : conditionOf(monitor);
   const subject = condition ?? alert;
@@ -59,7 +61,7 @@ export function ThresholdLine({ monitor, alert, loading, organizationId }: Props
     setUndoing(true);
     try {
       await update(monitor, thresholdChange(monitor, alert.threshold));
-      track('threshold_change_undone', { path: '/alerts/:id' });
+      track('threshold_change_undone', { path });
     } catch (caught) {
       Dialog.alert('Couldn’t undo the change', caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -110,14 +112,17 @@ export function ThresholdLine({ monitor, alert, loading, organizationId }: Props
     };
   }
 
-  // Budgets are set in billing, a monitor that's gone has nothing to change, and a refusal won't change by retrying.
+  // Budgets are set in billing, a monitor that's gone or didn't load has nothing to change, and a refusal won't change
+  // by retrying.
   const aside = budget
     ? 'Set in billing'
-    : !loading && monitor === undefined
+    : monitor === undefined && status === 'success'
       ? 'Monitor deleted'
-      : editable
-        ? null
-        : 'Ask an owner to change it';
+      : monitor === undefined && status === 'error'
+        ? 'Couldn’t load the monitor'
+        : editable
+          ? null
+          : 'Ask an owner to change it';
 
   return (
     <View style={[styles.line, { borderTopColor: palette.border.neutral }]}>
