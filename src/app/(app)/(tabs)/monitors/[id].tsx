@@ -10,7 +10,6 @@ import {
   formatDuration,
   formatRoles,
   formatShort,
-  formatTrigger,
   formatValue,
   formatWatched,
   formatWindow,
@@ -22,6 +21,7 @@ import { ProbeCheck } from '@/alerts/probe-check';
 import { monitorHistoryQuery, monitorsQuery, recentAlertsQuery } from '@/alerts/queries';
 import { severityOf } from '@/alerts/severity';
 import { ThresholdChart } from '@/alerts/threshold-chart';
+import { ThresholdLine } from '@/alerts/threshold-line';
 import { UptimeStrip } from '@/alerts/uptime-strip';
 import { useMonitorUpdate } from '@/alerts/use-monitor-update';
 import { track } from '@/analytics/tracker';
@@ -42,9 +42,9 @@ type Params = { id: string; organizationId?: string; projectId?: string };
 const listed = 5;
 
 /**
- * A monitor that isn't firing, from the Watching section: how close it is to firing, what it did lately, and the two
- * changes people make from a phone, its threshold and whether it runs. Everything else is edited in the console. Budget
- * monitors come from billing, so they only read.
+ * A monitor: how close it is to firing, what it did lately, and the changes people make from a phone: its threshold,
+ * on the line under the reading as on its alerts, whether it runs and its escalation. Everything else is edited in the
+ * console. Budget monitors come from billing, so they only read.
  */
 export default function MonitorDetail() {
   const palette = usePalette();
@@ -142,22 +142,18 @@ export default function MonitorDetail() {
             />
           </View>
         ) : null}
+        {!probe && (
+          <ThresholdLine
+            monitor={monitor}
+            alert={alerts.find((alert) => alert.status === 'firing')}
+            loading={false}
+            organizationId={organizationId}
+          />
+        )}
       </Reading>
 
       {!budget && (
         <Section>
-          {usage && (
-            <Row
-              title="Adjust threshold"
-              icon={{ ios: 'slider.horizontal.3', android: 'tune' }}
-              onPress={() =>
-                router.push({
-                  pathname: '/threshold',
-                  params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
-                })
-              }
-            />
-          )}
           <Row
             title={monitor.enabled ? 'Pause monitor' : 'Resume monitor'}
             icon={
@@ -271,7 +267,8 @@ function Reading({ monitor, children }: { monitor: Monitor; children: React.Reac
     value = monitor.value === null ? 'No reading yet' : formatValue(condition, monitor.value);
     const above = !condition.comparator.startsWith('less') && condition.threshold > 0;
     share = above && monitor.value !== null ? monitor.value / condition.threshold : null;
-    detail = `${formatTrigger(monitor)}${share === null || budget ? '' : ` · ${Math.round(share * 100)}% of it`}`;
+    // The threshold itself is on the line under the reading, with the way to change it.
+    detail = share === null || budget ? '' : `${Math.round(share * 100)}% of the threshold`;
   }
 
   return (

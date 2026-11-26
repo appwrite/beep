@@ -15,6 +15,13 @@ name: Alerts
 - assertVisible: Checkout API health.*
 - tapOn: Egress spike.*
 - assertVisible: 6\.2 GB
+# The threshold sits under the reading on every usage alert. A fresh one opens the sheet on the threshold it has, not
+# on a suggestion: the last week holds the spike itself.
+- assertVisible: Fires above 5 GB
+- assertNotVisible: .*usual level.*
+- tapOn: Adjust threshold
+- assertVisible: unchanged
+- tapOn: Cancel
 # Acknowledging is shared and reversible: the button turns into who has it, and Undo brings it back.
 - tapOn: Acknowledge
 - assertVisible: Acknowledged by .* · just now
@@ -25,7 +32,6 @@ name: Alerts
     direction: DOWN
     centerElement: true
 - assertNotVisible: Fired for
-- assertNotVisible: Adjust threshold
 - runFlow: helpers/back.yaml
 # A probe monitor's alert has no metric or threshold: it shows what the check found and what it checks.
 - tapOn: Checkout API health.*
@@ -49,13 +55,14 @@ name: Alerts
 - assertVisible: Acknowledged by Ada · 2 h.* ago
 - assertNotVisible: Acknowledge
 - assertVisible: Firing for 1 d 7 h
-- assertVisible: At 4\.1× the threshold, this is the project’s usual level, not a spike\.
+- assertVisible: At 4\.1× the threshold, this is the project’s usual level, not a spike\. Raising the threshold can resolve it\.
 # The threshold changes in a sheet, from a value that would have stayed quiet all week, and Undo puts it back.
 - tapOn: Adjust threshold
 - assertVisible: up from 100K executions
 - tapOn: Raise by one step
 - tapOn: Save
-- assertVisible: Threshold raised to 500K executions
+- assertVisible: Raised from 100K executions
+- assertVisible: Fires above 500K executions
 - assertVisible: Resolves at the next check\.
 - tapOn: Undo, back to 100K executions
 - assertVisible: Firing for 1 d 7 h
@@ -111,7 +118,8 @@ name: Alerts
     centerElement: true
 - tapOn: Storage used.*
 - assertVisible: 118 GB
-- assertVisible: fires above 150 GB · 79% of it
+- assertVisible: 79% of the threshold
+- assertVisible: Fires above 150 GB
 - assertVisible: Adjust threshold
 - tapOn: Pause monitor
 - assertVisible: Paused

@@ -167,9 +167,11 @@ export const mockProjectAlerts: Alert[] = [
   }),
   alert({
     $id: '6a2f0c1e9b7da',
+    // Egress spike's, from before its threshold went up: a resolved alert whose monitor has changed since.
+    monitorId: 'egress-spike',
     name: 'Image traffic',
     metric: 'network.outbound',
-    threshold: 5_000_000_000,
+    threshold: 4_000_000_000,
     value: 3_100_000_000,
     peak: 7_400_000_000,
     severity: 'critical',
