@@ -329,7 +329,13 @@ async function snoozeAgain(response: Notifications.NotificationResponse): Promis
       data: { type: 'snooze', outcome: 'snoozed' },
     });
   } catch {
-    await post({ title: 'Couldn’t snooze notifications', body: 'Snooze from Beep instead.', data: { type: 'snooze' } });
+    // The reminder's own fields and button, so pressing it again tries again.
+    await post({
+      title: 'Couldn’t snooze notifications',
+      body: 'Try again, or snooze from Beep.',
+      data: { type: 'snooze', key: data.key, name },
+      category: categories.snoozeEnded,
+    });
   }
 }
 
