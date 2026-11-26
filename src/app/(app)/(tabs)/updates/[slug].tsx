@@ -2,7 +2,7 @@ import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
@@ -14,25 +14,35 @@ import { usePalette } from '@/theme/use-palette';
 import { formatUpdateDate, updatesQuery } from '@/updates/api';
 import { MissingUpdate } from '@/updates/missing-update';
 
+const retry = 5_000;
+const patience = 60_000;
+
 export default function UpdateDetail() {
   const palette = usePalette();
   const layout = useLayout();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const updates = useQuery(updatesQuery);
-  const update = updates.data?.find((entry) => entry.slug === slug);
+  const [expired, setExpired] = useState<string | null>(null);
   const restoring = useIsRestoring();
-  // A push can name an entry newer than the list on hand: a push that launches the app invalidates the list before
-  // the stored copy is restored over it. So a missing entry is fetched for once before it's called missing.
-  const requested = useRef<string | null>(null);
-  const [checked, setChecked] = useState<string | null>(null);
+  // A push names an entry the feed has, but the copy on hand can be older: the stored list is restored over a fresh
+  // one when a push launches the app, and the website may still be serving the old feed to this device. So a missing
+  // entry is fetched for every few seconds for a minute before it's called missing.
+  const waiting = expired !== slug;
+  const updates = useQuery({
+    ...updatesQuery,
+    refetchInterval: (query) => (waiting && !query.state.data?.some((entry) => entry.slug === slug) ? retry : false),
+  });
+  const update = updates.data?.find((entry) => entry.slug === slug);
+  const missing = !restoring && update === undefined;
   const refetch = updates.refetch;
 
   useEffect(() => {
-    if (!restoring && update === undefined && requested.current !== slug) {
-      requested.current = slug;
-      void refetch().then(() => setChecked(slug));
+    if (!missing || !waiting) {
+      return;
     }
-  }, [restoring, update, slug, refetch]);
+    void refetch();
+    const timer = setTimeout(() => setExpired(slug), patience);
+    return () => clearTimeout(timer);
+  }, [missing, waiting, slug, refetch]);
 
   if (update === undefined) {
     return (
@@ -41,10 +51,8 @@ export default function UpdateDetail() {
         style={{ backgroundColor: palette.background.default }}
         contentContainerStyle={layout.reading}>
         <MissingUpdate
-          state={
-            restoring || updates.isFetching || checked !== slug ? 'loading' : updates.isError ? 'failed' : 'missing'
-          }
-          onRetry={() => void refetch()}
+          state={updates.isFetching || waiting ? 'loading' : updates.isError ? 'failed' : 'missing'}
+          onRetry={() => setExpired(null)}
           onRead={() => WebBrowser.openBrowserAsync(`${changelog}/entry/${encodeURIComponent(slug)}`)}
         />
       </ScrollView>
