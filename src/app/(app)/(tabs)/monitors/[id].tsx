@@ -193,7 +193,7 @@ export default function MonitorDetail() {
                 key={alert.$id}
                 title={formatDateTime(alert.$createdAt)}
                 subtitle={probe ? resultLabel(alert.result) : `peak ${formatValue(alert, alert.peak)}`}
-                value={alert.resolvedAt === null ? 'Firing' : formatDuration(alert.$createdAt, alert.resolvedAt)}
+                value={alert.resolvedAt == null ? 'Firing' : formatDuration(alert.$createdAt, alert.resolvedAt)}
                 onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId } })}
               />
             ))
@@ -268,16 +268,16 @@ function Reading({ monitor, children }: { monitor: Monitor; children: React.Reac
       .join(' · ');
   } else {
     label = budget ? 'This month · Budget used' : `Now · ${formatWatched(monitor)}`;
-    value = monitor.value === null ? 'No reading yet' : formatValue(condition, monitor.value);
+    value = monitor.value == null ? 'No reading yet' : formatValue(condition, monitor.value);
     const above = !condition.comparator.startsWith('less') && condition.threshold > 0;
-    share = above && monitor.value !== null ? monitor.value / condition.threshold : null;
+    share = above && monitor.value != null ? monitor.value / condition.threshold : null;
     detail = `${formatTrigger(monitor)}${share === null || budget ? '' : ` · ${Math.round(share * 100)}% of it`}`;
   }
 
   return (
     <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
       <Text style={[styles.label, { color: palette.foreground.secondary }]}>{label}</Text>
-      <Text style={[probe || monitor.value === null ? styles.result : styles.value, { color }]}>
+      <Text style={[probe || monitor.value == null ? styles.result : styles.value, { color }]}>
         {monitor.enabled || !probe ? value : 'Paused'}
       </Text>
       {!!detail && <Text style={[styles.detail, { color: palette.foreground.secondary }]}>{detail}</Text>}

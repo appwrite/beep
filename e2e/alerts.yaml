@@ -35,7 +35,7 @@ name: Alerts
     element: GET https://api\.checkout\.example\.com/v1/health
     direction: DOWN
     centerElement: true
-- assertVisible: 200, 204
+- assertVisible: Status is not 200, 204 or Certificate days left < 14
 - assertNotVisible: .*threshold.*
 - runFlow: helpers/back.yaml
 # Firing for longer than its monitor's 24 hours: the alert says so and the threshold changes from here.

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Alert as Dialog, type AlertButton } from 'react-native';
 
 import AssignEscalation from '@/app/(app)/escalations/assign';
+import { client as appwrite } from '@/appwrite/client';
 import EscalationEditor from '@/app/(app)/escalations/[id]';
 import Escalations from '@/app/(app)/escalations/index';
 import { createEscalation, deleteEscalation, isInUse, listEscalations, updateEscalation } from '@/escalations/api';
@@ -134,7 +135,9 @@ describe('escalation routes', () => {
       call.method === 'GET' ? { body: { total: 0, escalations: [] } } : { body: escalation('on-call', 'On-call') },
     );
 
+    appwrite.setSession('oauth-secret');
     await listEscalations('acme');
+    appwrite.setSession('');
     await createEscalation('personal', {
       name: 'Just me',
       steps: [{ delay: 300, roles: [], userIds: ['me'] }],
@@ -145,6 +148,12 @@ describe('escalation routes', () => {
       ['GET', '/organization/escalations', 'acme'],
       ['POST', '/organization/escalations', 'personal'],
     ]);
+    // The console SDK sends through the app's client, with its session and origin.
+    expect(calls[0].headers).toMatchObject({
+      'x-appwrite-project': 'console',
+      'x-appwrite-session': 'oauth-secret',
+      origin: 'appwrite-ios://io.appwrite.beep',
+    });
     expect(calls[1].body).toEqual({
       escalationId: expect.any(String),
       name: 'Just me',
@@ -165,23 +174,6 @@ describe('escalation routes', () => {
         path: '/organization/escalations/on-call',
         body: { name: 'Night shift' },
       }),
-    ]);
-  });
-
-  it('sends the same edit with PUT to a server that has no PATCH route yet', async () => {
-    const calls = fakeServer((call) =>
-      call.method === 'PATCH'
-        ? { status: 404, body: { message: 'Route not found.', code: 404, type: 'general_route_not_found' } }
-        : { body: escalation('on-call', 'Night shift') },
-    );
-
-    await expect(updateEscalation('acme', 'on-call', { name: 'Night shift' })).resolves.toMatchObject({
-      name: 'Night shift',
-    });
-
-    expect(calls.map((call) => [call.method, call.path, call.body])).toEqual([
-      ['PATCH', '/organization/escalations/on-call', { name: 'Night shift' }],
-      ['PUT', '/organization/escalations/on-call', { name: 'Night shift' }],
     ]);
   });
 
@@ -261,6 +253,7 @@ describe('monitor escalation', () => {
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     const update = calls.find((call) => call.method === 'PATCH');
     expect(update).toMatchObject({ host: 'fra.cloud.appwrite.io', path: '/monitors/http/monitor-1' });
+    expect(update?.headers).toMatchObject({ 'x-appwrite-project': 'project-1', 'x-appwrite-mode': 'admin' });
     expect(update?.body).toEqual({ escalationId: 'on-call' });
   });
 

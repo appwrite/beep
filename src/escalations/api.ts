@@ -1,21 +1,20 @@
-import { AppwriteException, ID, Query } from 'react-native-appwrite';
+import { ID, type Models, Organization, Query } from '@appwrite.io/console';
+import { AppwriteException } from 'react-native-appwrite';
 
 import { mockMonitors } from '@/alerts/mock';
-import { call, demo, update } from '@/appwrite/client';
+import { consoleClient, demo } from '@/appwrite/client';
 import { mockEscalations } from '@/escalations/mock';
-import type { Escalation, EscalationInput, EscalationList } from '@/escalations/model';
+import type { Escalation, EscalationInput } from '@/escalations/model';
 
 /**
  * Escalations belong to an organization: their routes act on the one `X-Appwrite-Organization` names, so every
- * call here passes it rather than relying on whichever organization the app has open.
+ * call here names it rather than relying on whichever organization the app has open.
  */
-const path = '/organization/escalations';
+function organization(organizationId: string): Organization {
+  return new Organization(consoleClient({ organizationId }));
+}
 
 const page = 100;
-
-function escalationPath(escalationId: string): string {
-  return `${path}/${encodeURIComponent(escalationId)}`;
-}
 
 /** A copy, as a server reply would be, so a cached list doesn't change under the query when the mock does. */
 function copy(escalation: Escalation): Escalation {
@@ -29,15 +28,10 @@ export async function listEscalations(organizationId: string): Promise<Escalatio
   const escalations: Escalation[] = [];
   let cursor: string | null = null;
   do {
-    const reply: EscalationList = await call<EscalationList>(
-      'get',
-      path,
-      {
-        queries: [Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])],
-        total: false,
-      },
-      { organizationId },
-    );
+    const reply: Models.EscalationList = await organization(organizationId).listEscalations({
+      queries: [Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])],
+      total: false,
+    });
     escalations.push(...reply.escalations);
     cursor = reply.escalations.length === page ? reply.escalations[page - 1].$id : null;
   } while (cursor !== null);
@@ -51,7 +45,7 @@ export async function createEscalation(organizationId: string, input: Escalation
     mockEscalations[organizationId] = [...(mockEscalations[organizationId] ?? []), created];
     return copy(created);
   }
-  return call<Escalation>('post', path, { escalationId: ID.unique(), ...input }, { organizationId });
+  return organization(organizationId).createEscalation({ escalationId: ID.unique(), ...input });
 }
 
 /** Sends only the fields in `changes`; the server keeps the rest. */
@@ -69,7 +63,7 @@ export async function updateEscalation(
     list[index] = { ...list[index], ...changes, $updatedAt: new Date().toISOString() };
     return copy(list[index]);
   }
-  return update<Escalation>(escalationPath(escalationId), changes, { organizationId });
+  return organization(organizationId).updateEscalation({ escalationId, ...changes });
 }
 
 /** Refused with `escalation_in_use` while a monitor uses the escalation. */
@@ -88,7 +82,7 @@ export async function deleteEscalation(organizationId: string, escalationId: str
     );
     return;
   }
-  await call('delete', escalationPath(escalationId), {}, { organizationId });
+  await organization(organizationId).deleteEscalation({ escalationId });
 }
 
 /** A monitor still uses the escalation, so the server kept it. */

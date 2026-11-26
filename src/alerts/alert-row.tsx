@@ -143,7 +143,7 @@ function Card({
           {formatComparison(alert)}
           {code !== '' && ` · ${code}`}
         </Text>
-        {!firing && alert.resolvedAt !== null ? (
+        {!firing && alert.resolvedAt != null ? (
           <Text style={[styles.duration, { color: palette.foreground.tertiary }]}>
             fired for {formatDuration(alert.$createdAt, alert.resolvedAt)}
           </Text>
