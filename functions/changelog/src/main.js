@@ -73,6 +73,8 @@ export default async ({ req, res, log, error }) => {
       data: {
         type: 'changelog',
         slug: entry.slug,
+        // Push events report it, so analytics can tie a receipt or an open to this message.
+        messageId: id,
         ...(cover === '' ? {} : { image: image(entry.cover) }),
         ...(first ? {} : { held: true }),
       },
@@ -80,6 +82,8 @@ export default async ({ req, res, log, error }) => {
       tag: id,
       channelId: 'updates',
       priority: 'normal',
+      // Runs the iOS notification service extension, which counts the push as received, even without a cover.
+      mutableContent: true,
       draft: true,
     });
     if (created.status !== 201 && created.status !== 409) {

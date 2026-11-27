@@ -1,6 +1,6 @@
 import type { Notification } from 'expo-notifications';
 
-import { readPush } from '@/push/payload';
+import { readNotification, readPush } from '@/push/payload';
 
 const data = {
   type: 'alert',
@@ -66,5 +66,16 @@ describe('readPush', () => {
     ['a numeric alert ID', { ...data, alertId: 1 }],
   ])('ignores %s', (_, content) => {
     expect(readPush(notification(null, content))).toBeNull();
+  });
+});
+
+describe('readNotification', () => {
+  it('keeps the Messaging message ID of a changelog push', () => {
+    const changelog = { type: 'changelog', slug: '2026-11-19', messageId: 'message-1' };
+    expect(readNotification(notification({ type: 'push', payload: { data: changelog } }))).toEqual(changelog);
+    expect(readNotification(notification(null, { ...changelog, messageId: '' }))).toEqual({
+      type: 'changelog',
+      slug: '2026-11-19',
+    });
   });
 });

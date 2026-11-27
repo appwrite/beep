@@ -25,6 +25,10 @@ function openPush(push: Push) {
   if (push.type === 'changelog') {
     void queryClient.invalidateQueries({ queryKey: ['updates'] });
     router.navigate({ pathname: '/updates/[slug]', params: { slug: push.slug } }, { withAnchor: true });
+    track('push_opened', {
+      path: '/updates/:slug',
+      props: push.messageId === undefined ? {} : { messageId: push.messageId },
+    });
     Notifications.clearLastNotificationResponse();
     return;
   }
@@ -78,7 +82,7 @@ export function usePush() {
       }
     });
 
-    // Refresh the affected tab even when another screen is showing.
+    // Refresh the affected tab even when another screen is showing. Native code counts the push as received.
     const received = Notifications.addNotificationReceivedListener((notification) => {
       queryClient.invalidateQueries({
         queryKey: [readNotification(notification)?.type === 'changelog' ? 'updates' : 'alerts'],

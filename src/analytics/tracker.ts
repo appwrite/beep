@@ -1,5 +1,6 @@
 import * as Application from 'expo-application';
 import { DeviceType, deviceType, osVersion } from 'expo-device';
+import { File, Paths } from 'expo-file-system';
 import { Storage } from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 import { Analytics, Client } from 'react-native-appwrite';
@@ -61,7 +62,47 @@ export function isSharing(): boolean {
 export function setSharing(on: boolean): void {
   sharing = on;
   Storage.setItemSync(sharingKey, on ? 'on' : 'off');
+  shareWithReceipts();
 }
+
+/** Shared with the notification service extension, which reads the same file from it. */
+const appGroup = 'group.io.appwrite.beep';
+
+/**
+ * Pushes are counted as received by native code that runs without JavaScript: the iOS notification service extension
+ * and the Android notifications receiver. This file tells it where to send them; with none, it sends nothing.
+ */
+function shareWithReceipts(): void {
+  try {
+    const directory = Platform.OS === 'ios' ? Paths.appleSharedContainers[appGroup] : Paths.document;
+    if (directory === undefined) {
+      return;
+    }
+    const file = new File(directory, 'analytics.json');
+    if (analytics === null || !propertyId || !isSharing()) {
+      if (file.exists) {
+        file.delete();
+      }
+      return;
+    }
+    file.writeSync(
+      JSON.stringify({
+        url: `${endpoint}/analytics/properties/${encodeURIComponent(propertyId)}/events`,
+        headers: {
+          'X-Appwrite-Project': projectId,
+          Origin: `appwrite-${Platform.OS}://${bundleId}`,
+          'User-Agent': analytics.client.headers['User-Agent'],
+        },
+        base,
+        appVersion: version,
+      }),
+    );
+  } catch {
+    // Without the file, receipts just aren't counted.
+  }
+}
+
+shareWithReceipts();
 
 type Event = {
   /** The screen it happened on, as a route such as `/projects/:id`. Defaults to the one last viewed. */

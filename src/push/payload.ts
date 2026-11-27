@@ -41,7 +41,10 @@ const outcomes: Outcome[] = ['acknowledged', 'unacknowledged', 'snoozed', 'resum
  * message's data, on the trigger while the app runs and as `content.data` when a tap launches it. A response handed to
  * a background task on Android carries a notification Beep posted itself as `content.dataString`, as JSON.
  */
-export type Push = AlertPush | { type: 'changelog'; slug: string };
+export type Push = AlertPush | ChangelogPush;
+
+/** `messageId` is the Appwrite Messaging message that sent it, for analytics. Alert pushes don't go through Messaging. */
+export type ChangelogPush = { type: 'changelog'; slug: string; messageId?: string };
 
 export function readNotification(notification: Notification): Push | null {
   const fields = readData(notification);
@@ -53,7 +56,11 @@ export function readNotification(notification: Notification): Push | null {
     typeof fields.slug === 'string' &&
     /^[a-z0-9][a-z0-9-]{0,127}$/.test(fields.slug)
   ) {
-    return { type: 'changelog', slug: fields.slug };
+    return {
+      type: 'changelog',
+      slug: fields.slug,
+      ...(typeof fields.messageId === 'string' && fields.messageId !== '' ? { messageId: fields.messageId } : {}),
+    };
   }
   if (fields.type !== 'alert' || typeof fields.alertId !== 'string' || fields.alertId === '') {
     return null;

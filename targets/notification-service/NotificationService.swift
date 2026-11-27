@@ -3,7 +3,7 @@ import UserNotifications
 /// Adds the urgency icon to an alert push as an attachment, which iOS shows as a thumbnail beside the text, and puts the
 /// push in the category for its status and level: the app registers each category's buttons, and the notification
 /// content extension draws the expanded view for all of them.
-/// Anything else that goes wrong delivers the push as it arrived.
+/// Anything else that goes wrong delivers the push as it arrived. Every push is also counted as received.
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
   private let lock = NSLock()
@@ -13,6 +13,7 @@ class NotificationService: UNNotificationServiceExtension {
     _ request: UNNotificationRequest,
     withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
   ) {
+    countReceipt(request.content.userInfo["data"] as? [String: Any] ?? [:])
     guard let data = request.content.userInfo["data"] as? [String: Any],
       let content = request.content.mutableCopy() as? UNMutableNotificationContent
     else {
@@ -71,6 +72,38 @@ class NotificationService: UNNotificationServiceExtension {
         try? FileManager.default.removeItem(at: copy)
       }
     }.resume()
+  }
+
+  /// Sends `push_received` to Beep's analytics. The app leaves the file saying where to send it in the app group only
+  /// while the person shares usage. Fire and forget, so the push is never held back for it.
+  private func countReceipt(_ data: [String: Any]) {
+    guard
+      let directory = FileManager.default.containerURL(
+        forSecurityApplicationGroupIdentifier: "group.io.appwrite.beep"),
+      let file = try? Data(contentsOf: directory.appendingPathComponent("analytics.json")),
+      let config = try? JSONSerialization.jsonObject(with: file) as? [String: Any],
+      let url = (config["url"] as? String).flatMap(URL.init(string:)),
+      let headers = config["headers"] as? [String: String],
+      let base = config["base"] as? String
+    else { return }
+    var props = ["appVersion", config["appVersion"] as? String ?? ""]
+    for key in ["status", "messageId"] {
+      if let value = data[key] as? String, !value.isEmpty { props += [key, value] }
+    }
+    let path =
+      switch data["type"] as? String {
+      case "alert": "/alerts/:id"
+      case "changelog": "/updates/:slug"
+      default: "/"
+      }
+    var request = URLRequest(url: url, timeoutInterval: 5)
+    request.httpMethod = "POST"
+    for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = try? JSONSerialization.data(withJSONObject: [
+      "name": "push_received", "url": base + path, "interactive": false, "props": props,
+    ])
+    URLSession.shared.dataTask(with: request).resume()
   }
 
   // The extension deadline and the download can finish concurrently.

@@ -123,6 +123,7 @@ test('a new entry is held as a draft, then pushed once with its cover when a lat
   assert.deepEqual(push.topics, ['changelog']);
   assert.equal(push.data.image, `changelog:${id('ldap')}`);
   assert.equal(push.data.data.slug, 'ldap');
+  assert.equal(push.data.data.messageId, id('ldap'));
   assert.equal(push.data.data.held, undefined);
   assert.match(push.data.data.image, /^https:\/\/appwrite\.io\/og\/cover\.jpg\?path=/);
 
