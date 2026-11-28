@@ -7,32 +7,33 @@ import UserNotifications
 class NotificationService: UNNotificationServiceExtension {
   private var contentHandler: ((UNNotificationContent) -> Void)?
   private let lock = NSLock()
-  private var original: UNNotificationContent?
+  private var latest: UNNotificationContent?
+  private let receipt = DispatchGroup()
 
   override func didReceive(
     _ request: UNNotificationRequest,
     withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
   ) {
+    lock.lock()
+    self.contentHandler = contentHandler
+    latest = request.content
+    lock.unlock()
     countReceipt(request.content.userInfo["data"] as? [String: Any] ?? [:])
     guard let data = request.content.userInfo["data"] as? [String: Any],
       let content = request.content.mutableCopy() as? UNMutableNotificationContent
     else {
-      contentHandler(request.content)
+      deliver(request.content)
       return
     }
     if data["type"] as? String == "changelog",
       let image = data["image"] as? String, let url = URL(string: image),
       url.scheme == "https", url.host == "appwrite.io", url.path == "/og/cover.jpg"
     {
-      lock.lock()
-      self.contentHandler = contentHandler
-      original = request.content
-      lock.unlock()
       attachPreview(url, to: content)
       return
     }
     guard data["type"] as? String == "alert" else {
-      contentHandler(request.content)
+      deliver(request.content)
       return
     }
     // The buttons don't depend on the icon, so a push whose icon can't be attached still gets them.
@@ -40,7 +41,7 @@ class NotificationService: UNNotificationServiceExtension {
       content.attachments = [attachment]
     }
     content.categoryIdentifier = category(of: data)
-    contentHandler(content)
+    deliver(content)
   }
 
   override func serviceExtensionTimeWillExpire() {
@@ -50,7 +51,7 @@ class NotificationService: UNNotificationServiceExtension {
   private func attachPreview(_ url: URL, to content: UNMutableNotificationContent) {
     let request = URLRequest(url: url, timeoutInterval: 8)
     URLSession.shared.downloadTask(with: request) { file, response, _ in
-      defer { self.finish(content) }
+      defer { self.deliver(content) }
       guard let file, let response = response as? HTTPURLResponse,
         response.statusCode == 200,
         let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
@@ -75,7 +76,7 @@ class NotificationService: UNNotificationServiceExtension {
   }
 
   /// Sends `push_received` to Beep's analytics. The app leaves the file saying where to send it in the app group only
-  /// while the person shares usage. Fire and forget, so the push is never held back for it.
+  /// while the person shares usage.
   private func countReceipt(_ data: [String: Any]) {
     guard
       let directory = FileManager.default.containerURL(
@@ -103,16 +104,27 @@ class NotificationService: UNNotificationServiceExtension {
     request.httpBody = try? JSONSerialization.data(withJSONObject: [
       "name": "push_received", "url": base + path, "interactive": false, "props": props,
     ])
-    URLSession.shared.dataTask(with: request).resume()
+    receipt.enter()
+    URLSession.shared.dataTask(with: request) { _, _, _ in self.receipt.leave() }.resume()
   }
 
-  // The extension deadline and the download can finish concurrently.
-  private func finish(_ content: UNNotificationContent? = nil) {
+  /// The extension can exit as soon as the content handler runs, cancelling a receipt still in flight, so the push
+  /// waits for it, but never more than a second.
+  private func deliver(_ content: UNNotificationContent) {
+    lock.lock()
+    latest = content
+    lock.unlock()
+    receipt.notify(queue: .global()) { self.finish() }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 1) { self.finish() }
+  }
+
+  // The receipt, the one-second limit and the extension deadline can all finish concurrently.
+  private func finish() {
     lock.lock()
     let handler = contentHandler
-    let result = content ?? original
+    let result = latest
     contentHandler = nil
-    original = nil
+    latest = nil
     lock.unlock()
     if let handler, let result { handler(result) }
   }
