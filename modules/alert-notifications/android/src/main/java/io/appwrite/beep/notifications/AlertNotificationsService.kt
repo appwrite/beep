@@ -34,7 +34,7 @@ class AlertNotificationsService : NotificationsService() {
     ) {
         // Notifications the app schedules itself come through here too; only server pushes count.
         val trigger = notification?.notificationRequest?.trigger as? FirebaseNotificationTrigger ?: return
-        val data = trigger.toBundle().getBundle("remoteMessage")?.getBundle("data") ?: return
+        val data = trigger.remoteMessage.data
         val file = File(context.filesDir, "analytics.json")
         if (!file.exists()) {
             return
@@ -42,10 +42,10 @@ class AlertNotificationsService : NotificationsService() {
         val config = JSONObject(file.readText())
         val props = JSONArray().put("appVersion").put(config.optString("appVersion"))
         for (key in listOf("status", "messageId")) {
-            data.getString(key)?.takeIf { it.isNotEmpty() }?.let { props.put(key).put(it) }
+            data[key]?.takeIf { it.isNotEmpty() }?.let { props.put(key).put(it) }
         }
         val path =
-            when (data.getString("type")) {
+            when (data["type"]) {
                 "alert" -> "/alerts/:id"
                 "changelog" -> "/updates/:slug"
                 else -> "/"

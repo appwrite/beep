@@ -44,7 +44,8 @@ const analytics =
     : null;
 if (analytics !== null) {
   analytics.client.headers['User-Agent'] = userAgent();
-  // Tracking's own events (lifecycle, install) carry the version too, as every event of the app's always has.
+  // Tracking's own events (lifecycle, install) carry the version too, as every event of the app's always has. This
+  // relies on Tracking always calling createEvent with a params object, as SDK 3.5 does.
   const send = analytics.createEvent.bind(analytics) as (params: { props?: string[] }) => Promise<object>;
   analytics.createEvent = ((params: { props?: string[] }) =>
     send({ ...params, props: ['appVersion', version, ...(params.props ?? [])] })) as Analytics['createEvent'];

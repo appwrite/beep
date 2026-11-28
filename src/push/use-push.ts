@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
-import { sharedTracking, track } from '@/analytics/tracker';
+import { track } from '@/analytics/tracker';
 import { opens } from '@/push/actions';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
@@ -25,7 +25,8 @@ function openPush(push: Push) {
   if (push.type === 'changelog') {
     void queryClient.invalidateQueries({ queryKey: ['updates'] });
     router.navigate({ pathname: '/updates/[slug]', params: { slug: push.slug } }, { withAnchor: true });
-    sharedTracking()?.pushOpened({ messageId: push.messageId });
+    // Reported on the screen it opens, like an alert's, rather than through the SDK's pushOpened, which drops the route.
+    track('push_opened', { path: '/updates/:slug', props: { ...(push.messageId && { messageId: push.messageId }) } });
     Notifications.clearLastNotificationResponse();
     return;
   }
