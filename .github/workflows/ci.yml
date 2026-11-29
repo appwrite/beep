@@ -35,6 +35,17 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run doctor
+      # Some entitlements (App Groups, iCloud containers, Merchant IDs) need a step in the Apple Developer portal that
+      # the release's EAS build can't do, so a change to any of them has to show up in review. See the README.
+      - name: iOS entitlements match ios-entitlements/
+        run: |
+          .github/scripts/entitlements.sh
+          if [ -n "$(git status --porcelain ios-entitlements)" ]; then
+            git status --porcelain ios-entitlements
+            git diff ios-entitlements
+            echo "::error::iOS entitlements changed. Run .github/scripts/entitlements.sh, commit ios-entitlements/, and do the Apple portal step in the README before releasing."
+            exit 1
+          fi
 
   unit:
     name: Unit tests
