@@ -25,6 +25,8 @@ function openPush(push: Push) {
   if (push.type === 'changelog') {
     void queryClient.invalidateQueries({ queryKey: ['updates'] });
     router.navigate({ pathname: '/updates/[slug]', params: { slug: push.slug } }, { withAnchor: true });
+    // Reported on the screen it opens, like an alert's, rather than through the SDK's pushOpened, which drops the route.
+    track('push_opened', { path: '/updates/:slug', props: { ...(push.messageId && { messageId: push.messageId }) } });
     Notifications.clearLastNotificationResponse();
     return;
   }
@@ -78,7 +80,8 @@ export function usePush() {
       }
     });
 
-    // Refresh the affected tab even when another screen is showing.
+    // Refresh the affected tab even when another screen is showing. Native code counts the push as received, in the
+    // foreground too, so it is not tracked here as well.
     const received = Notifications.addNotificationReceivedListener((notification) => {
       queryClient.invalidateQueries({
         queryKey: [readNotification(notification)?.type === 'changelog' ? 'updates' : 'alerts'],
