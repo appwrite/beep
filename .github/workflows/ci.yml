@@ -181,12 +181,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
+      # Signed ad hoc ("-"), which needs no team or profile: unsigned, the app has no entitlements, so its keychain
+      # reads fail and it never gets past the splash screen.
       - name: Build the development app
         run: |
           npx expo prebuild --platform ios --no-install
           (cd ios && pod install)
           xcodebuild -workspace ios/Beep.xcworkspace -scheme Beep -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGN_IDENTITY=- build \
             | tail -n 40
       - name: Boot a simulator and install the app
         run: |
