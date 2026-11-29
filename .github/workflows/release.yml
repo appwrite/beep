@@ -128,6 +128,21 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
+      # With an App Store Connect key, EAS signs in to Apple and syncs capabilities (such as the app group) onto the
+      # bundle IDs, regenerating provisioning profiles that lack them. Without one it skips that and the archive fails.
+      - name: Sign in to Apple
+        if: matrix.platform == 'ios'
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+        run: |
+          printf '%s\n' "$ASC_API_KEY" > "$RUNNER_TEMP/asc.p8"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_KEY_ID=$(jq -r .submit.testflight.ios.ascApiKeyId eas.json)"
+            echo "EXPO_ASC_ISSUER_ID=$(jq -r .submit.testflight.ios.ascApiKeyIssuerId eas.json)"
+            echo 'EXPO_APPLE_TEAM_ID=GWZ23QTYB5'
+            echo 'EXPO_APPLE_TEAM_TYPE=COMPANY_OR_ORGANIZATION'
+          } >> "$GITHUB_ENV"
       - name: Build
         run: eas build --platform ${{ matrix.platform }} --profile ${{ matrix.profile }} --local --non-interactive --output "$RUNNER_TEMP/beep.${{ matrix.artifact }}"
       - name: Submit to TestFlight
