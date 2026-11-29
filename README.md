@@ -118,7 +118,7 @@ npm run test:e2e:android    # or test:e2e:ios
 
 End-to-end tests drive a development build with [Maestro](https://maestro.dev), so start `EXPO_PUBLIC_DEMO=1 npm start` first.
 
-[CI](.github/workflows/ci.yml) runs on pull requests and `main`. iOS end-to-end runs by hand or with the `e2e-ios` label.
+[CI](.github/workflows/ci.yml) runs on pull requests and `main`, with end-to-end flows on both Android and iOS.
 
 ## Releases
 
