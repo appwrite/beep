@@ -34,7 +34,16 @@ name: Snooze
 - extendedWaitUntil:
     notVisible: .*Snoozed until .*
     timeout: 10000
-- runFlow: helpers/back.yaml
+# Settings is a sheet, which iOS closes with Done rather than a back swipe.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Done
+- runFlow:
+    when:
+      platform: Android
+    file: helpers/back.yaml
 - extendedWaitUntil:
     visible: .* notifications in 30 minutes
     timeout: 10000

@@ -144,6 +144,11 @@ name: Alerts
     direction: DOWN
     centerElement: true
 - assertNotVisible: Budget, 102% used · .*
-- tapOn: Budget 90% used, paused
-- assertVisible: Budget alerts come from your billing settings\.
-- runFlow: helpers/back.yaml
+# iOS reads the card as one element, its thresholds as VoiceOver actions, which Maestro can't press.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Budget 90% used, paused
+      - assertVisible: Budget alerts come from your billing settings\.
+      - runFlow: helpers/back.yaml
