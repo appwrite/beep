@@ -28,9 +28,9 @@ name: Snooze
 - assertVisible: .*Snoozed until .*
 - tapOn: .*Pause notifications while you handle an incident.*
 - extendedWaitUntil:
-    visible: Resume notifications
+    visible: Resume notifications.*
     timeout: 10000
-- tapOn: Resume notifications
+- tapOn: Resume notifications.*
 - extendedWaitUntil:
     notVisible: .*Snoozed until .*
     timeout: 10000

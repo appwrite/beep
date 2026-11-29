@@ -121,12 +121,12 @@ name: Alerts
 - assertVisible: 79% of the threshold
 - assertVisible: Fires above 150 GB
 - assertVisible: Adjust threshold
-- tapOn: Pause monitor
+- tapOn: .*Pause monitor
 - assertVisible: Paused
-- tapOn: Resume monitor
+- tapOn: .*Resume monitor
 - assertVisible: Watching
 - scrollUntilVisible:
-    element: Edit in console
+    element: Edit in console.*
     direction: DOWN
     centerElement: true
 - assertVisible: Hasn’t fired in 30 days

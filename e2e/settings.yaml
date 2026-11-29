@@ -20,7 +20,7 @@ name: Settings
     direction: DOWN
     centerElement: true
 - scrollUntilVisible:
-    element: Privacy policy
+    element: Privacy policy.*
     direction: DOWN
     centerElement: true
 - scrollUntilVisible:
