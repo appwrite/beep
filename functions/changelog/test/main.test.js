@@ -12,7 +12,7 @@ const id = (slug) => createHash('md5').update(slug).digest('hex');
 const cover = 'https://appwrite.io/images/blog/sample/cover.avif';
 
 /** A fake feed and Appwrite project behind the real handler. */
-function fixture(t, { entries, messages = [], failing = new Set(), unpublished = new Set() }) {
+function fixture(t, { entries, messages = [], failing = new Set(), unpublished = new Set(), devices = [] }) {
   const stored = new Map(messages.map((message) => [message.$id, message]));
   const calls = [];
   delete process.env.HEARTBEAT_URL;
@@ -37,6 +37,9 @@ function fixture(t, { entries, messages = [], failing = new Set(), unpublished =
     if (method === 'GET' && path === '/messaging/messages') {
       return json({ total: stored.size, messages: [...stored.values()] });
     }
+    if (method === 'GET' && path === '/messaging/topics/changelog/subscribers') {
+      return json({ total: devices.length, subscribers: devices.map((target) => ({ $id: target.$id, target })) });
+    }
     if (method === 'GET' && path.startsWith('/messaging/messages/')) {
       const message = stored.get(path.split('/').at(-1));
       return message ? json(message) : json({ message: 'Not found' }, 404);
@@ -47,8 +50,9 @@ function fixture(t, { entries, messages = [], failing = new Set(), unpublished =
         $id: body.messageId,
         $createdAt: new Date().toISOString(),
         status: body.draft ? 'draft' : 'processing',
-        topics: body.topics,
-        data: { title: body.title, body: body.body, data: body.data, image: body.image },
+        topics: body.topics ?? [],
+        targets: body.targets ?? [],
+        data: { title: body.title, body: body.body, data: body.data, image: body.image, tag: body.tag },
       });
       return json(body, 201);
     }
@@ -57,6 +61,8 @@ function fixture(t, { entries, messages = [], failing = new Set(), unpublished =
       const message = stored.get(path.split('/').at(-1));
       message.status = body.draft ? 'draft' : 'processing';
       message.data.data = body.data;
+      message.topics = body.topics ?? message.topics;
+      message.targets = body.targets ?? message.targets;
       return json(message);
     }
     if (method === 'POST' && path === '/storage/buckets/changelog/files') {
@@ -106,29 +112,56 @@ test('a first run with nothing recent still records the newest entry', async (t)
   assert.equal(stored.get(id('last-week')).status, 'draft');
 });
 
-test('a new entry is held as a draft, then pushed once with its cover when a later run finds it live', async (t) => {
+test('a new entry is held as drafts, then pushed once per platform when a later run finds it live', async (t) => {
   const { run, stored, pushes } = fixture(t, {
     entries: [{ slug: 'ldap', title: 'LDAP', description: 'Sign in with LDAP.', date: date(0), cover }],
     messages: [{ $id: 'earlier', $createdAt: new Date().toISOString(), status: 'sent' }],
+    devices: [
+      { $id: 'iphone', providerId: 'apns', expired: false },
+      { $id: 'pixel', providerId: 'fcm', expired: false },
+      { $id: 'stale', providerId: 'fcm', expired: true },
+    ],
   });
 
   await run();
-  const push = stored.get(id('ldap'));
-  assert.equal(push.status, 'draft');
-  assert.equal(push.data.data.held, true);
+  const ios = stored.get(id('ldap'));
+  const android = stored.get(id('ldap:fcm'));
+  assert.equal(ios.status, 'draft');
+  assert.equal(ios.data.data.held, true);
+  assert.equal(android.status, 'draft');
   assert.equal(pushes().length, 0);
 
   await run();
-  assert.equal(push.status, 'processing');
-  assert.deepEqual(push.topics, ['changelog']);
-  assert.equal(push.data.image, `changelog:${id('ldap')}`);
-  assert.equal(push.data.data.slug, 'ldap');
-  assert.equal(push.data.data.messageId, id('ldap'));
-  assert.equal(push.data.data.held, undefined);
-  assert.match(push.data.data.image, /^https:\/\/appwrite\.io\/og\/cover\.jpg\?path=/);
+  assert.equal(ios.status, 'processing');
+  assert.deepEqual(ios.topics, []);
+  assert.deepEqual(ios.targets, ['iphone']);
+  assert.equal(ios.data.title, 'LDAP');
+  assert.equal(ios.data.image, `changelog:${id('ldap')}`);
+  assert.equal(ios.data.data.slug, 'ldap');
+  assert.equal(ios.data.data.messageId, id('ldap'));
+  assert.equal(ios.data.data.held, undefined);
+  assert.match(ios.data.data.image, /^https:\/\/appwrite\.io\/og\/cover\.jpg\?path=/);
+
+  // Data only: anything FCM shows by itself would keep Beep from counting the push.
+  assert.equal(android.status, 'processing');
+  assert.deepEqual(android.targets, ['pixel']);
+  assert.equal(android.data.title, undefined);
+  assert.equal(android.data.body, undefined);
+  assert.equal(android.data.image, undefined);
+  assert.equal(android.data.tag, undefined);
+  assert.deepEqual(android.data.data, {
+    type: 'changelog',
+    slug: 'ldap',
+    messageId: id('ldap:fcm'),
+    title: 'LDAP',
+    message: 'Sign in with LDAP.',
+    channelId: 'updates',
+    tag: id('ldap'),
+    image: ios.data.data.image,
+  });
 
   await run();
-  assert.equal(pushes().length, 1);
+  assert.equal(pushes().length, 2);
 });
 
 test('a held entry waits while its page is not live', async (t) => {
