@@ -1,7 +1,9 @@
 package io.appwrite.beep.notifications
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
 import expo.modules.notifications.service.NotificationsService
@@ -12,7 +14,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** expo-notifications' receiver, presenting alerts with their urgency icon and counting every push as received. */
+/** expo-notifications' receiver, presenting alerts with their urgency icon and counting every push it can show as received. */
 class AlertNotificationsService : NotificationsService() {
     override fun getPresentationDelegate(context: Context): PresentationDelegate = AlertPresentationDelegate(context)
 
@@ -34,6 +36,9 @@ class AlertNotificationsService : NotificationsService() {
     ) {
         // Notifications the app schedules itself come through here too; only server pushes count.
         val trigger = notification?.notificationRequest?.trigger as? FirebaseNotificationTrigger ?: return
+        if (!showable(context, trigger.getNotificationChannel())) {
+            return
+        }
         val data = trigger.toBundle().getBundle("remoteMessage")?.getBundle("data") ?: return
         val file = File(context.filesDir, "analytics.json")
         if (!file.exists()) {
@@ -70,5 +75,23 @@ class AlertNotificationsService : NotificationsService() {
         } finally {
             connection.disconnect()
         }
+    }
+
+    /**
+     * Whether the push can be shown: a data-only push reaches the app even with its notifications or its channel turned
+     * off, while iOS only runs its notification service extension, which counts receipts there, for a push it may show.
+     */
+    private fun showable(
+        context: Context,
+        channelId: String?,
+    ): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+        if (!manager.areNotificationsEnabled()) {
+            return false
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || channelId == null) {
+            return true
+        }
+        return manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 }

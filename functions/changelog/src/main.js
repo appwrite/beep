@@ -12,10 +12,11 @@ const WINDOW = 2 * 24 * 60 * 60 * 1000;
 const RETENTION = 30 * 24 * 60 * 60 * 1000;
 
 /**
- * Pushes each new Appwrite changelog entry to the Beep devices subscribed to the `changelog` topic. A run that finds a
- * new entry holds its push as a draft; a later run sends it once the entry is still in the feed and its page is live,
- * so the push never names an entry the website isn't serving yet. A push's message ID comes from the entry's slug, so a
- * repeated run gets a 409 instead of sending it twice. The first run only records what is already published, as
+ * Pushes each new Appwrite changelog entry to the Beep devices subscribed to the `changelog` topic, as one push per
+ * platform: iOS gets a push it shows, Android one with data only, so Beep's code runs and counts it as received on both.
+ * A run that finds a new entry holds its pushes as drafts; a later run sends them once the entry is still in the feed
+ * and its page is live, so a push never names an entry the website isn't serving yet. A push's message ID comes from
+ * the entry's slug, so a repeated run gets a 409 instead of sending it twice. The first run only records what is already published, as
  * drafts that are never sent.
  */
 export default async ({ req, res, log, error }) => {
@@ -43,8 +44,8 @@ export default async ({ req, res, log, error }) => {
   const pending = first && recent.length === 0 ? [entries[0]] : recent;
 
   for (const entry of pending) {
-    const id = createHash('md5').update(entry.slug).digest('hex');
-    const existing = await api('GET', `/messaging/messages/${id}`);
+    const ids = { apns: hash(entry.slug), fcm: hash(`${entry.slug}:fcm`) };
+    const existing = await api('GET', `/messaging/messages/${ids.apns}`);
     if (existing.status === 200) {
       // Only a held draft goes out, and only once a later run still finds the entry in the feed and on its page.
       if (existing.body.status !== 'draft' || existing.body.data?.data?.held !== true) {
@@ -54,40 +55,22 @@ export default async ({ req, res, log, error }) => {
         log(`Holding ${entry.slug}: not live on the website yet`);
         continue;
       }
-      const { held, ...data } = existing.body.data.data;
-      const sent = await api('PATCH', `/messaging/messages/push/${id}`, { data, draft: false });
-      if (sent.status !== 200) {
-        throw new Error(`Sending ${entry.slug} returned HTTP ${sent.status}: ${sent.body.message}`);
-      }
+      const targets = await subscribers(api);
+      // Android first: the iOS draft stays held until then, so a run that fails retries the whole entry.
+      await send(api, ids.fcm, targets.fcm, () => android(entry, ids));
+      await send(api, ids.apns, targets.apns);
       log(`Pushed ${entry.slug}`);
       continue;
     }
     // A new entry is held as a draft: the feed can list it while a website deploy is still rolling out, before every
     // visitor is served it, so a push sent now could open an entry the app can't load yet.
-    const cover = first ? '' : await upload(key, id, entry.cover);
-    const created = await api('POST', '/messaging/messages/push', {
-      messageId: id,
-      title: clip(entry.title, 160),
-      body: clip(entry.description || 'Read the update in Beep.', 180),
-      topics: [TOPIC],
-      data: {
-        type: 'changelog',
-        slug: entry.slug,
-        // Push events report it, so analytics can tie a receipt or an open to this message.
-        messageId: id,
-        ...(cover === '' ? {} : { image: image(entry.cover) }),
-        ...(first ? {} : { held: true }),
-      },
-      ...(cover === '' ? {} : { image: `${BUCKET}:${cover}` }),
-      tag: id,
-      channelId: 'updates',
-      priority: 'normal',
-      // Runs the iOS notification service extension, which counts the push as received, even without a cover.
-      mutableContent: true,
-      draft: true,
-    });
-    if (created.status !== 201 && created.status !== 409) {
-      throw new Error(`Push for ${entry.slug} returned HTTP ${created.status}: ${created.body.message}`);
+    const cover = first ? '' : await upload(key, ids.apns, entry.cover);
+    const held = first ? {} : { held: true };
+    for (const message of [ios(entry, ids, cover, held), android(entry, ids, held)]) {
+      const created = await api('POST', '/messaging/messages/push', { ...message, draft: true });
+      if (created.status !== 201 && created.status !== 409) {
+        throw new Error(`Push for ${entry.slug} returned HTTP ${created.status}: ${created.body.message}`);
+      }
     }
     log(`${first ? 'Recorded' : 'Held'} ${entry.slug}`);
   }
@@ -103,6 +86,111 @@ export default async ({ req, res, log, error }) => {
 
   return res.json({ entries: pending.length, first });
 };
+
+/**
+ * The push iOS shows itself. Mutable content runs the notification service extension, which counts the push as
+ * received, even without a cover.
+ */
+function ios(entry, ids, cover, held) {
+  return {
+    messageId: ids.apns,
+    title: clip(entry.title, 160),
+    body: clip(entry.description || 'Read the update in Beep.', 180),
+    data: {
+      type: 'changelog',
+      slug: entry.slug,
+      // Push events report it, so analytics can tie a receipt or an open to this message.
+      messageId: ids.apns,
+      ...(cover === '' ? {} : { image: image(entry.cover) }),
+      ...held,
+    },
+    ...(cover === '' ? {} : { image: `${BUCKET}:${cover}` }),
+    tag: ids.apns,
+    priority: 'normal',
+    mutableContent: true,
+  };
+}
+
+/**
+ * The push Android gets as data only. A title, body, tag, channel or image would make FCM show it without starting
+ * Beep, whose code then never counts it as received, so they travel in the data, where expo-notifications reads the
+ * title, message and channel and Beep downloads the cover itself.
+ */
+function android(entry, ids, held = {}) {
+  return {
+    messageId: ids.fcm,
+    data: {
+      type: 'changelog',
+      slug: entry.slug,
+      messageId: ids.fcm,
+      title: clip(entry.title, 160),
+      message: clip(entry.description || 'Read the update in Beep.', 180),
+      channelId: 'updates',
+      tag: ids.apns,
+      ...(covered(entry) ? { image: image(entry.cover) } : {}),
+      ...held,
+    },
+    priority: 'normal',
+  };
+}
+
+/**
+ * Sends a draft to the devices of its platform, or creates the push for an entry held before it had one. A push that
+ * already went out is left alone, so a retried run sends nothing twice. With no devices, the draft only stops being
+ * held.
+ */
+async function send(api, id, targets, create = null) {
+  const message = await api('GET', `/messaging/messages/${id}`);
+  if (message.status === 200 && message.body.status !== 'draft') {
+    return;
+  }
+  if (message.status !== 200 && (create === null || targets.length === 0)) {
+    return;
+  }
+  const sent =
+    message.status === 200
+      ? await api('PATCH', `/messaging/messages/push/${id}`, {
+          data: unheld(message.body.data.data),
+          topics: [],
+          targets,
+          draft: targets.length === 0,
+        })
+      : await api('POST', '/messaging/messages/push', { ...create(), targets, draft: false });
+  if (sent.status !== 200 && sent.status !== 201) {
+    throw new Error(`Sending ${id} returned HTTP ${sent.status}: ${sent.body.message}`);
+  }
+}
+
+function unheld({ held, ...data }) {
+  return data;
+}
+
+/** The topic's devices by push provider, `apns` or `fcm`. */
+async function subscribers(api) {
+  const targets = { apns: [], fcm: [] };
+  let cursor = null;
+  do {
+    const queries = [
+      { method: 'limit', values: [100] },
+      ...(cursor ? [{ method: 'cursorAfter', values: [cursor] }] : []),
+    ];
+    const page = await api(
+      'GET',
+      `/messaging/topics/${TOPIC}/subscribers?${queries.map((query) => `queries[]=${encodeURIComponent(JSON.stringify(query))}`).join('&')}`,
+    );
+    if (page.status !== 200) {
+      throw new Error(`Listing the ${TOPIC} subscribers returned HTTP ${page.status}: ${page.body.message}`);
+    }
+    for (const subscriber of page.body.subscribers) {
+      const target = subscriber.target;
+      if (target && !target.expired && target.providerId in targets) {
+        targets[target.providerId].push(target.$id);
+      }
+    }
+    cursor = page.body.subscribers.length === 100 ? page.body.subscribers.at(-1).$id : null;
+  } while (cursor);
+  return targets;
+}
 
 /**
  * Deletes messages older than the retention, with their covers. The newest message is always kept: with none left,
@@ -171,12 +259,20 @@ function image(cover) {
   return `${WEBSITE}/og/cover.jpg?path=${encodeURIComponent(cover.slice(WEBSITE.length))}`;
 }
 
+function hash(text) {
+  return createHash('md5').update(text).digest('hex');
+}
+
+function covered(entry) {
+  return typeof entry.cover === 'string' && entry.cover.startsWith(`${WEBSITE}/images/`);
+}
+
 /**
  * Stores the entry's cover in the bucket the push image must come from and returns its file ID. Entries without
  * cover art get none: a generated headline card would only repeat the title.
  */
 async function upload(key, id, cover) {
-  if (typeof cover !== 'string' || !cover.startsWith(`${WEBSITE}/images/`)) {
+  if (!covered({ cover })) {
     return '';
   }
   const response = await fetch(image(cover));
