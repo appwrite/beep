@@ -64,7 +64,8 @@
                 "files.read",
                 "files.write",
                 "messages.read",
-                "messages.write"
+                "messages.write",
+                "subscribers.read"
             ],
             "installationId": "",
             "providerRepositoryId": "",
