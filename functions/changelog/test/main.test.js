@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 process.env.APPWRITE_FUNCTION_API_ENDPOINT = 'https://appwrite.test/v1';
@@ -231,4 +232,39 @@ test('the heartbeat is pinged only after a successful run', async (t) => {
   process.env.HEARTBEAT_URL = 'https://heartbeat.test/ping';
   await assert.rejects(failed.run(), /HTTP 503/);
   assert.ok(!failed.calls.some((call) => call.url.hostname === 'heartbeat.test'));
+});
+
+test('the function key has a scope for every Appwrite call a run makes', async (t) => {
+  const config = JSON.parse(await readFile(new URL('../../../appwrite.config.json', import.meta.url), 'utf8'));
+  const granted = config.functions.find((fn) => fn.$id === 'changelog').scopes;
+  const needed = (method, path) => {
+    const read = method === 'GET';
+    if (path.startsWith('/messaging/topics/') && path.includes('/subscribers')) {
+      return read ? 'subscribers.read' : 'subscribers.write';
+    }
+    if (path.startsWith('/messaging/messages')) {
+      return read ? 'messages.read' : 'messages.write';
+    }
+    if (path.startsWith('/storage/buckets/')) {
+      return read ? 'files.read' : 'files.write';
+    }
+    throw new Error(`No scope known for ${method} ${path}`);
+  };
+  const old = (key, age) => ({ $id: key, $createdAt: new Date(Date.now() - age).toISOString(), status: 'sent' });
+  const { run, calls } = fixture(t, {
+    entries: [{ slug: 'ldap', title: 'LDAP', date: date(0), cover }],
+    messages: [old('earlier', 0), old('older', 70 * day), old('oldest', 80 * day)],
+    devices: [{ $id: 'iphone', providerId: 'apns', expired: false }],
+  });
+
+  // Hold, then push and prune: every kind of call the function makes.
+  await run();
+  await run();
+  const used = calls
+    .filter((call) => call.url.hostname === 'appwrite.test')
+    .map((call) => needed(call.method, call.url.pathname.replace('/v1', '')));
+  assert.ok(used.includes('subscribers.read'));
+  for (const scope of new Set(used)) {
+    assert.ok(granted.includes(scope), `appwrite.config.json does not grant the changelog function ${scope}`);
+  }
 });
