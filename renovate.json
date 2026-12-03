@@ -26,6 +26,11 @@
       "matchPackageNames": ["eslint", "typescript", "react-native-skia"],
       "matchUpdateTypes": ["major"],
       "enabled": false
+    },
+    {
+      "description": "@expo/plist under @bacons/xcode calls parseFromString without a mime type, which xmldom 0.9 rejects, so iOS prebuild fails.",
+      "matchPackageNames": ["@xmldom/xmldom"],
+      "allowedVersions": "<0.9.0"
     }
   ]
 }
