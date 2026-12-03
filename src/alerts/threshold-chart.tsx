@@ -20,8 +20,8 @@ import { ceiling } from '@/charts/usage-chart';
 import type { Point } from '@/usage/series';
 import { usePalette } from '@/theme/use-palette';
 
-const axisFont = require('@/assets/fonts/AeonikPro-Regular.ttf');
-const labelFont = require('@/assets/fonts/AeonikPro-Medium.ttf');
+const axisFont = require('@/assets/fonts/Inter-Regular.ttf');
+const labelFont = require('@/assets/fonts/Inter-Medium.ttf');
 
 const height = 170;
 /** Room above the top gridline for its value, and below the plot for the dates. */
