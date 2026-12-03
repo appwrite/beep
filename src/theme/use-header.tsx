@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-/** Native stack header options: Aeonik Pro titles in the foreground colour; controls take the theme's pink. */
+/** Native stack header options: Inter titles in the foreground colour; controls take the theme's pink. */
 export function useHeader({ sides = false }: { sides?: boolean } = {}) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();

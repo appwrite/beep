@@ -1,4 +1,11 @@
-type Call = { method: string; path: string; search: string; body: unknown };
+type Call = {
+  method: string;
+  host: string;
+  path: string;
+  search: string;
+  body: unknown;
+  headers: Record<string, string>;
+};
 type Reply = { status?: number; body: unknown };
 type Route = (call: Call) => Reply | undefined;
 
@@ -9,9 +16,11 @@ export function fakeServer(route: Route) {
     const url = new URL(String(input));
     const call: Call = {
       method: init?.method ?? 'GET',
+      host: url.host,
       path: url.pathname.replace('/v1', ''),
       search: url.search,
       body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
+      headers: Object.fromEntries(new Headers(init?.headers).entries()),
     };
     calls.push(call);
     const reply = route(call) ?? { status: 404, body: { message: 'Not found', code: 404, type: 'not_found' } };

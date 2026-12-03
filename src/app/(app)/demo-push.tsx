@@ -7,9 +7,9 @@ import { formatComparison } from '@/alerts/format';
 import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
 import { type Alert, isBudget, projectOf } from '@/alerts/model';
 import { isProbe, probeLabel, probeTarget } from '@/alerts/probe';
-import { severityLabels, severityOf } from '@/alerts/severity';
+import { type Severity, severityLabels, severityOf } from '@/alerts/severity';
 import { demo } from '@/appwrite/client';
-import { categories } from '@/push/actions';
+import { categories } from '@/push/categories';
 import { channels } from '@/push/channels';
 import { mockOrganizations } from '@/organizations/mock';
 
@@ -51,13 +51,21 @@ export default function DemoPush() {
         },
         // iOS reads a server push's category from the service extension, which local notifications skip; on Android
         // the presentation delegate adds it to both.
-        ...(Platform.OS === 'ios' ? { categoryIdentifier: resolved ? categories.resolved : categories.firing } : {}),
+        ...(Platform.OS === 'ios' ? { categoryIdentifier: category(resolved, severityOf(alert)) } : {}),
       },
       trigger: Platform.OS === 'android' ? { channelId: channels.alerts } : null,
     }).catch((error: Error) => console.warn('Demo push failed:', error.message));
   }, [alertId, status]);
 
   return <Redirect href="/" />;
+}
+
+/** The buttons the service extension gives a server push of this status and level. */
+function category(resolved: boolean, severity: Severity): string {
+  if (resolved) {
+    return categories.resolved;
+  }
+  return severity === 'critical' ? categories.critical : categories.firing;
 }
 
 /** The server's wording for a probe's push: `The HTTP check of https://… failed: unexpected status code (503).` */

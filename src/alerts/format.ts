@@ -173,10 +173,9 @@ export function formatRoles(roles: string[]): string {
     .join(', ');
 }
 
-/** When a monitor fires: `fires above 150 GB`, `fires at 75%`. */
-export function formatTrigger(monitor: Monitor): string {
-  const condition = conditionOf(monitor);
-  return `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
+/** `fires above`, `fires at or below`: when a comparison fires, before its threshold. */
+export function triggerOf(comparator: Comparator): string {
+  return triggers[comparator];
 }
 
 /** `24 hours`, `7 days`, `30 minutes` */
@@ -205,7 +204,7 @@ export function formatWatched(monitor: Monitor): string {
 export function formatReading(monitor: Monitor): string {
   const condition = conditionOf(monitor);
   const threshold = `${triggers[condition.comparator]} ${formatValue(condition, condition.threshold)}`;
-  if (monitor.value === null) {
+  if (monitor.value == null) {
     return threshold;
   }
   const value = formatValue(condition, monitor.value);

@@ -4,30 +4,32 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
-import { getAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
-import { Baseline } from '@/alerts/baseline';
+import { muteMonitor, unmuteMonitor } from '@/alerts/api';
 import {
-  comparatorSymbol,
   formatAgo,
   formatDateTime,
   formatAcknowledger,
   formatDuration,
   formatValue,
   metricLabel,
-  outlasts,
   ratio,
 } from '@/alerts/format';
 import { AlertHistory } from '@/alerts/history';
-import { type Alert, isBudget, projectOf } from '@/alerts/model';
+import { type Alert, findMonitor, isBudget, projectOf } from '@/alerts/model';
 import { formatCode, formatLatency, isProbe, type ProbeType, resultLabel } from '@/alerts/probe';
 import { ProbeCheck } from '@/alerts/probe-check';
 import { severityOf } from '@/alerts/severity';
-import { alertsQuery, monitorsQuery } from '@/alerts/queries';
+import { ThresholdLine } from '@/alerts/threshold-line';
+import { alertQuery, alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { useProjectNames } from '@/projects/use-names';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, isTrusted } from '@/appwrite/urls';
 import { Button } from '@/components/button';
+import { AlertEscalationSection } from '@/escalations/alert-escalation';
+import { escalationOf, formatEffect } from '@/escalations/model';
+import { escalationsQuery } from '@/escalations/queries';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -48,37 +50,42 @@ export default function AlertDetail() {
   const palette = usePalette();
   const layout = useLayout();
   const params = useLocalSearchParams<Params>();
-  const { organization } = useOrganization();
+  const { organization, organizations, select } = useOrganization();
   const organizationId = params.organizationId || organization?.$id || '';
+  // A push for another organization’s alert switches the app to it, once, so the list under the alert and the other
+  // tabs show the alert’s organization. A later switch by hand is kept.
+  const followed = useRef('');
+  useEffect(() => {
+    const target = params.organizationId ?? '';
+    if (target === '' || followed.current === target || !organizations.some((entry) => entry.$id === target)) {
+      return;
+    }
+    followed.current = target;
+    if (target !== organization?.$id) {
+      select(target);
+    }
+  }, [params.organizationId, organizations, organization, select]);
   const client = useQueryClient();
-  // The list usually has it already, so the screen opens filled in and the read below only refreshes it.
-  const [alert, setAlert] = useState<Alert | null>(
-    () =>
-      client.getQueryData(alertsQuery(organizationId || null).queryKey)?.find((entry) => entry.$id === params.id) ??
-      null,
-  );
-  const [error, setError] = useState<string | null>(null);
+  const key = alertQuery(organizationId, params.id).queryKey;
+  // The list usually has it already, so the screen opens filled in and the read only refreshes it. The read runs again
+  // whenever the organization's alerts are refreshed, as after acknowledging here, from a menu or from a push.
+  const read = useQuery({
+    ...alertQuery(organizationId, params.id),
+    placeholderData: () =>
+      client.getQueryData(alertsQuery(organizationId || null).queryKey)?.find((entry) => entry.$id === params.id),
+  });
+  const alert = read.data ?? null;
+  const error = read.error?.message ?? null;
   const [muting, setMuting] = useState(false);
   // Muted from the push's button, the notification that said so leads here with Undo.
   const [muted, setMuted] = useState(params.outcome === 'muted');
   const monitors = useQuery(monitorsQuery(organizationId || null));
   const names = useProjectNames(organizationId || null);
-  // Counts changes made on this screen, so a read that started before one can't undo it when it lands.
-  const changes = useRef(0);
-
-  useEffect(() => {
-    if (organizationId === '') {
-      return;
-    }
-    const started = changes.current;
-    getAlert(organizationId, params.id)
-      .then((loaded) => {
-        if (changes.current === started) {
-          setAlert(loaded);
-        }
-      })
-      .catch((caught: Error) => setError(caught.message));
-  }, [organizationId, params.id]);
+  // Only an escalating alert needs the organization's escalations, for the name and steps of its own.
+  const escalations = useQuery({
+    ...escalationsQuery(organizationId || null),
+    enabled: organizationId !== '' && !!read.data?.escalationId,
+  });
 
   if (alert === null) {
     return (
@@ -92,19 +99,26 @@ export default function AlertDetail() {
   const budget = isBudget(alert);
   const project = projectOf(alert);
   const location = budget ? 'Organization budget' : alert.projectName || names.get(project) || project;
+  // A link can carry any address, so only one on Appwrite's own hosts is opened.
   const link =
-    params.url ||
+    (params.url && isTrusted(params.url) ? params.url : '') ||
     (budget ? `${consoleUrl}/organization-${organizationId}/billing` : `${consoleUrl}/organization-${organizationId}`);
   const fill = Math.min(ratio(alert, alert.value), 1.25) / 1.25;
-  const monitor = monitors.data?.find((entry) => entry.$id === alert.monitorId);
+  const monitor = findMonitor(monitors.data, alert.monitorId, project);
   const probe = isProbe(alert);
   // The code the target answered with lives on the monitor, so it's only this alert's while the same failure fires.
   const code = firing && monitor?.result === alert.result ? formatCode(alert.type, monitor?.code) : '';
+  const escalation = escalationOf(alert);
+  const effect =
+    escalation === null
+      ? null
+      : formatEffect(escalation, escalations.data?.find((entry) => entry.$id === escalation.escalationId)?.steps);
 
-  // The list shows the same alert, so it changes with this screen.
+  // The list shows the same alert, so it changes with this screen. A read already on its way would undo the change
+  // when it lands, so it's dropped; the acknowledgement asks for a fresh one once the server has answered.
   function change(next: Alert) {
-    changes.current += 1;
-    setAlert(next);
+    void client.cancelQueries({ queryKey: key, exact: true });
+    client.setQueryData(key, next);
     client.setQueryData(alertsQuery(organizationId).queryKey, (list) =>
       list?.map((entry) => (entry.$id === next.$id ? next : entry)),
     );
@@ -162,8 +176,6 @@ export default function AlertDetail() {
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
       </View>
 
-      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} />
-
       {probe ? (
         // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
         <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
@@ -186,12 +198,21 @@ export default function AlertDetail() {
           <Text style={[styles.label, { color: palette.foreground.secondary }]}>
             {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
           </Text>
-          <Text style={[styles.value, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
+          <Text
+            style={[
+              styles.value,
+              {
+                color: !firing
+                  ? palette.foreground.primary
+                  : budget
+                    ? palette.severity.warning.foreground
+                    : palette.foreground.error,
+              },
+            ]}>
             {formatValue(alert, alert.value)}
           </Text>
           <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            {comparatorSymbol(alert)} {formatValue(alert, alert.threshold)} threshold · peak{' '}
-            {formatValue(alert, alert.peak)}
+            peak {formatValue(alert, alert.peak)}
           </Text>
           <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
             <View
@@ -199,25 +220,32 @@ export default function AlertDetail() {
                 styles.fill,
                 {
                   width: `${fill * 100}%`,
-                  backgroundColor: firing ? palette.foreground.error : palette.foreground.tertiary,
+                  backgroundColor: !firing
+                    ? palette.foreground.tertiary
+                    : budget
+                      ? palette.chart.severity.warning
+                      : palette.foreground.error,
                 },
               ]}
             />
             <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
           </View>
+          <ThresholdLine
+            monitor={monitor}
+            alert={alert}
+            status={monitors.status}
+            organizationId={organizationId}
+            path="/alerts/:id"
+          />
         </View>
       )}
 
       {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
 
-      {monitor !== undefined && outlasts(alert, monitor) && (
-        <Baseline
-          alert={alert}
-          monitor={monitor}
-          organizationId={organizationId}
-          onAdjust={() => router.push({ pathname: '/threshold', params: { organizationId, monitorId: monitor.$id } })}
-        />
-      )}
+      {/* What fired comes first; then taking it on, and who else hears about it. */}
+      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
+
+      <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
 
       {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 
@@ -229,8 +257,8 @@ export default function AlertDetail() {
           <Row title="Acknowledged" value={`${formatAcknowledger(alert)}, ${formatDateTime(alert.acknowledgedAt)}`} />
         )}
         {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
-        {alert.resolvedAt !== null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
-        {alert.resolvedAt !== null && (
+        {alert.resolvedAt != null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
+        {alert.resolvedAt != null && (
           <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
         )}
         <Row title="Announced" value={alert.notifications === 1 ? 'Once' : `${alert.notifications} times`} />

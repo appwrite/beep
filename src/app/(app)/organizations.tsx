@@ -42,6 +42,16 @@ export default function Organizations() {
           />
         ))}
       </Section>
+      {organization !== null && (
+        <Section title={organization.name}>
+          <Row
+            title="Escalations"
+            subtitle="Who an alert notifies, step by step"
+            icon={{ android: 'campaign', ios: 'person.3.sequence' }}
+            onPress={() => router.push('/escalations')}
+          />
+        </Section>
+      )}
     </ScrollView>
   );
 }
@@ -49,5 +59,6 @@ export default function Organizations() {
 const styles = StyleSheet.create({
   content: {
     padding: space.l,
+    gap: space.xxl,
   },
 });

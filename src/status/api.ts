@@ -1,8 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 
 import { demo } from '@/appwrite/client';
-
-export const statusPage = 'https://appwrite.online';
+import { statusPage } from '@/appwrite/urls';
 
 export type Incident = { id: string; title: string; startedAt: string };
 

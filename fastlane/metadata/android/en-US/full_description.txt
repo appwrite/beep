@@ -1,14 +1,15 @@
 Beep is the Appwrite Cloud companion for monitoring and on call. See what's firing, how each project is doing and what's new in Appwrite, and get a push alert the moment a monitor fires.
 
+• Setup on first launch: pick the organizations and projects to watch, turn on notifications and critical alerts, and send yourself a test alert to see it get through.
 • Alerts: firing, acknowledged and resolved alerts per organization, from usage and budget monitors and from HTTP, DNS, TCP and SMTP uptime checks, with the reading against its threshold.
+• Open a monitor to see what it watches, or adjust its threshold from an alert.
 • Push notifications when an alert fires and when it resolves, with Acknowledge, Snooze and Mute buttons that work without opening the app.
 • Critical alerts: monitors your team marks critical ring at alarm volume, even on silent, and in Do Not Disturb once you allow it.
 • Acknowledge an incident so your team knows someone has it, or snooze an organization's pushes while you handle it.
+• Escalations: see who else gets notified if nobody acknowledges, give a monitor an escalation, and edit your organization's escalations step by step.
 • Home: what's firing, Appwrite Cloud's status, how often alerts fired over two weeks, the projects that need a look and the latest update. On a tablet or an open foldable it becomes a dashboard.
 • Projects: bandwidth, requests, storage, function executions and compute usage over 24 hours, 7 days or 30 days.
-• Updates: the Appwrite changelog and any ongoing Cloud incidents and status updates.
+• Updates: the Appwrite changelog and any ongoing Cloud incidents and status updates, with an optional push for each new product update.
 • Settings saved on your account: mute organizations and projects, and turn resolved pushes off.
 
 Sign in with your Appwrite Cloud console account: GitHub, Google, or email and password, with multi-factor authentication.
-
-Beep is for monitoring, alerts and triage of your Appwrite backend. Everything else stays in the Appwrite console.

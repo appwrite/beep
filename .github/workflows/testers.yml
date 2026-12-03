@@ -1,6 +1,6 @@
 name: Testers
 
-# Lists the TestFlight testers of every group, after inviting or removing the given emails.
+# Reports the tester count after applying any requested invitations and removals.
 on:
   workflow_dispatch:
     inputs:
@@ -29,6 +29,3 @@ jobs:
       - run: node .github/scripts/testers.mjs
         env:
           ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
-          INVITE: ${{ inputs.invite }}
-          REMOVE: ${{ inputs.remove }}
-          GROUP: ${{ inputs.group }}

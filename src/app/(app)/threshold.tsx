@@ -7,7 +7,7 @@ import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { thresholdChange } from '@/alerts/api';
 import { formatShort, formatValue, scaleOf } from '@/alerts/format';
-import { conditionOf } from '@/alerts/model';
+import { conditionOf, findMonitor } from '@/alerts/model';
 import { monitorHistoryQuery, monitorsQuery } from '@/alerts/queries';
 import { nudge, snap, suggest } from '@/alerts/threshold';
 import { ThresholdChart } from '@/alerts/threshold-chart';
@@ -19,21 +19,28 @@ import { trim } from '@/usage/format';
 import { fonts, radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-type Params = { organizationId: string; monitorId: string };
+type Params = {
+  organizationId: string;
+  monitorId: string;
+  projectId?: string;
+  /** `1` from an alert that outlasted its monitor's window: open on a value that would have stayed quiet all week. */
+  suggest?: string;
+};
 
 const android = Platform.OS === 'android';
 
 /**
- * Changes a usage monitor's threshold from its alert, in a sheet sized to its content. It opens on a value that would
- * have stayed quiet all last week; the number, − and +, and the line on the chart all change it. Only the threshold
- * changes: the window, severity and who hears about it stay as they are.
+ * Changes a usage monitor's threshold, in a sheet sized to its content. It opens on the current threshold, or, for an
+ * alert that outlasted its window, on a value that would have stayed quiet all last week: on a fresh alert that week
+ * holds the spike itself, and the suggestion would silence it. The number, − and +, and the line on the chart all
+ * change it. Only the threshold changes: the window, severity and who hears about it stay as they are.
  */
 export default function Threshold() {
   const palette = usePalette();
-  const { organizationId, monitorId } = useLocalSearchParams<Params>();
+  const { organizationId, monitorId, projectId, suggest: suggesting } = useLocalSearchParams<Params>();
   const monitors = useQuery(monitorsQuery(organizationId));
   const projects = useQuery(projectsQuery(organizationId));
-  const monitor = monitors.data?.find((entry) => entry.$id === monitorId);
+  const monitor = findMonitor(monitors.data, monitorId, projectId);
   const project = projects.data?.find((entry) => entry.id === monitor?.projectId) ?? null;
   const history = useQuery(monitorHistoryQuery(project, monitor));
   const update = useMonitorUpdate(organizationId);
@@ -46,7 +53,9 @@ export default function Threshold() {
   const points = history.data ?? [];
   const current = condition?.threshold ?? 0;
   const suggested =
-    condition === null || history.data === undefined ? current : suggest(points, condition.comparator, current);
+    condition === null || history.data === undefined || suggesting !== '1'
+      ? current
+      : suggest(points, condition.comparator, current);
   const value = picked ?? suggested;
   // The unit the number is typed in holds still while it changes, so 950 MB going up reads 1,000 MB, not 1 GB.
   const scale = useMemo(
@@ -59,7 +68,11 @@ export default function Threshold() {
     return (
       <View style={[styles.sheet, { backgroundColor: palette.background.default }]}>
         <Text style={[styles.from, { color: palette.foreground.tertiary }]}>
-          {monitors.isError ? monitors.error.message : 'Loading monitor…'}
+          {monitors.isError
+            ? monitors.error.message
+            : monitors.isSuccess
+              ? 'This monitor no longer exists.'
+              : 'Loading monitor…'}
         </Text>
       </View>
     );

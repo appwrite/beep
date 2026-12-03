@@ -10,16 +10,21 @@ name: Projects
 - extendedWaitUntil:
     visible: checkout-api.*
     timeout: 10000
-# The demo list runs past the screen, so it offers a search. Android puts it behind a header button.
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: Search projects
-      - inputText: checkout
-      - extendedWaitUntil:
-          notVisible: storefront-prod.*
-          timeout: 5000
+# Search and the same Filters sheet as Alerts: a region narrows the list, and the search narrows it further.
+- tapOn: Filters
+- tapOn: .*New York
+- tapOn: Show 1 project
+- assertVisible: Filters, 1 on
+- assertNotVisible: storefront-prod.*
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: Show \d+ projects
+- tapOn: Search projects
+- inputText: checkout
+- extendedWaitUntil:
+    notVisible: storefront-prod.*
+    timeout: 5000
+- hideKeyboard
 - tapOn: checkout-api.*
 - extendedWaitUntil:
     visible: .*previous 24h

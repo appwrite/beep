@@ -19,6 +19,9 @@
       "bundleIdentifier": "io.appwrite.beep",
       "supportsTablet": true,
       "associatedDomains": ["webcredentials:appwrite.io"],
+      "entitlements": {
+        "com.apple.security.application-groups": ["group.io.appwrite.beep"]
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportedInterfaceOrientations~ipad": [
@@ -48,22 +51,22 @@
         {
           "ios": {
             "fonts": [
-              "./assets/fonts/AeonikPro-Regular.ttf",
-              "./assets/fonts/AeonikPro-Medium.ttf",
+              "./assets/fonts/Inter-Regular.ttf",
+              "./assets/fonts/Inter-Medium.ttf",
               "./assets/fonts/SourceCodePro-Regular.ttf"
             ]
           },
           "android": {
             "fonts": [
               {
-                "fontFamily": "Aeonik Pro",
+                "fontFamily": "Inter",
                 "fontDefinitions": [
                   {
-                    "path": "./assets/fonts/AeonikPro-Regular.ttf",
+                    "path": "./assets/fonts/Inter-Regular.ttf",
                     "weight": 400
                   },
                   {
-                    "path": "./assets/fonts/AeonikPro-Medium.ttf",
+                    "path": "./assets/fonts/Inter-Medium.ttf",
                     "weight": 500
                   }
                 ]
@@ -135,7 +138,10 @@
       "package": "io.appwrite.beep",
       "blockedPermissions": [
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING"
+        "android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
