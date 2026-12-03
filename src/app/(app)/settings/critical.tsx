@@ -18,7 +18,7 @@ const details: Record<Critical, string> = {
     ? 'Critical monitors ring this phone like an alarm, on silent and in Do Not Disturb.'
     : `Critical monitors ring this ${deviceName} on silent, in Do Not Disturb and in Sleep.`,
   available: android
-    ? 'Critical monitors ring on silent once Beep can send notifications. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
+    ? 'Critical monitors ring on silent once Beep can send notifications. Allow Do Not Disturb access for Beep so they ring in Do Not Disturb too.'
     : `${systemName} asks once. Allow critical alerts so critical monitors can ring through silent mode and Focus.`,
   off: android
     ? 'Notifications or the Critical alerts channel are off for Beep. Turn them on in Android Settings.'
@@ -29,7 +29,7 @@ const details: Record<Critical, string> = {
 
 const steps = android
   ? [
-      { title: '2. Let them override Do Not Disturb', subtitle: 'Android asks you to switch it on for the channel' },
+      { title: '2. Let them override Do Not Disturb', subtitle: 'Allow Do Not Disturb access for Beep' },
       { title: '3. Set the volume', subtitle: 'They ring at your alarm volume' },
     ]
   : [
@@ -110,7 +110,7 @@ export default function CriticalSetup() {
       <View style={styles.actions}>
         {critical === 'available' && android && (
           <Text style={[styles.hint, { color: palette.foreground.tertiary }]}>
-            Android opens the channel’s settings. Scroll down to “Override Do Not Disturb” and switch it on.
+            Android opens Do Not Disturb access. Find Beep in the list and switch it on.
           </Text>
         )}
         {critical === 'available' && (

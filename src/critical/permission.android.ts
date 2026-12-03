@@ -8,7 +8,8 @@ import { channels, createChannels } from '@/push/channels';
 /**
  * Android. Critical pushes arrive on the `critical` channel, which rings on the alarm stream, so it
  * plays with the ringer on silent. Breaking through Do Not Disturb takes the channel's "Override Do Not
- * Disturb" switch, which only the person can turn on:
+ * Disturb" switch. Some phones, such as Samsung's, leave that switch out of the channel's page, so the app asks for
+ * Do Not Disturb access instead: with it, Android lets the app set the switch when it creates its channels.
  * - `allowed`: the channel is on and overrides Do Not Disturb.
  * - `available`: the channel is on but doesn't override Do Not Disturb yet, or notifications haven't been asked for.
  * - `off`: the person refused notifications, or turned them or the channel off.
@@ -25,6 +26,9 @@ export async function getCritical(): Promise<Critical> {
   if (status !== 'granted') {
     return status === 'denied' && !canAskAgain ? 'off' : 'available';
   }
+  // Sets the override once the person grants Do Not Disturb access; Android ignores it without that access, and
+  // keeps the person's choice once they've changed the switch themselves.
+  await createChannels();
   const channel = await Notifications.getNotificationChannelAsync(channels.critical);
   if (channel === null) {
     return 'available';
@@ -35,14 +39,14 @@ export async function getCritical(): Promise<Critical> {
   return channel.bypassDnd ? 'allowed' : 'available';
 }
 
-/** Asks for notifications if needed, then opens the critical channel's settings for the override switch. */
+/** Asks for notifications if needed, then opens Android's Do Not Disturb access list for Beep's switch. */
 export async function requestCritical(): Promise<Critical> {
   await createChannels();
   const { status } = await Notifications.requestPermissionsAsync();
   if (status !== 'granted') {
     return 'off';
   }
-  await openSettings();
+  await Linking.sendIntent('android.settings.NOTIFICATION_POLICY_ACCESS_SETTINGS');
   return getCritical();
 }
 

@@ -12,7 +12,7 @@ const android = Platform.OS === 'android';
 
 /**
  * Critical alerts, a separate ask once notifications are allowed. iOS asks in its own sheet; Android opens the
- * critical channel's settings for its "Override Do Not Disturb" switch, and carries on once it's on.
+ * Do Not Disturb access list for Beep's switch, and carries on once the critical channel overrides Do Not Disturb.
  */
 export default function SetupCritical() {
   const [critical, setCritical] = useState<Critical | null>(null);
@@ -53,7 +53,7 @@ export default function SetupCritical() {
       title="Ring for what matters"
       body={
         android
-          ? 'Monitors your team sets to Critical ring on silent, at alarm volume, once Beep can send notifications. Turn on “Override Do Not Disturb” for the Critical alerts channel so they ring in Do Not Disturb too.'
+          ? 'Monitors your team sets to Critical ring on silent, at alarm volume, once Beep can send notifications. Allow Do Not Disturb access for Beep so they ring in Do Not Disturb too.'
           : `Monitors your team sets to Critical can ring this ${deviceName} on silent, in Do Not Disturb and in Sleep. Everything else stays a normal notification. ${systemName} asks once.`
       }
       actions={
