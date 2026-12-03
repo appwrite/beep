@@ -14,13 +14,13 @@ gh release create 0.2.0 --generate-notes
 
 [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) still holds the signing credentials and build numbers.
 
-| Workflow                                              | Use                                                                                    |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [`update.yml`](../.github/workflows/update.yml)       | Over-the-air JavaScript fix: `-f channel=production -f message='Fix the timeline'`     |
-| [`play.yml`](../.github/workflows/play.yml)           | Move a version to another Play track without rebuilding, or `-f track=listing`         |
-| [`app-store.yml`](../.github/workflows/app-store.yml) | Send a TestFlight build for App Store review: `-f version=0.13.1 -f notes='Bug fixes'` |
-| [`rollout.yml`](../.github/workflows/rollout.yml)     | Daily: widen a staged Play rollout from 20% to 50% to 100%                             |
-| [`testers.yml`](../.github/workflows/testers.yml)     | Count, invite or remove TestFlight testers (roster in App Store Connect)               |
+| Workflow                                              | Use                                                                                                                           |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`update.yml`](../.github/workflows/update.yml)       | Over-the-air JavaScript fix: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'`                 |
+| [`play.yml`](../.github/workflows/play.yml)           | Move a version to another Play track without rebuilding, or `gh workflow run play.yml -f track=listing` for the store listing |
+| [`app-store.yml`](../.github/workflows/app-store.yml) | Send a TestFlight build for App Store review: `gh workflow run app-store.yml -f version=0.13.1 -f notes='Bug fixes'`          |
+| [`rollout.yml`](../.github/workflows/rollout.yml)     | Daily: widen a staged Play rollout from 20% to 50% to 100%                                                                    |
+| [`testers.yml`](../.github/workflows/testers.yml)     | Count, invite or remove TestFlight testers (roster in App Store Connect)                                                      |
 
 | Secret or variable          | What it does                                                                          |
 | --------------------------- | ------------------------------------------------------------------------------------- |
