@@ -137,3 +137,7 @@ Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICE
 iOS entitlements are committed in `ios-entitlements/`, and CI fails when the app's config no longer produces them: run `.github/scripts/entitlements.sh` and commit the result. EAS turns capabilities on for each bundle ID when it builds, but it can't assign an App Group, iCloud container or Merchant ID. Register a new one under [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and tick it on every bundle ID whose entitlements list it (`io.appwrite.beep`, `io.appwrite.beep.notification-service`, …) before tagging a release, or the iOS build fails to sign.
 
 Store listings live in `fastlane/metadata`: `android` is sent with `play.yml -f track=listing`, and the App Store listing text and support URL in `ios` go out with each App Store submission. The banner is rendered from [`docs/banner.html`](docs/banner.html), and the App Store and Google Play images from [`docs/store.html`](docs/store.html): Google Play's are in `fastlane/metadata/android`, and the App Store's in `fastlane/screenshots`, which no lane uploads yet.
+
+## Font licenses
+
+Source Code Pro is distributed under the SIL Open Font License 1.1. The [font notices](assets/fonts/licenses.json) are also available offline in Settings → About → Font licenses.
