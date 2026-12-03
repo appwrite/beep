@@ -136,6 +136,7 @@
     },
     "android": {
       "package": "io.appwrite.beep",
+      "permissions": ["android.permission.ACCESS_NOTIFICATION_POLICY"],
       "blockedPermissions": [
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING",

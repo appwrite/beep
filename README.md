@@ -72,7 +72,7 @@ flowchart LR
 
 **iOS**: `plugins/critical-alerts.js` adds the critical alerts entitlement, which Apple grants per app. Until it's granted, the plugin stays disabled in `app.json` and critical pushes arrive as normal ones. Once granted, enable it on the App ID, set `enabled: true` and regenerate the profile with `eas credentials`.
 
-**Android**: pushes name a channel. `alerts` is high importance with the default sound; `critical` is max importance on the alarm stream. Ringing in Do Not Disturb needs the channel's **Override Do Not Disturb** switch, which the app links to.
+**Android**: pushes name a channel. `alerts` is high importance with the default sound; `critical` is max importance on the alarm stream. Ringing in Do Not Disturb needs the channel's **Override Do Not Disturb** switch. Some phones, such as Samsung's, leave it out of the channel's page, so the app asks for Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`) instead, which lets it set the switch when it creates its channels.
 
 ## Tests
 
