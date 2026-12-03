@@ -8,11 +8,10 @@ Beep is an Expo app and needs a development build; Expo Go won't work.
 
 ```sh
 npm install
-npm run ios       # or: npm run android
-EXPO_PUBLIC_DEMO=1 npm start
+EXPO_PUBLIC_DEMO=1 npm run ios   # or: npm run android
 ```
 
-`EXPO_PUBLIC_DEMO=1` signs in to a sample account with sample data, so you don't need an Appwrite Cloud account or server. See the [README](README.md#run) for the other variables.
+The first run builds the app and starts Metro; later, `EXPO_PUBLIC_DEMO=1 npm start` is enough. `EXPO_PUBLIC_DEMO=1` signs in to a sample account with sample data, so you don't need an Appwrite Cloud account or server. See the [README](README.md#run) for the other variables.
 
 ## Before you open a pull request
 
