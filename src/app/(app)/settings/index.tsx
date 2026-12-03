@@ -278,6 +278,7 @@ export default function Settings() {
 
       <Section title="About">
         <Row title="Version" value={version} />
+        <Row title="Font licenses" onPress={() => router.push('/settings/font-licenses')} />
       </Section>
     </ScrollView>
   );
