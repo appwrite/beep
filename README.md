@@ -140,4 +140,4 @@ Store listings live in `fastlane/metadata`: `android` is sent with `play.yml -f 
 
 ## Font licenses
 
-Source Code Pro is distributed under the SIL Open Font License 1.1. The [font notices](assets/fonts/licenses.json) are also available offline in Settings → About → Font licenses.
+[Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) and Source Code Pro are distributed under the SIL Open Font License 1.1. The [font notices](assets/fonts/licenses.json) are also available offline in Settings → About → Font licenses.
