@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in Beep doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Alerts
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Beep version
+      description: Settings → About
+      placeholder: 0.13.1 (42)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      placeholder: iPhone 16, iOS 26.1
+    validations:
+      required: true
