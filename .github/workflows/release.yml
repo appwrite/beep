@@ -27,6 +27,16 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Google Play takes at most 500 characters of "What's new", so longer notes stop the release before any build.
+      - name: Check the release notes fit Google Play
+        env:
+          NOTES: ${{ vars.RELEASE_NOTES }}
+        run: |
+          length=$(printf '%s' "$NOTES" | wc -m)
+          if [ "$length" -gt 500 ]; then
+            echo "::error::RELEASE_NOTES is $length characters; Google Play allows 500."
+            exit 1
+          fi
 
   release:
     name: Create the release
@@ -84,7 +94,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         if: matrix.platform == 'android'
         with:
           # The action's default also asks for 'tools', which the SDK repository no longer offers.
@@ -118,6 +128,21 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
+      # With an App Store Connect key, EAS signs in to Apple and syncs capabilities (such as the app group) onto the
+      # bundle IDs, regenerating provisioning profiles that lack them. Without one it skips that and the archive fails.
+      - name: Sign in to Apple
+        if: matrix.platform == 'ios'
+        env:
+          ASC_API_KEY: ${{ secrets.ASC_API_KEY }}
+        run: |
+          printf '%s\n' "$ASC_API_KEY" > "$RUNNER_TEMP/asc.p8"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_KEY_ID=$(jq -r .submit.testflight.ios.ascApiKeyId eas.json)"
+            echo "EXPO_ASC_ISSUER_ID=$(jq -r .submit.testflight.ios.ascApiKeyIssuerId eas.json)"
+            echo 'EXPO_APPLE_TEAM_ID=GWZ23QTYB5'
+            echo 'EXPO_APPLE_TEAM_TYPE=COMPANY_OR_ORGANIZATION'
+          } >> "$GITHUB_ENV"
       - name: Build
         run: eas build --platform ${{ matrix.platform }} --profile ${{ matrix.profile }} --local --non-interactive --output "$RUNNER_TEMP/beep.${{ matrix.artifact }}"
       - name: Submit to TestFlight
@@ -138,17 +163,21 @@ jobs:
         env:
           BUNDLE_GEMFILE: fastlane/Gemfile
         with:
-          ruby-version: '3.3'
+          ruby-version: '4.0'
           bundler-cache: true
       # Internal testing needs no review, so the release goes straight to testers. Set the PLAY_RELEASE_STATUS
       # repository variable to draft to roll releases out by hand in the Play Console instead.
+      # "What's new" uses the same RELEASE_NOTES variable as the App Store, and stays with the release when it's promoted.
       - name: Upload to Google Play
         if: matrix.profile == 'production'
         env:
           BUNDLE_GEMFILE: fastlane/Gemfile
           SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_STORE_JSON_KEY }}
           SUPPLY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          NOTES: ${{ vars.RELEASE_NOTES || 'Bug fixes and improvements.' }}
         run: |
+          mkdir -p fastlane/metadata/android/en-US/changelogs
+          printf '%s\n' "$NOTES" > fastlane/metadata/android/en-US/changelogs/default.txt
           bundle exec fastlane android publish track:internal aab:"$RUNNER_TEMP/beep.aab"
 
   # With the STORE_RELEASE repository variable set to true, a release also goes to the stores: Play production
@@ -168,7 +197,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
-          ruby-version: '3.3'
+          ruby-version: '4.0'
           bundler-cache: true
       - name: Start a staged rollout in production
         env:
@@ -187,7 +216,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ruby/setup-ruby@b3aaceaef7e0ee231b499e7b5f49c03fc1d32199 # v1.338.0
         with:
-          ruby-version: '3.3'
+          ruby-version: '4.0'
           bundler-cache: true
       # The "What's New" text comes from the RELEASE_NOTES repository variable, since the generated GitHub release
       # notes are written for developers.

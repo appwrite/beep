@@ -1,3 +1,4 @@
+import { AlertStatus, MonitorMethod, MonitorRecord } from '@appwrite.io/console';
 import {
   formatAgo,
   formatComparison,
@@ -59,7 +60,7 @@ describe('probe alerts', () => {
 
   it('reads as what the check found, never as a comparison of nulls', () => {
     expect(formatComparison(probe)).toBe('Connection refused');
-    expect(formatComparison({ ...probe, status: 'resolved' })).toBe('Connection refused');
+    expect(formatComparison({ ...probe, status: AlertStatus.Resolved })).toBe('Connection refused');
     expect(formatComparison({ ...probe, result: null })).toBe('Check failed');
   });
 
@@ -76,17 +77,17 @@ describe('probe alerts', () => {
   });
 
   it('names targets the way the console does', () => {
-    expect(probeTarget({ type: 'http', url: 'https://example.com/health', method: '' })).toBe(
+    expect(probeTarget({ type: 'http', url: 'https://example.com/health', method: null })).toBe(
       'GET https://example.com/health',
     );
-    expect(probeTarget({ type: 'dns', domain: 'example.com', record: 'MX' })).toBe('MX example.com');
+    expect(probeTarget({ type: 'dns', domain: 'example.com', record: MonitorRecord.MX })).toBe('MX example.com');
     expect(probeTarget({ type: 'tcp', host: 'redis', port: 6379 })).toBe('redis:6379');
     expect(probeTarget({ type: 'usage' })).toBe('');
     // Rows drop the scheme, and the method unless it is something other than GET.
-    expect(probeShortTarget({ type: 'http', url: 'https://example.com/health', method: 'GET' })).toBe(
+    expect(probeShortTarget({ type: 'http', url: 'https://example.com/health', method: MonitorMethod.GET })).toBe(
       'example.com/health',
     );
-    expect(probeShortTarget({ type: 'http', url: 'http://example.com/hooks', method: 'POST' })).toBe(
+    expect(probeShortTarget({ type: 'http', url: 'http://example.com/hooks', method: MonitorMethod.POST })).toBe(
       'POST example.com/hooks',
     );
     expect(probeShortTarget({ type: 'tcp', host: 'redis', port: 6379 })).toBe('redis:6379');

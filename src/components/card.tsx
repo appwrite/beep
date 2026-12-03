@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { type LayoutChangeEvent, Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import {
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+  type LayoutChangeEvent,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  type ViewStyle,
+} from 'react-native';
 
 import { radius, space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -10,6 +18,9 @@ type Props = {
   /** Opens the card's menu; see `ContextMenu`. */
   onLongPress?: () => void;
   label?: string;
+  /** What else a screen reader can do from the card, since it reads the card as one button and hides its children. */
+  actions?: AccessibilityActionInfo[];
+  onAction?: (event: AccessibilityActionEvent) => void;
   style?: StyleProp<ViewStyle>;
   onLayout?: (event: LayoutChangeEvent) => void;
   /** Sits on another card, so it takes the nested fill. */
@@ -17,7 +28,17 @@ type Props = {
 };
 
 /** The surface alerts, metrics and updates sit on; pressable when it leads somewhere. */
-export function Card({ children, onPress, onLongPress, label, style, onLayout, nested = false }: Props) {
+export function Card({
+  children,
+  onPress,
+  onLongPress,
+  label,
+  actions,
+  onAction,
+  style,
+  onLayout,
+  nested = false,
+}: Props) {
   const palette = usePalette();
   const surface = nested
     ? { backgroundColor: palette.surface.nested, borderColor: 'transparent' }
@@ -30,6 +51,8 @@ export function Card({ children, onPress, onLongPress, label, style, onLayout, n
       accessible={pressable}
       accessibilityRole={pressable ? 'button' : undefined}
       accessibilityLabel={pressable ? label : undefined}
+      accessibilityActions={actions}
+      onAccessibilityAction={onAction}
       onPress={onPress}
       onLongPress={onLongPress}
       onLayout={onLayout}

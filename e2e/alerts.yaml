@@ -1,5 +1,5 @@
-# Demo mode: the timeline, an alert, acknowledging it, one that outlasted its monitor, a probe's alert, a filter, and
-# what the organization watches.
+# Demo mode: what fires, an alert, acknowledging it, one that outlasted its monitor, a probe's alert, the filters and
+# the history; then the Monitors tab, with its budget monitors on one card.
 appId: io.appwrite.beep
 name: Alerts
 ---
@@ -15,6 +15,13 @@ name: Alerts
 - assertVisible: Checkout API health.*
 - tapOn: Egress spike.*
 - assertVisible: 6\.2 GB
+# The threshold sits under the reading on every usage alert. A fresh one opens the sheet on the threshold it has, not
+# on a suggestion: the last week holds the spike itself.
+- assertVisible: Fires above 5 GB
+- assertNotVisible: .*usual level.*
+- tapOn: Adjust threshold
+- assertVisible: unchanged
+- tapOn: Cancel
 # Acknowledging is shared and reversible: the button turns into who has it, and Undo brings it back.
 - tapOn: Acknowledge
 - assertVisible: Acknowledged by .* · just now
@@ -25,7 +32,6 @@ name: Alerts
     direction: DOWN
     centerElement: true
 - assertNotVisible: Fired for
-- assertNotVisible: Adjust threshold
 - runFlow: helpers/back.yaml
 # A probe monitor's alert has no metric or threshold: it shows what the check found and what it checks.
 - tapOn: Checkout API health.*
@@ -35,7 +41,7 @@ name: Alerts
     element: GET https://api\.checkout\.example\.com/v1/health
     direction: DOWN
     centerElement: true
-- assertVisible: 200, 204
+- assertVisible: Status is not 200, 204 or Certificate days left < 14
 - assertNotVisible: .*threshold.*
 - runFlow: helpers/back.yaml
 # Firing for longer than its monitor's 24 hours: the alert says so and the threshold changes from here.
@@ -49,54 +55,100 @@ name: Alerts
 - assertVisible: Acknowledged by Ada · 2 h.* ago
 - assertNotVisible: Acknowledge
 - assertVisible: Firing for 1 d 7 h
-- assertVisible: At 4\.1× the threshold, this is the project’s usual level, not a spike\.
+- assertVisible: At 4\.1× the threshold, this is the project’s usual level, not a spike\. Raising the threshold can resolve it\.
 # The threshold changes in a sheet, from a value that would have stayed quiet all week, and Undo puts it back.
 - tapOn: Adjust threshold
 - assertVisible: up from 100K executions
 - tapOn: Raise by one step
 - tapOn: Save
-- assertVisible: Threshold raised to 500K executions
+- assertVisible: Raised from 100K executions
+- assertVisible: Fires above 500K executions
 - assertVisible: Resolves at the next check\.
 - tapOn: Undo, back to 100K executions
 - assertVisible: Firing for 1 d 7 h
 - runFlow: helpers/back.yaml
 - assertVisible: Function executions.*
-# A chip for each level in use narrows the list to it.
+# Filters change in one sheet: a level narrows the list, and the button counts it.
 - scrollUntilVisible:
-    element: 3 firing · 2 acknowledged
+    element: Search alerts
     direction: UP
-- tapOn: Error
+- tapOn: Filters
+- tapOn: .*Error
+- tapOn: Show \d+ alerts?
+- assertVisible: Filters, 1 on
 - assertVisible: Function executions.*
 - assertNotVisible: Egress spike.*
-- tapOn: Error
-- tapOn: Critical
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: .*Critical
+- tapOn: Show \d+ alerts?
 - assertVisible: Egress spike.*
 - assertNotVisible: Function executions.*
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: Show \d+ alerts?
+# Reset brings back what Critical left out.
+- assertNotVisible: Filters, 1 on
+- assertVisible: Checkout API health.*
+# Resolved alerts stay out of the list until History is on, then sit under their own heading by day.
+- assertNotVisible: 24h
+- tapOn: Show history
 - scrollUntilVisible:
-    element: Budget, .*used.*
+    element: Storage almost full.*
     direction: DOWN
     centerElement: true
-# A monitor that isn't firing opens its own screen: its reading, the last week, and pausing it.
 - scrollUntilVisible:
-    element: 3 firing · 2 acknowledged
+    element: Show history
     direction: UP
-- tapOn: Critical
-- tapOn: Info
+- tapOn: Show history
+# Monitors have their own tab. One that isn't firing opens its own screen: its reading, the last week, and pausing it.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://monitors
+- extendedWaitUntil:
+    visible: 11 monitors · 1 paused
+    timeout: 10000
+- tapOn: Filters
+- tapOn: .*Info
+- tapOn: Show \d+ monitors?
 - scrollUntilVisible:
     element: Storage used.*
     direction: DOWN
     centerElement: true
 - tapOn: Storage used.*
 - assertVisible: 118 GB
-- assertVisible: fires above 150 GB · 79% of it
+- assertVisible: 79% of the threshold
+- assertVisible: Fires above 150 GB
 - assertVisible: Adjust threshold
-- tapOn: Pause monitor
+- tapOn: .*Pause monitor
 - assertVisible: Paused
-- tapOn: Resume monitor
+- tapOn: .*Resume monitor
 - assertVisible: Watching
 - scrollUntilVisible:
-    element: Edit in console
+    element: Edit in console.*
     direction: DOWN
     centerElement: true
 - assertVisible: Hasn’t fired in 30 days
 - runFlow: helpers/back.yaml
+# The budget monitors share one card: the reading once, then a button per threshold opening its monitor.
+- scrollUntilVisible:
+    element: Search monitors
+    direction: UP
+- tapOn: Filters, 1 on
+- tapOn: Reset
+- tapOn: .*Budget
+- tapOn: Show \d+ monitors?
+- scrollUntilVisible:
+    element: Budget, 102% used, every threshold reached.*
+    direction: DOWN
+    centerElement: true
+- assertNotVisible: Budget, 102% used · .*
+# iOS reads the card as one element, its thresholds as VoiceOver actions, which Maestro can't press.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Budget 90% used, paused
+      - assertVisible: Budget alerts come from your billing settings\.
+      - runFlow: helpers/back.yaml

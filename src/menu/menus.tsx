@@ -5,9 +5,10 @@ import { Platform, Share } from 'react-native';
 import { explainAcknowledgement } from '@/alerts/acknowledgement';
 import { acknowledgeAlert } from '@/alerts/api';
 import { type Alert, isAcknowledgeable, isAcknowledged, isBudget, projectOf } from '@/alerts/model';
-import { alertsQuery } from '@/alerts/queries';
+import { alertsQuery, refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import type { MenuAction, MenuItem } from '@/menu/types';
 import { useOrganization } from '@/organizations/context';
@@ -56,13 +57,13 @@ export function useAlertMenu(alert: Alert, organizationId: string): MenuItem[] {
       acknowledgedByName: on ? (user?.name ?? '') : '',
     });
     try {
-      replace(await acknowledgeAlert(organizationId, alert.$id, on));
+      replace(await acknowledgeAlert(organizationId, alert.$id, on, alert.acknowledgedAt ?? null));
       track('alert_acknowledged', { props: { acknowledged: String(on), source: 'menu' } });
     } catch (caught) {
       replace(alert);
-      if (explainAcknowledgement(caught, alert, on)) {
-        client.invalidateQueries({ queryKey: key });
-      }
+      explainAcknowledgement(caught, alert, on);
+    } finally {
+      void refreshAlerts(client, organizationId);
     }
   }
 

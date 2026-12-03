@@ -1,65 +1,83 @@
-import { Query } from 'react-native-appwrite';
+import { MonitorType, Monitors, Organizations, Query } from '@appwrite.io/console';
 
 import { isGauge } from '@/alerts/format';
 import { mockBudgetAlerts, mockMonitors, mockProbeAlerts, mockProjectAlerts } from '@/alerts/mock';
-import {
-  type Alert,
-  type AlertList,
-  conditionOf,
-  isBudget,
-  type Monitor,
-  type MonitorList,
-  withThreshold,
-} from '@/alerts/model';
-import { isProbe } from '@/alerts/probe';
-import { call, demo, type ProjectScope } from '@/appwrite/client';
+import { type Alert, conditionOf, isBudget, type Monitor, withCondition, withThreshold } from '@/alerts/model';
+import { call, consoleClient, demo, projectClient, type ProjectScope } from '@/appwrite/client';
+import { mockEscalations } from '@/escalations/mock';
 import { loadHourly } from '@/usage/project';
 import { earliest, type Point, roll, steps } from '@/usage/series';
 
 const samples = [...mockBudgetAlerts, ...mockProjectAlerts, ...mockProbeAlerts];
 
-/** The organization's alerts, budget and project alike, newest first. */
+const organizations = () => new Organizations(consoleClient());
+
+/**
+ * The organization's alerts, budget and project alike, newest first: every one still firing, however old, and the
+ * latest hundred besides. Paging through every resolved alert ever raised would cost a request per hundred on each
+ * refresh.
+ */
 export async function listAlerts(organizationId: string): Promise<Alert[]> {
   if (demo) {
     return [...samples].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
   }
-  const reply = await call<AlertList>('get', `/organizations/${encodeURIComponent(organizationId)}/alerts`, {
-    queries: [Query.orderDesc('$createdAt'), Query.limit(100)],
-  });
-  return reply.alerts;
+  const [firing, latest] = await Promise.all([
+    listAlertPages(organizationId, [Query.equal('status', 'firing'), Query.orderDesc('$createdAt')]),
+    organizations().listAlerts({ organizationId, queries: [Query.orderDesc('$createdAt'), Query.limit(page)] }),
+  ]);
+  const byId = new Map([...latest.alerts.map(withCondition), ...firing].map((alert) => [alert.$id, alert]));
+  return [...byId.values()].sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+}
+
+/** Every alert the organization fired since `since`, as the history a chart of days needs. */
+export async function listAlertsSince(organizationId: string, since: Date): Promise<Alert[]> {
+  const from = since.toISOString();
+  if (demo) {
+    return samples.filter((alert) => alert.$createdAt >= from);
+  }
+  return listAlertPages(organizationId, [Query.greaterThanEqual('$createdAt', from), Query.orderDesc('$createdAt')]);
+}
+
+/**
+ * Resolved alerts that fired since `since`, or every one ever when it's null, newest first: the history a range asks
+ * for, read in full rather than from the latest hundred `listAlerts` keeps.
+ */
+export async function listResolved(organizationId: string, since: Date | null): Promise<Alert[]> {
+  const from = since?.toISOString() ?? '';
+  if (demo) {
+    return samples
+      .filter((alert) => alert.status === 'resolved' && alert.$createdAt >= from)
+      .sort((a, b) => b.$createdAt.localeCompare(a.$createdAt));
+  }
+  return listAlertPages(organizationId, [
+    Query.equal('status', 'resolved'),
+    ...(since === null ? [] : [Query.greaterThanEqual('$createdAt', from)]),
+    Query.orderDesc('$createdAt'),
+  ]);
 }
 
 const page = 100;
 
-/**
- * Every alert the organization fired since `since`, a page at a time, as the history a chart of days needs
- * may run past the newest hundred that `listAlerts` reads.
- */
-export async function listAlertsSince(organizationId: string, since: Date): Promise<Alert[]> {
-  const from = since.toISOString();
-  const recent = (alerts: Alert[]) => alerts.filter((alert) => alert.$createdAt >= from);
-  if (demo) {
-    return recent(samples);
-  }
-  const alerts: Alert[] = [];
+/** Reads a list a page at a time, after the last entry of the page before, until a page comes back short. */
+async function listAll<Entry extends { $id: string }>(
+  read: (queries: string[]) => Promise<Entry[]>,
+  queries: string[],
+): Promise<Entry[]> {
+  const all: Entry[] = [];
   let cursor: string | null = null;
   do {
-    const reply: AlertList = await call<AlertList>(
-      'get',
-      `/organizations/${encodeURIComponent(organizationId)}/alerts`,
-      {
-        queries: [
-          Query.greaterThanEqual('$createdAt', from),
-          Query.orderDesc('$createdAt'),
-          Query.limit(page),
-          ...(cursor === null ? [] : [Query.cursorAfter(cursor)]),
-        ],
-      },
-    );
-    alerts.push(...reply.alerts);
-    cursor = reply.alerts.length === page ? reply.alerts[page - 1].$id : null;
+    const found = await read([...queries, Query.limit(page), ...(cursor === null ? [] : [Query.cursorAfter(cursor)])]);
+    all.push(...found);
+    cursor = found.length === page ? found[page - 1].$id : null;
   } while (cursor !== null);
-  return alerts;
+  return all;
+}
+
+function listAlertPages(organizationId: string, queries: string[]): Promise<Alert[]> {
+  return listAll(
+    async (paged) => (await organizations().listAlerts({ organizationId, queries: paged })).alerts.map(withCondition),
+    queries,
+  );
 }
 
 /** What the organization watches, budget monitors first, so an empty history can tell "nothing set" from "nothing fired". */
@@ -69,10 +87,11 @@ export async function listMonitors(organizationId: string): Promise<Monitor[]> {
     // threshold does, so the query sees no change and screens keep showing the old threshold.
     return [...mockMonitors];
   }
-  const reply = await call<MonitorList>('get', `/organizations/${encodeURIComponent(organizationId)}/monitors`, {
-    queries: [Query.limit(100)],
-  });
-  return [...reply.monitors].sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
+  const monitors = await listAll(
+    async (queries) => (await organizations().listMonitors({ organizationId, queries })).monitors,
+    [],
+  );
+  return monitors.sort((a, b) => Number(isBudget(b)) - Number(isBudget(a)));
 }
 
 export async function getAlert(organizationId: string, alertId: string): Promise<Alert> {
@@ -80,17 +99,24 @@ export async function getAlert(organizationId: string, alertId: string): Promise
   if (sample !== undefined) {
     return sample;
   }
-  return call<Alert>(
-    'get',
-    `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
-  );
+  return withCondition(await organizations().getAlert({ organizationId, alertId }));
 }
 
 /**
  * Acknowledges a firing alert for the whole organization, or undoes that. The server refuses a resolved alert
  * with `alert_resolved`, and a member who can read the alert but not change it with a 401.
+ *
+ * `seen` is the acknowledgement the person pressed on, from a screen that may be out of date. The alert is read again
+ * first, and if someone acknowledged it or took that back since, it comes back as it is now, unchanged: undoing must
+ * not take back someone else's acknowledgement, nor acknowledging put the person's name over theirs. A change made
+ * between that read and the write can still be overwritten: the route takes no version to check against.
  */
-export async function acknowledgeAlert(organizationId: string, alertId: string, on: boolean): Promise<Alert> {
+export async function acknowledgeAlert(
+  organizationId: string,
+  alertId: string,
+  on: boolean,
+  seen?: string | null,
+): Promise<Alert> {
   const index = demo ? samples.findIndex((alert) => alert.$id === alertId) : -1;
   if (index !== -1) {
     // The sample is replaced, not changed in place: a refetch then hands the query new objects, which it can tell
@@ -100,14 +126,35 @@ export async function acknowledgeAlert(organizationId: string, alertId: string, 
       acknowledgedAt: on ? new Date().toISOString() : null,
       acknowledgedBy: on ? 'demo' : '',
       acknowledgedByName: on ? 'You' : '',
+      ...demoEscalation(samples[index], organizationId, on),
     };
     return { ...samples[index] };
   }
-  return call<Alert>(
-    'patch',
-    `/organizations/${encodeURIComponent(organizationId)}/alerts/${encodeURIComponent(alertId)}`,
-    { acknowledged: on },
-  );
+  if (seen !== undefined) {
+    const current = await getAlert(organizationId, alertId);
+    if ((current.acknowledgedAt ?? null) !== (seen ?? null)) {
+      return current;
+    }
+  }
+  return withCondition(await organizations().updateAlert({ organizationId, alertId, acknowledged: on }));
+}
+
+/**
+ * What the server does to a demo alert's escalation: acknowledging stops it, and undoing goes on from the next step,
+ * due its delay from now, unless every step already went out.
+ */
+function demoEscalation(alert: Alert, organizationId: string, on: boolean): Partial<Alert> {
+  if (!alert.escalationId) {
+    return {};
+  }
+  if (on) {
+    return { escalatesAt: null };
+  }
+  const steps = mockEscalations[organizationId]?.find((entry) => entry.$id === alert.escalationId)?.steps ?? [];
+  const next = steps[alert.escalationStep ?? 0];
+  return next === undefined || alert.status !== 'firing'
+    ? {}
+    : { escalatesAt: new Date(Date.now() + next.delay * 1000).toISOString() };
 }
 
 /** Stops this monitor's alerts, on email and push, with the token a push carries. */
@@ -126,8 +173,12 @@ export async function unmuteMonitor(unsubscribeToken: string): Promise<void> {
   await call('delete', '/console/alerts/unsubscribe', { token: unsubscribeToken, scope: 'monitor' });
 }
 
-/** What Beep changes on a monitor: its rules, for a usage monitor's threshold, or whether it's evaluated. */
-export type MonitorChange = { rules?: string[]; enabled?: boolean };
+/**
+ * What Beep changes on a monitor: its rules, for a usage monitor's threshold, whether it's evaluated, or the
+ * escalation that notifies its team, empty for none. Its `notify` roles are never sent, so they apply again once the
+ * escalation is cleared.
+ */
+export type MonitorChange = { rules?: string[]; enabled?: boolean; escalationId?: string };
 
 /**
  * Changes a usage or probe monitor in its project, sending only what changed. Budget monitors come from the
@@ -142,8 +193,20 @@ export async function updateMonitor(project: ProjectScope, monitor: Monitor, cha
     }
     return updated;
   }
-  const kind = isProbe(monitor) ? monitor.type : 'usage';
-  return call<Monitor>('put', `/monitors/${kind}/${encodeURIComponent(monitor.$id)}`, change, project);
+  const monitors = new Monitors(projectClient(project));
+  const params = { monitorId: monitor.$id, ...change };
+  switch (monitor.type) {
+    case MonitorType.Http:
+      return monitors.updateHttpMonitor(params);
+    case MonitorType.Dns:
+      return monitors.updateDnsMonitor(params);
+    case MonitorType.Tcp:
+      return monitors.updateTcpMonitor(params);
+    case MonitorType.Smtp:
+      return monitors.updateSmtpMonitor(params);
+    default:
+      return monitors.updateUsageMonitor(params);
+  }
 }
 
 /** A usage monitor's rules with a new threshold. Its other rules, which scope it to a resource, go back as they were. */

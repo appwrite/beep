@@ -29,6 +29,7 @@ export default function SettingsLayout() {
           }}
         />
       )}
+      <Stack.Screen name="font-licenses" options={{ title: 'Font licenses' }} />
       <Stack.Screen name="critical" options={{ title: 'Critical alerts' }} />
     </Stack>
   );

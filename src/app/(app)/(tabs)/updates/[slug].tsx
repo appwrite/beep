@@ -1,46 +1,61 @@
-import { useQuery } from '@tanstack/react-query';
+import { useIsRestoring, useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
+import { changelog } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { formatUpdateDate, updatesQuery } from '@/updates/api';
+import { MissingUpdate } from '@/updates/missing-update';
+
+const retry = 5_000;
+const patience = 60_000;
 
 export default function UpdateDetail() {
   const palette = usePalette();
   const layout = useLayout();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const updates = useQuery(updatesQuery);
+  const [expired, setExpired] = useState<string | null>(null);
+  const restoring = useIsRestoring();
+  // A push names an entry the feed has, but the copy on hand can be older: the stored list is restored over a fresh
+  // one when a push launches the app, and the website may still be serving the old feed to this device. So a missing
+  // entry is fetched for every few seconds for a minute before it's called missing.
+  const waiting = expired !== slug;
+  const updates = useQuery({
+    ...updatesQuery,
+    refetchInterval: (query) => (waiting && !query.state.data?.some((entry) => entry.slug === slug) ? retry : false),
+  });
   const update = updates.data?.find((entry) => entry.slug === slug);
+  const missing = !restoring && update === undefined;
+  const refetch = updates.refetch;
+
+  useEffect(() => {
+    if (!missing || !waiting) {
+      return;
+    }
+    void refetch();
+    const timer = setTimeout(() => setExpired(slug), patience);
+    return () => clearTimeout(timer);
+  }, [missing, waiting, slug, refetch]);
 
   if (update === undefined) {
     return (
-      <View style={[styles.content, { flex: 1, backgroundColor: palette.background.default }]}>
-        <Text style={{ color: palette.foreground.secondary }}>
-          {updates.isFetching
-            ? 'Loading update…'
-            : updates.isError
-              ? 'Couldn’t load this update.'
-              : 'This update is no longer in the latest changelog.'}
-        </Text>
-        {!updates.isFetching && (
-          <>
-            <Button title="Try again" onPress={() => void updates.refetch()} />
-            <Button
-              title="Read on appwrite.io"
-              variant="secondary"
-              onPress={() =>
-                WebBrowser.openBrowserAsync(`https://appwrite.io/changelog/entry/${encodeURIComponent(slug)}`)
-              }
-            />
-          </>
-        )}
-      </View>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={{ backgroundColor: palette.background.default }}
+        contentContainerStyle={layout.reading}>
+        <MissingUpdate
+          state={updates.isFetching || waiting ? 'loading' : updates.isError ? 'failed' : 'missing'}
+          onRetry={() => setExpired(null)}
+          onRead={() => WebBrowser.openBrowserAsync(`${changelog}/entry/${encodeURIComponent(slug)}`)}
+        />
+      </ScrollView>
     );
   }
 

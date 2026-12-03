@@ -92,29 +92,36 @@ function running(snoozes: Record<string, string>, now: Date): Record<string, str
 
 let demoPrefs: Models.Preferences = { theme: 'dark' };
 
+/** Whether the account has saved Beep's settings before, on this device or another, so setup can skip choosing them. */
+export async function hasSavedPrefs(): Promise<boolean> {
+  const beep = ((demo ? demoPrefs : await account.getPrefs()) as Record<string, unknown>).beep;
+  return typeof beep === 'object' && beep !== null;
+}
+
 export async function loadPrefs(): Promise<BeepPrefs> {
   return readPrefs(demo ? demoPrefs : await account.getPrefs());
 }
 
-/**
- * Saves `beep`. `updatePrefs` replaces the whole object, so this re-reads the latest prefs first and keeps
- * every other key (the console's own settings) as it is.
- */
-export async function savePrefs(beep: BeepPrefs): Promise<BeepPrefs> {
-  const current = demo ? demoPrefs : await account.getPrefs();
-  const prefs = { ...current, beep };
-  if (demo) {
-    demoPrefs = prefs;
-  } else {
-    await account.updatePrefs({ prefs });
-  }
-  return beep;
-}
+/** The save in flight, so this device's saves run one at a time and each reads what the last one wrote. */
+let saving: Promise<unknown> = Promise.resolve();
 
 /**
- * Reads `prefs.beep` from the server, changes it and saves it, for changes made away from any screen, such as from a
- * notification's button, where no copy is cached to start from.
+ * Reads the latest prefs from the server, applies `change` to their `beep` and saves the result. `updatePrefs` replaces
+ * the whole object, so starting from the server's copy keeps every other key (the console's own settings) and any
+ * change another device made since this one last loaded, rather than overwriting them with a cached copy.
  */
-export async function changePrefs(change: (current: BeepPrefs) => BeepPrefs): Promise<BeepPrefs> {
-  return savePrefs(change(await loadPrefs()));
+export function changePrefs(change: (current: BeepPrefs) => BeepPrefs): Promise<BeepPrefs> {
+  const save = saving.then(async () => {
+    const current = demo ? demoPrefs : await account.getPrefs();
+    const beep = change(readPrefs(current));
+    const prefs = { ...current, beep };
+    if (demo) {
+      demoPrefs = prefs;
+    } else {
+      await account.updatePrefs({ prefs });
+    }
+    return beep;
+  });
+  saving = save.catch(() => undefined);
+  return save;
 }

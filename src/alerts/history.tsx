@@ -31,7 +31,7 @@ export function AlertHistory({
 
   const history = useQuery({
     queryKey: ['alertHistory', alert.$id, alert.resolvedAt],
-    queryFn: () => loadAlertHistory(project!, alert.metric!, alert.$createdAt, alert.resolvedAt),
+    queryFn: () => loadAlertHistory(project!, alert.metric!, alert.$createdAt, alert.resolvedAt ?? null),
     // A probe's alert reads no usage metric, so it has no history to show.
     enabled: project !== undefined && !!alert.metric,
     staleTime: 5 * 60_000,

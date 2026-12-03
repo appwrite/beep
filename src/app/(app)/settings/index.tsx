@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, Linking, ScrollView, StyleSheet } from 'react-native';
 
@@ -8,7 +9,8 @@ import { alertsQuery } from '@/alerts/queries';
 import { isSharing, setSharing } from '@/analytics/tracker';
 import { useOrganization } from '@/organizations/context';
 import { projects as projectsOf, type Project } from '@/alerts/timeline';
-import { consoleUrl, openConsole } from '@/appwrite/client';
+import { openConsole } from '@/appwrite/client';
+import { consoleUrl, privacyPolicy } from '@/appwrite/urls';
 import { useSession } from '@/auth/session';
 import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
@@ -17,6 +19,7 @@ import { type Critical, getCritical } from '@/critical/permission';
 import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
+import { open as openSetup } from '@/setup/flow';
 import { formatUntil } from '@/settings/snooze';
 import { toggle, usePrefs } from '@/settings/use-prefs';
 import { useSnooze } from '@/settings/use-snooze';
@@ -99,8 +102,23 @@ export default function Settings() {
   function confirmSignOut() {
     Alert.alert('Sign out?', `This ${deviceName} stops getting alerts until you sign in again.`, [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: signOut },
+      { text: 'Sign out', style: 'destructive', onPress: leave },
     ]);
+  }
+
+  // Signed out here either way; only the server can end the session and stop its alerts.
+  async function leave() {
+    if (await signOut()) {
+      return;
+    }
+    Alert.alert(
+      'Signed out on this device only',
+      `Beep couldn’t reach Appwrite, so this ${deviceName} may keep getting alerts. End its session in the Appwrite Console.`,
+      [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Console', onPress: () => void openConsole(`${consoleUrl}/account/sessions`) },
+      ],
+    );
   }
 
   // Your Appwrite account is the Console's, so it's deleted there, with everything it owns.
@@ -140,6 +158,11 @@ export default function Settings() {
           title="Critical alerts"
           value={critical === null ? '' : criticalLabels[critical]}
           onPress={() => router.push('/settings/critical')}
+        />
+        <Row
+          title="Check setup"
+          subtitle={`Send a test alert to this ${deviceName}`}
+          onPress={permission === 'granted' ? () => openSetup('check') : undefined}
         />
       </Section>
 
@@ -250,10 +273,12 @@ export default function Settings() {
             />
           }
         />
+        <Row title="Privacy policy" onPress={() => void WebBrowser.openBrowserAsync(privacyPolicy)} />
       </Section>
 
       <Section title="About">
         <Row title="Version" value={version} />
+        <Row title="Font licenses" onPress={() => router.push('/settings/font-licenses')} />
       </Section>
     </ScrollView>
   );

@@ -38,6 +38,16 @@ export function ScreenToolbar({ organizations: picker = true }: { organizations?
                 {entry.name}
               </Stack.Toolbar.MenuAction>
             ))}
+            {organization !== null && (
+              <Stack.Toolbar.Menu inline title={organization.name}>
+                <Stack.Toolbar.MenuAction
+                  icon="person.3.sequence"
+                  subtitle="Who an alert notifies, step by step"
+                  onPress={() => router.push('/escalations')}>
+                  Escalations
+                </Stack.Toolbar.MenuAction>
+              </Stack.Toolbar.Menu>
+            )}
           </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       )}

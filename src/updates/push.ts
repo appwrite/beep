@@ -3,12 +3,13 @@ import { Platform } from 'react-native';
 import { Account, AppwriteException, Client, ExecutionMethod, Functions, ID, Messaging } from 'react-native-appwrite';
 
 import { bundleId, account as consoleAccount, demo } from '@/appwrite/client';
+import { beepEndpoint } from '@/appwrite/urls';
 
 /**
  * Product update pushes come from Beep's own Appwrite project through Appwrite Messaging. Each install signs in to it
  * as the console user it's signed in as, registers its push token and subscribes to the `changelog` topic.
  */
-const client = new Client().setEndpoint('https://fra.cloud.appwrite.io/v1').setProject('beep').setPlatform(bundleId);
+const client = new Client().setEndpoint(beepEndpoint).setProject('beep').setPlatform(bundleId);
 const account = new Account(client);
 const messaging = new Messaging(client);
 const functions = new Functions(client);
@@ -82,6 +83,49 @@ export function setProductUpdates(enabled: boolean): Promise<void> {
       await follow(targetId, enabled);
     }
   });
+}
+
+/**
+ * What became of a setup push: APNs or FCM took it for this device, refused it (a stale or foreign token), or hadn't
+ * answered yet.
+ */
+export type Delivery = 'delivered' | 'rejected' | 'pending';
+
+const deliveries: Record<number, Delivery> = { 200: 'delivered', 502: 'rejected', 504: 'pending' };
+
+/**
+ * Has Beep's `setup` function push this install right away, the way an alert arrives. The run is asynchronous, so it
+ * carries on while the app is suspended; its status code says what APNs or FCM made of the push, and is read once the
+ * app is back.
+ */
+export async function sendSetupPush(critical: boolean): Promise<Delivery> {
+  const executionId = await enqueue(async () => {
+    await signIn();
+    const targetId = await SecureStore.getItemAsync(targetKey);
+    if (targetId === null) {
+      throw new Error('This device isn’t registered for notifications yet. Allow notifications and try again.');
+    }
+    const execution = await functions.createExecution({
+      functionId: 'setup',
+      body: JSON.stringify({ targetId, critical }),
+      async: true,
+      method: ExecutionMethod.POST,
+    });
+    return execution.$id;
+  });
+  // The run pushes at once and then waits up to ten seconds for its delivery.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const execution = await functions.getExecution({ functionId: 'setup', executionId });
+    if (execution.status === 'completed' || execution.status === 'failed') {
+      const delivery = deliveries[execution.responseStatusCode];
+      if (delivery === undefined) {
+        throw new Error(`The test notification couldn’t be sent (HTTP ${execution.responseStatusCode}).`);
+      }
+      return delivery;
+    }
+  }
+  return 'pending';
 }
 
 /** The account's setting, from its prefs, remembered on this device until sign-out. */

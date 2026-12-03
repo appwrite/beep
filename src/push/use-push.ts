@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { track } from '@/analytics/tracker';
+import { opens } from '@/push/actions';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
 import { showingScreens, takeHandOff } from '@/push/handoff';
@@ -24,6 +25,8 @@ function openPush(push: Push) {
   if (push.type === 'changelog') {
     void queryClient.invalidateQueries({ queryKey: ['updates'] });
     router.navigate({ pathname: '/updates/[slug]', params: { slug: push.slug } }, { withAnchor: true });
+    // Reported on the screen it opens, like an alert's, rather than through the SDK's pushOpened, which drops the route.
+    track('push_opened', { path: '/updates/:slug', props: { ...(push.messageId && { messageId: push.messageId }) } });
     Notifications.clearLastNotificationResponse();
     return;
   }
@@ -67,17 +70,18 @@ export function usePush() {
     }
 
     const launch = Notifications.getLastNotificationResponse();
-    if (launch !== null && launch.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+    if (launch !== null && opens(launch)) {
       open(launch.notification);
     }
 
     const taps = Notifications.addNotificationResponseReceivedListener((response) => {
-      if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
+      if (opens(response)) {
         open(response.notification);
       }
     });
 
-    // Refresh the affected tab even when another screen is showing.
+    // Refresh the affected tab even when another screen is showing. Native code counts the push as received, in the
+    // foreground too, so it is not tracked here as well.
     const received = Notifications.addNotificationReceivedListener((notification) => {
       queryClient.invalidateQueries({
         queryKey: [readNotification(notification)?.type === 'changelog' ? 'updates' : 'alerts'],

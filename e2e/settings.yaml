@@ -8,6 +8,7 @@ name: Settings
     env:
       LINK: beep://settings
 - assertVisible: Notifications.*
+- assertVisible: Check setup.*
 - assertVisible: Resolved alerts.*
 - assertVisible: Acme Inc.*
 - scrollUntilVisible:
@@ -16,6 +17,10 @@ name: Settings
     centerElement: true
 - scrollUntilVisible:
     element: Share usage analytics.*
+    direction: DOWN
+    centerElement: true
+- scrollUntilVisible:
+    element: Privacy policy.*
     direction: DOWN
     centerElement: true
 - scrollUntilVisible:
@@ -28,3 +33,22 @@ name: Settings
       LINK: beep://settings/critical
 - assertVisible: Ring for what matters.*
 - assertVisible: How it works|HOW IT WORKS
+# Setup, as a new install starts: what to watch, then what reaches you, then out to Home.
+- runFlow:
+    file: helpers/open.yaml
+    env:
+      LINK: beep://setup
+- extendedWaitUntil:
+    visible: Choose what you watch.*
+    timeout: 10000
+- assertVisible: Acme Inc.*
+- assertVisible: Personal projects.*
+- tapOn: Continue
+- extendedWaitUntil:
+    visible: What reaches you.*
+    timeout: 10000
+- assertVisible: Product updates.*
+- tapOn: Skip setup
+- extendedWaitUntil:
+    notVisible: What reaches you.*
+    timeout: 10000

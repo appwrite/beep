@@ -1,1 +1,1 @@
-Cloud alerts and uptime
+Appwrite Cloud, at a glance

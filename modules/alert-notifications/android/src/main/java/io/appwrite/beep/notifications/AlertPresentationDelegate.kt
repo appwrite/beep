@@ -17,9 +17,9 @@ import android.app.Notification as AndroidNotification
 
 /**
  * Builds notifications as expo-notifications does, then gives alerts the icon for their level as the large icon, which
- * Android shows on the right of the standard template, and the buttons of their status's category, which the app
- * registers: Acknowledge, Snooze and Mute while an alert fires, Mute once it resolves. The server's data-only pushes
- * name no category, so this is where they get one. Anything that goes wrong keeps expo's notification.
+ * Android shows on the right of the standard template, and the buttons of the category for their status and level,
+ * which the app registers. The server's data-only pushes name no category, so this is where they get one. Anything
+ * that goes wrong keeps expo's notification.
  */
 class AlertPresentationDelegate(
     context: Context,
@@ -87,8 +87,16 @@ class AlertPresentationDelegate(
         return body.keys().asSequence().associateWith { body.optString(it, "").ifEmpty { null } }
     }
 
+    /**
+     * Mute once it resolves; Acknowledge and Open alert while a critical alert fires, since it rings through silent mode
+     * and a lock-screen snooze or mute would quiet the incident; Acknowledge, Snooze and Mute while any other fires.
+     */
     private fun categoryFor(data: Map<String, String?>): String =
-        if (data["status"] == "resolved") "alert_resolved" else "alert_firing"
+        when {
+            data["status"] == "resolved" -> "alert_resolved"
+            data["severity"] == "critical" -> "alert_critical"
+            else -> "alert_firing"
+        }
 
     /** The category's buttons, each sending its press to expo-notifications as a response, as expo's own builder does. */
     private fun addActions(
@@ -104,9 +112,18 @@ class AlertPresentationDelegate(
         }
         for (action in actions) {
             val intent = NotificationsService.createNotificationResponseIntent(context, notification, action)
-            builder.addAction(AndroidNotification.Action.Builder(built.smallIcon, action.title, intent).build())
+            val button = AndroidNotification.Action.Builder(built.smallIcon, action.title, intent)
+            // Expo passes iOS's unlock option no further, so Mute asks for it here, as it does on iOS: muting stops
+            // email too, and a locked phone shouldn't do that for whoever picks it up.
+            if (action.identifier in unlocked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                button.setAuthenticationRequired(true)
+            }
+            builder.addAction(button.build())
         }
     }
+
+    /** The buttons that need the phone unlocked. */
+    private val unlocked = setOf("mute")
 
     /** Resolved alerts get the check; firing ones their severity, with the console's default for a missing or unknown one. */
     private fun iconFor(data: Map<String, String?>): Int =

@@ -1,6 +1,7 @@
 import type { Notification } from 'expo-notifications';
 
 import { severities, type Severity } from '@/alerts/severity';
+import { type Action, actions } from '@/push/categories';
 
 export type AlertStatus = 'firing' | 'resolved';
 
@@ -21,12 +22,18 @@ export type AlertPush = {
    * alert can say so when that notification is tapped.
    */
   outcome?: Outcome;
+  /** On that notification: the button that ran, so Try again can run it again. */
+  action?: Action;
+  /** On that notification: the alert's name, which its title no longer leads with. */
+  name?: string;
+  /** On an Acknowledged notification: when the button acknowledged, so Undo leaves a later acknowledgement alone. */
+  acknowledgedAt?: string;
 };
 
 /** What a push's button did: the notification Beep posts after it says so, and leads to the alert. */
-export type Outcome = 'acknowledged' | 'snoozed' | 'muted' | 'failed';
+export type Outcome = 'acknowledged' | 'unacknowledged' | 'snoozed' | 'resumed' | 'muted' | 'unmuted' | 'failed';
 
-const outcomes: Outcome[] = ['acknowledged', 'snoozed', 'muted', 'failed'];
+const outcomes: Outcome[] = ['acknowledged', 'unacknowledged', 'snoozed', 'resumed', 'muted', 'unmuted', 'failed'];
 
 /**
  * Reads the alert from a push. APNs delivers the payload's `data` beside `aps`, which expo-notifications
@@ -34,23 +41,26 @@ const outcomes: Outcome[] = ['acknowledged', 'snoozed', 'muted', 'failed'];
  * message's data, on the trigger while the app runs and as `content.data` when a tap launches it. A response handed to
  * a background task on Android carries a notification Beep posted itself as `content.dataString`, as JSON.
  */
-export type Push = AlertPush | { type: 'changelog'; slug: string };
+export type Push = AlertPush | ChangelogPush;
+
+/** `messageId` is the Appwrite Messaging message that sent it, for analytics. Alert pushes don't go through Messaging. */
+export type ChangelogPush = { type: 'changelog'; slug: string; messageId?: string };
 
 export function readNotification(notification: Notification): Push | null {
-  const trigger = notification.request.trigger;
-  const push = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger : undefined;
-  const content = notification.request.content.data;
-  const data = push?.payload?.data ?? push?.remoteMessage?.data ?? content?.data ?? parse(notification) ?? content;
-  if (typeof data !== 'object' || data === null) {
+  const fields = readData(notification);
+  if (fields === null) {
     return null;
   }
-  const fields = data as Record<string, unknown>;
   if (
     fields.type === 'changelog' &&
     typeof fields.slug === 'string' &&
     /^[a-z0-9][a-z0-9-]{0,127}$/.test(fields.slug)
   ) {
-    return { type: 'changelog', slug: fields.slug };
+    return {
+      type: 'changelog',
+      slug: fields.slug,
+      ...(typeof fields.messageId === 'string' && fields.messageId !== '' ? { messageId: fields.messageId } : {}),
+    };
   }
   if (fields.type !== 'alert' || typeof fields.alertId !== 'string' || fields.alertId === '') {
     return null;
@@ -67,7 +77,19 @@ export function readNotification(notification: Notification): Push | null {
     url: text('url'),
     unsubscribeToken: text('unsubscribeToken'),
     ...(outcomes.includes(fields.outcome as Outcome) ? { outcome: fields.outcome as Outcome } : {}),
+    ...(Object.values<unknown>(actions).includes(fields.action) ? { action: fields.action as Action } : {}),
+    ...(text('acknowledgedAt') === '' ? {} : { acknowledgedAt: text('acknowledgedAt') }),
+    ...(text('name') === '' ? {} : { name: text('name') }),
   };
+}
+
+/** The fields a notification carries, wherever the platform put them. */
+export function readData(notification: Notification): Record<string, unknown> | null {
+  const trigger = notification.request.trigger;
+  const push = trigger !== null && 'type' in trigger && trigger.type === 'push' ? trigger : undefined;
+  const content = notification.request.content.data;
+  const data = push?.payload?.data ?? push?.remoteMessage?.data ?? content?.data ?? parse(notification) ?? content;
+  return typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : null;
 }
 
 export function readPush(notification: Notification): AlertPush | null {

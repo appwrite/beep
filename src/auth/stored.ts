@@ -1,0 +1,17 @@
+import * as SecureStore from 'expo-secure-store';
+
+import { client } from '@/appwrite/client';
+
+/** Key of the session secret an OAuth sign-in hands back; email sign-ins keep theirs in the cookie store. */
+export const sessionKey = 'session';
+
+/**
+ * Gives the client the saved OAuth session, which only lives in memory once set. Every runtime has to: the app's,
+ * and the headless one Android starts for a push's button when the app isn't running.
+ */
+export async function loadSession(): Promise<void> {
+  const secret = await SecureStore.getItemAsync(sessionKey);
+  if (secret) {
+    client.setSession(secret);
+  }
+}
