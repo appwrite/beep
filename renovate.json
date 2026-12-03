@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "packageRules": [
+    {
+      "description": "Expo SDK 58 pins these; newer versions break the native build. Move them with `npx expo install --fix` when upgrading the SDK.",
+      "matchPackageNames": [
+        "react",
+        "react-native",
+        "react-native-gesture-handler",
+        "react-native-reanimated",
+        "react-native-safe-area-context",
+        "react-native-screens",
+        "react-native-worklets",
+        "@types/react"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "A new major of these comes with an Expo SDK upgrade, done by hand.",
+      "matchPackageNames": ["expo", "expo-*", "jest-expo", "eslint-config-expo"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Blocked by peers: eslint-config-expo needs eslint 9, typescript-eslint needs TypeScript below 6.1, victory-native needs react-native-skia 2.",
+      "matchPackageNames": ["eslint", "typescript", "react-native-skia"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "@expo/plist under @bacons/xcode calls parseFromString without a mime type, which xmldom 0.9 rejects, so iOS prebuild fails.",
+      "matchPackageNames": ["@xmldom/xmldom"],
+      "allowedVersions": "<0.9.0"
+    }
+  ]
+}
