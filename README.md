@@ -68,39 +68,6 @@ flowchart LR
   U --> W
 ```
 
-<details>
-<summary>APIs and payloads</summary>
-
-| Piece         | How                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Server        | `https://cloud.appwrite.io/v1`, project `console`, platform `io.appwrite.beep`                                                                                                                                                       |
-| Device        | Raw APNs or FCM token, registered as a console push target and removed on sign-out                                                                                                                                                   |
-| Pushes        | `tag: alert:<alertId>`, `data: { type, status, alertId, monitorId, organizationId, projectId, url, unsubscribeToken }`                                                                                                               |
-| Settings      | `prefs.beep`: `mutedOrganizationIds`, `mutedProjectIds`, `resolved`, `snoozes`                                                                                                                                                       |
-| Organizations | `GET /v1/organizations` (Cloud rejects `/v1/teams` on the console project)                                                                                                                                                           |
-| Alerts        | `GET /v1/organizations/:organizationId/alerts[/:alertId]`, `PATCH` to acknowledge                                                                                                                                                    |
-| Mute          | `POST /v1/console/alerts/unsubscribe` with the push's `unsubscribeToken`, `DELETE` to unmute                                                                                                                                         |
-| Project usage | `GET /v1/usage/events` and `/usage/gauges` on the project's regional endpoint, with `X-Appwrite-Mode: admin`                                                                                                                         |
-| Setup push    | Beep's own `beep` project runs its `setup` function asynchronously; it pushes this install's target right away and its status code says whether APNs or FCM took it                                                                  |
-| Changelog     | `https://appwrite.io/changelog.json`                                                                                                                                                                                                 |
-| Cloud status  | `https://appwrite.online/index.json`                                                                                                                                                                                                 |
-| Push buttons  | Categories in `src/push/categories.ts`: alert pushes get theirs from the iOS service extension and Android's presentation delegate, and the notifications Beep posts after a button name theirs; handled in `src/push/background.ts` |
-| Cache         | TanStack Query persisted to SQLite for 24 hours, cleared on sign-out                                                                                                                                                                 |
-
-</details>
-
-## The `beep` project
-
-Beep's own Appwrite project (`beep`, Frankfurt) sends product update pushes and the setup test alert. `appwrite.config.json` holds its settings, functions, bucket, topic and analytics property, and `functions/` its code:
-
-| Function    | What it does                                                                                                                                                     |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `changelog` | Every 10 minutes, holds each new changelog entry as a draft and pushes it to the `changelog` topic on a later run once its page is live, and prunes old messages |
-| `session`   | Signs an install in to `beep` as its console user, from a console JWT                                                                                            |
-| `setup`     | Sends the setup test alert to the install that runs it and reports whether APNs or FCM took it                                                                   |
-
-Deploy a function with `appwrite push function --function-id changelog --activate`; its variables (`HEARTBEAT_URL`, `CONSOLE_ENDPOINT`) stay in the console. Pull after changing anything in the console, so the file keeps matching.
-
 ## Critical alerts
 
 **iOS**: `plugins/critical-alerts.js` adds the critical alerts entitlement, which Apple grants per app. Until it's granted, the plugin stays disabled in `app.json` and critical pushes arrive as normal ones. Once granted, enable it on the App ID, set `enabled: true` and regenerate the profile with `eas credentials`.
@@ -120,23 +87,7 @@ End-to-end tests drive a development build with [Maestro](https://maestro.dev), 
 
 [CI](.github/workflows/ci.yml) runs on pull requests and `main`, with end-to-end flows on both Android and iOS.
 
-## Releases
-
-Publish a GitHub release with a version tag (`gh release create 0.2.0 --generate-notes`). [`release.yml`](.github/workflows/release.yml) builds with `eas build --local` on our own runners (iOS on a Blacksmith macOS runner), so Expo bills no cloud builds; [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) still holds the signing credentials and build numbers. It sends iOS to TestFlight and Android to Play's internal track, and attaches a preview APK to the release. The APK is a separate app, `io.appwrite.beep.preview`, because Play re-signs its builds and can't update a sideloaded APK; it installs beside the Play app.
-
-| Workflow                                           | Use                                                                                                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`update.yml`](.github/workflows/update.yml)       | Ship JavaScript-only fixes over the air: `gh workflow run update.yml -f channel=production -f message='Fix the timeline'`                        |
-| [`play.yml`](.github/workflows/play.yml)           | Move a version from internal testing to another Play track without rebuilding it, or `-f track=listing` for the store listing                    |
-| [`app-store.yml`](.github/workflows/app-store.yml) | Put a version's TestFlight build on the App Store and send it for review: `gh workflow run app-store.yml -f version=0.13.1 -f notes='Bug fixes'` |
-| [`rollout.yml`](.github/workflows/rollout.yml)     | Daily: widen a staged Play production rollout from 20% to 50% to 100%                                                                            |
-| [`testers.yml`](.github/workflows/testers.yml)     | Count, invite or remove TestFlight testers. See App Store Connect for the roster.                                                                |
-
-Secrets: `EXPO_TOKEN`, `ASC_API_KEY`, `PLAY_STORE_JSON_KEY`, and `GOOGLE_SERVICES_JSON` (the Firebase `google-services.json` contents, for both Android packages). Analytics come from the `ANALYTICS_*` repository variables. Set `PLAY_RELEASE_STATUS=draft` to roll Play releases out by hand. Set `STORE_RELEASE=true` to send every release to the stores too: Play production as a 20% staged rollout and the App Store as a phased release that goes out once approved. `RELEASE_NOTES` is the "What's New" text on both stores. Store listings live in `fastlane/metadata`. App Review information (the demo account and reviewer notes) stays in App Store Connect, because the demo password can't go in the repo, and a new version carries it over.
-
-iOS entitlements are committed in `ios-entitlements/`, and CI fails when the app's config no longer produces them: run `.github/scripts/entitlements.sh` and commit the result. EAS turns capabilities on for each bundle ID when it builds, but it can't assign an App Group, iCloud container or Merchant ID. Register a new one under [Identifiers](https://developer.apple.com/account/resources/identifiers/list) and tick it on every bundle ID whose entitlements list it (`io.appwrite.beep`, `io.appwrite.beep.notification-service`, …) before tagging a release, or the iOS build fails to sign.
-
-Store listings live in `fastlane/metadata`: `android` is sent with `play.yml -f track=listing`, and the App Store listing text and support URL in `ios` go out with each App Store submission. The banner is rendered from [`docs/banner.html`](docs/banner.html), and the App Store and Google Play images from [`docs/store.html`](docs/store.html): Google Play's are in `fastlane/metadata/android`, and the App Store's in `fastlane/screenshots`, which no lane uploads yet.
+Releases, store listings and Beep's own Appwrite project are covered in [docs/maintaining.md](docs/maintaining.md).
 
 ## Font licenses
 
