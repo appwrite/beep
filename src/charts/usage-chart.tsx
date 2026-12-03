@@ -32,7 +32,7 @@ import type { Point } from '@/usage/series';
 import { space } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
-const axisFont = require('@/assets/fonts/AeonikPro-Regular.ttf');
+const axisFont = require('@/assets/fonts/Inter-Regular.ttf');
 
 const toggleHeight = 44;
 

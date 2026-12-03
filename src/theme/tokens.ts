@@ -167,7 +167,7 @@ export const palettes = { light, dark };
 
 /** Font families embedded by the expo-font config plugin; iOS resolves them by family name. */
 export const fonts = {
-  brand: 'Aeonik Pro',
+  brand: 'Inter',
   mono: 'Source Code Pro',
 } as const;
 
