@@ -66,7 +66,8 @@ export function ProjectCard({
         </Text>
         <View style={styles.side}>
           {firing > 0 && <StatusPill status="firing" />}
-          {value !== undefined && <Text style={[styles.value, { color: palette.foreground.primary }]}>{value}</Text>}
+          {/* A blank while loading, so the row is as tall as it will be with the figure. */}
+          <Text style={[styles.value, { color: palette.foreground.primary }]}>{value ?? ' '}</Text>
         </View>
       </View>
       <Text style={[styles.detail, { color: palette.foreground.secondary }]} numberOfLines={1}>

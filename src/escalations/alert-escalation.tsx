@@ -45,7 +45,8 @@ export function AlertEscalationSection({ alert, escalations, organizationId }: P
       <Row title="Notified" value={formatProgress(escalation, definition?.steps.length)} />
       <Row
         title={escalation.state === 'waiting' ? 'Next notification' : 'Next'}
-        subtitle={next === null ? undefined : `Step ${next.index + 1} · ${formatAudience(next.step, memberName)}`}
+        // A blank line once nothing is due, so acknowledging doesn't pull the sections under it up by a line.
+        subtitle={next === null ? ' ' : `Step ${next.index + 1} · ${formatAudience(next.step, memberName)}`}
         value={formatNext(escalation)}
       />
     </Section>

@@ -4,16 +4,20 @@ import { useCallback } from 'react';
 import { membersQuery, scopesQuery } from '@/escalations/queries';
 
 /**
- * Whether the member's role may change the organization's escalations. Until the server says, controls stay hidden;
- * when it can't say, they show and the server decides.
+ * Whether the member's role may change the organization's escalations: null until the server says, so a screen can
+ * wait rather than lay out read-only and then add its controls; when it can't say, they show and the server decides.
  */
-export function useCanManageEscalations(organizationId: string | null): boolean {
+export function useCanManageEscalations(organizationId: string | null): boolean | null {
   const scopes = useQuery(scopesQuery(organizationId));
   if (scopes.data !== undefined) {
     // Newer servers give escalations a scope of their own, and still accept `monitors.write` for them.
     return scopes.data.includes('escalations.write') || scopes.data.includes('monitors.write');
   }
-  return scopes.isError;
+  if (scopes.isError) {
+    return true;
+  }
+  // Without an organization nothing is asked, so there's nothing to wait for.
+  return organizationId === null || organizationId === '' ? false : null;
 }
 
 /** A member's name by their user ID, or the ID for someone who left or can't be read. */

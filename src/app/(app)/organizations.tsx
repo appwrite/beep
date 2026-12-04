@@ -32,7 +32,7 @@ export default function Organizations() {
                   tintColor={palette.foreground.accent}
                 />
               ) : (
-                <View />
+                <View style={styles.mark} />
               )
             }
             onPress={() => {
@@ -60,5 +60,9 @@ const styles = StyleSheet.create({
   content: {
     padding: space.l,
     gap: space.xxl,
+  },
+  mark: {
+    width: 22,
+    alignItems: 'center',
   },
 });

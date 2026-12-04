@@ -29,7 +29,7 @@ export default function SnoozeSheet() {
     on ? (
       <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={22} tintColor={palette.foreground.accent} />
     ) : (
-      <View />
+      <View style={styles.mark} />
     );
 
   return (
@@ -37,7 +37,8 @@ export default function SnoozeSheet() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ backgroundColor: palette.background.default }}
       contentContainerStyle={[styles.content, layout.reading]}>
-      {snooze !== null && (
+      {/* Waits for prefs, which say whether a snooze is on: its section goes on top of the rest. */}
+      {ready && snooze !== null && (
         <Section
           title="Snoozed"
           footer={snooze.everywhere ? 'Resuming brings back notifications from every organization.' : undefined}>
@@ -52,7 +53,7 @@ export default function SnoozeSheet() {
         </Section>
       )}
 
-      {organizations.length > 1 && (
+      {ready && organizations.length > 1 && (
         <Section title="Snooze">
           <Row
             title={name}
@@ -69,25 +70,27 @@ export default function SnoozeSheet() {
         </Section>
       )}
 
-      <Section
-        title={organizations.length > 1 ? 'For' : `Snooze ${name} for`}
-        footer={`No notifications from ${everywhere ? 'any organization' : name} until then, critical alerts included, on all your devices. Alerts still fire and show here, in the console and in email. This ${deviceName} tells you when the snooze ends.`}>
-        {durations.map((duration) => (
-          <Row
-            key={duration.minutes}
-            title={duration.label}
-            value={`until ${formatUntil(new Date(now.getTime() + duration.minutes * 60_000), now)}`}
-            onPress={
-              ready
-                ? () => {
-                    start(everywhere, duration.minutes);
-                    router.back();
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </Section>
+      {ready && (
+        <Section
+          title={organizations.length > 1 ? 'For' : `Snooze ${name} for`}
+          footer={`No notifications from ${everywhere ? 'any organization' : name} until then, critical alerts included, on all your devices. Alerts still fire and show here, in the console and in email. This ${deviceName} tells you when the snooze ends.`}>
+          {durations.map((duration) => (
+            <Row
+              key={duration.minutes}
+              title={duration.label}
+              value={`until ${formatUntil(new Date(now.getTime() + duration.minutes * 60_000), now)}`}
+              onPress={
+                ready
+                  ? () => {
+                      start(everywhere, duration.minutes);
+                      router.back();
+                    }
+                  : undefined
+              }
+            />
+          ))}
+        </Section>
+      )}
     </ScrollView>
   );
 }
@@ -97,5 +100,9 @@ const styles = StyleSheet.create({
     padding: space.l,
     gap: space.xxl,
     paddingBottom: space.xxl * 2,
+  },
+  mark: {
+    width: 22,
+    alignItems: 'center',
   },
 });

@@ -7,7 +7,7 @@ import { monitorsQuery } from '@/alerts/queries';
 import { isForbidden, isUnavailable } from '@/appwrite/client';
 import { Row, Section } from '@/components/section';
 import { formatSummary } from '@/escalations/model';
-import { escalationsQuery } from '@/escalations/queries';
+import { escalationsQuery, membersQuery } from '@/escalations/queries';
 import { useCanManageEscalations, useMemberName } from '@/escalations/use-escalations';
 import { useOrganization } from '@/organizations/context';
 import { space } from '@/theme/tokens';
@@ -31,6 +31,7 @@ export default function Escalations() {
   const monitors = useQuery(monitorsQuery(organizationId));
   const canManage = useCanManageEscalations(organizationId);
   const memberName = useMemberName(organizationId);
+  const members = useQuery(membersQuery(organizationId));
 
   const usedBy = (escalationId: string) =>
     (monitors.data ?? []).filter((monitor) => monitor.escalationId === escalationId).length;
@@ -61,9 +62,14 @@ export default function Escalations() {
         />
       </Section>
     );
-  } else if (escalations.data === undefined) {
+  } else if (
+    escalations.data === undefined ||
+    // The counts of monitors and the members' names fill in the rows, so they're waited for rather than rewrapping them.
+    (monitors.data === undefined && !monitors.isError) ||
+    (members.data === undefined && !members.isError)
+  ) {
     body = (
-      <Section>
+      <Section title={name === '' ? undefined : `In ${name}`}>
         <Row title="Loading escalations…" />
       </Section>
     );

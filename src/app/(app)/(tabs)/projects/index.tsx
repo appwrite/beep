@@ -45,7 +45,11 @@ export default function Projects() {
   const firing = (id: string) =>
     (alerts.data ?? []).filter((alert) => isUnhandled(alert) && projectOf(alert) === id).length;
 
-  const kept = (selection: ProjectFilter) => filterProjects(projects.data ?? [], selection, search, firing);
+  // Firing projects are pinned above the rest, so the list waits for the alerts that say which ones they are rather
+  // than drawing and then reshuffling under a Firing group that turns up on top of it.
+  const settled = alerts.data !== undefined || alerts.isError;
+  const listed = settled ? (projects.data ?? []) : [];
+  const kept = (selection: ProjectFilter) => filterProjects(listed, selection, search, firing);
   const shown = kept(filter);
   const active = activeFilters(filter, allProjects);
   const groups = useMemo(
@@ -78,7 +82,7 @@ export default function Projects() {
   const message =
     failure?.message ??
     ((search.trim() !== '' || active > 0) && projects.data !== undefined ? 'No projects match.' : null) ??
-    (projects.data === undefined && (!loaded || organizationId !== null)
+    ((projects.data === undefined || !settled) && (!loaded || organizationId !== null)
       ? 'Loading projects…'
       : 'No projects in this organization yet.');
 

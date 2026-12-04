@@ -114,15 +114,11 @@ export default function Mfa() {
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={[styles.content, layout.reading]}
       style={{ backgroundColor: palette.background.default }}>
-      <Text style={[styles.hint, { color: palette.foreground.secondary }]}>
-        {factor !== null ? hints[factor] : failure === null ? 'Loading…' : ''}
+      {/* A failure takes the hint's place, which holds two lines, rather than going in above the field. */}
+      <Text
+        style={[styles.hint, { color: failure === null ? palette.foreground.secondary : palette.foreground.error }]}>
+        {failure ?? (factor !== null ? hints[factor] : 'Loading…')}
       </Text>
-      {failure !== null && (
-        <View style={styles.failure}>
-          <Text style={[styles.failureText, { color: palette.foreground.error }]}>{failure}</Text>
-          <Button title="Try again" variant="secondary" onPress={retry} />
-        </View>
-      )}
       <TextField
         label={factor === AuthenticationFactor.Recoverycode ? 'Recovery code' : 'Code'}
         value={code}
@@ -140,21 +136,25 @@ export default function Mfa() {
         disabled={challengeId === null || code.trim() === ''}
         onPress={() => submit()}
       />
-      {factors !== null && (
-        <View style={styles.others}>
-          {others.map((other) => (
-            <Button key={other} title={label(other)} variant="secondary" onPress={() => start(other)} />
-          ))}
-        </View>
+      {/* The other methods come with the list of them, so what's under them waits for it rather than being pushed. */}
+      {(factors !== null || failure !== null) && (
+        <>
+          <View style={styles.others}>
+            {failure !== null && <Button title="Try again" variant="secondary" onPress={retry} />}
+            {others.map((other) => (
+              <Button key={other} title={label(other)} variant="secondary" onPress={() => start(other)} />
+            ))}
+          </View>
+          <View style={[styles.rule, { backgroundColor: palette.border.neutral }]} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="Signs out, so you can sign in with a different account"
+            onPress={signOut}
+            style={({ pressed }) => [styles.leave, pressed && { backgroundColor: palette.overlay.pressed }]}>
+            <Text style={[styles.leaveTitle, { color: palette.foreground.error }]}>Use another account</Text>
+          </Pressable>
+        </>
       )}
-      <View style={[styles.rule, { backgroundColor: palette.border.neutral }]} />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint="Signs out, so you can sign in with a different account"
-        onPress={signOut}
-        style={({ pressed }) => [styles.leave, pressed && { backgroundColor: palette.overlay.pressed }]}>
-        <Text style={[styles.leaveTitle, { color: palette.foreground.error }]}>Use another account</Text>
-      </Pressable>
     </ScrollView>
   );
 }
@@ -192,12 +192,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     // Two lines, the longest hint, so the field doesn't move when "Loading…" is replaced.
     minHeight: 48,
-  },
-  failure: {
-    gap: space.m,
-  },
-  failureText: {
-    fontSize: 15,
   },
   others: {
     marginTop: space.l,

@@ -20,7 +20,7 @@ import { formatCode, formatInterval, formatProbeReading, isProbe, type ProbeType
 import { ProbeCheck } from '@/alerts/probe-check';
 import { monitorHistoryQuery, monitorsQuery, recentAlertsQuery } from '@/alerts/queries';
 import { severityOf } from '@/alerts/severity';
-import { ThresholdChart } from '@/alerts/threshold-chart';
+import { height as chartHeight, ThresholdChart } from '@/alerts/threshold-chart';
 import { ThresholdLine } from '@/alerts/threshold-line';
 import { UptimeStrip } from '@/alerts/uptime-strip';
 import { useMonitorUpdate } from '@/alerts/use-monitor-update';
@@ -64,6 +64,9 @@ export default function MonitorDetail() {
   const escalations = useQuery(escalationsQuery(organizationId));
   const update = useMonitorUpdate(organizationId);
   const [pausing, setPausing] = useState(false);
+  // The recent alerts decide the uptime strip, the note under the threshold and the list, so the screen under the
+  // title waits for them rather than growing in steps as each part learns its size.
+  const settled = recent.data !== undefined || recent.isError;
 
   if (monitor === undefined) {
     return (
@@ -130,107 +133,122 @@ export default function MonitorDetail() {
         </Text>
       </View>
 
-      <Reading monitor={monitor}>
-        {probe ? (
-          <UptimeStrip alerts={alerts} since={monitor.$createdAt} />
-        ) : usage && (history.data?.length ?? 0) > 1 ? (
-          <View style={styles.chart}>
-            <ThresholdChart
-              points={history.data ?? []}
-              current={conditionOf(monitor).threshold}
-              format={(reading) => formatShort(conditionOf(monitor), reading)}
-            />
-          </View>
-        ) : null}
-        {!probe && (
-          <ThresholdLine
-            monitor={monitor}
-            alert={alerts.find((alert) => alert.status === 'firing')}
-            status="success"
-            organizationId={organizationId}
-            path="/monitors/:id"
-          />
-        )}
-      </Reading>
-
-      {!budget && (
-        <Section>
-          <Row
-            title={monitor.enabled ? 'Pause monitor' : 'Resume monitor'}
-            icon={
-              monitor.enabled ? { ios: 'pause.fill', android: 'pause' } : { ios: 'play.fill', android: 'play_arrow' }
-            }
-            onPress={() => (pausing ? undefined : togglePause(monitor))}
-            accessory={pausing ? <ActivityIndicator /> : null}
-          />
-          {escalates && (
-            <Row
-              title="Escalation"
-              icon={{ ios: 'person.3.sequence', android: 'campaign' }}
-              value={escalation ?? 'None'}
-              onPress={() =>
-                router.push({
-                  pathname: '/escalations/assign',
-                  params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
-                })
-              }
-            />
-          )}
-        </Section>
-      )}
-
-      <Section title="Recent alerts">
-        {alerts.length === 0 ? (
-          <Row title={recent.isLoading ? 'Loading…' : 'Hasn’t fired in 30 days'} />
-        ) : (
-          alerts
-            .slice(0, listed)
-            .map((alert) => (
-              <Row
-                key={alert.$id}
-                title={formatDateTime(alert.$createdAt)}
-                subtitle={probe ? resultLabel(alert.result) : `peak ${formatValue(alert, alert.peak)}`}
-                value={alert.resolvedAt == null ? 'Firing' : formatDuration(alert.$createdAt, alert.resolvedAt)}
-                onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId } })}
+      {settled && (
+        <>
+          <Reading monitor={monitor}>
+            {probe ? (
+              <UptimeStrip alerts={alerts} since={monitor.$createdAt} />
+            ) : usage ? (
+              // The chart's height from the start, as its readings load after the monitor and its project.
+              <View style={[styles.chart, { height: chartHeight }]}>
+                {(history.data?.length ?? 0) > 1 ? (
+                  <ThresholdChart
+                    points={history.data ?? []}
+                    current={conditionOf(monitor).threshold}
+                    format={(reading) => formatShort(conditionOf(monitor), reading)}
+                  />
+                ) : (
+                  history.fetchStatus === 'idle' && (
+                    <Text style={[styles.empty, { color: palette.foreground.tertiary }]}>
+                      {history.isError ? 'Couldn’t load the readings.' : 'Not enough readings to chart yet.'}
+                    </Text>
+                  )
+                )}
+              </View>
+            ) : null}
+            {!probe && (
+              <ThresholdLine
+                monitor={monitor}
+                alert={alerts.find((alert) => alert.status === 'firing')}
+                status="success"
+                organizationId={organizationId}
+                path="/monitors/:id"
               />
-            ))
-        )}
-      </Section>
+            )}
+          </Reading>
 
-      {probe && <ProbeCheck monitor={monitor} firing={firing} />}
-      {!budget && (
-        <Section title="Settings">
-          {usage &&
-            (isGauge(conditionOf(monitor).metric) || monitor.window <= 0 ? (
-              <Row title="Compares" value="Latest reading" />
-            ) : (
-              <Row title="Adds up" value={formatWindow(monitor.window)} />
-            ))}
-          {escalation === null ? (
-            <Row title="Notifies" value={formatRoles(monitor.notify)} />
-          ) : (
-            <Row title="Notifies" value={escalation} subtitle={formatClearing(monitor.notify)} />
+          {!budget && (
+            <Section>
+              <Row
+                title={monitor.enabled ? 'Pause monitor' : 'Resume monitor'}
+                icon={
+                  monitor.enabled
+                    ? { ios: 'pause.fill', android: 'pause' }
+                    : { ios: 'play.fill', android: 'play_arrow' }
+                }
+                onPress={() => (pausing ? undefined : togglePause(monitor))}
+                accessory={pausing ? <ActivityIndicator /> : null}
+              />
+              {escalates && (
+                <Row
+                  title="Escalation"
+                  icon={{ ios: 'person.3.sequence', android: 'campaign' }}
+                  value={escalation ?? 'None'}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/escalations/assign',
+                      params: { organizationId, monitorId: monitor.$id, projectId: monitor.projectId },
+                    })
+                  }
+                />
+              )}
+            </Section>
           )}
-          <Row title="Repeats after" value={formatWindow(monitor.cooldown)} />
-        </Section>
-      )}
 
-      <View style={styles.footer}>
-        {budget && (
-          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
-            Budget alerts come from your billing settings.
-          </Text>
-        )}
-        <Pressable
-          accessibilityRole="link"
-          hitSlop={space.m}
-          onPress={() => openConsole(monitorConsoleUrl(monitor, organizationId))}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <Text style={[styles.link, { color: palette.foreground.accent }]}>
-            {budget ? 'Change them in billing' : 'Edit in console'}
-          </Text>
-        </Pressable>
-      </View>
+          <Section title="Recent alerts">
+            {alerts.length === 0 ? (
+              <Row title={recent.isLoading ? 'Loading…' : 'Hasn’t fired in 30 days'} />
+            ) : (
+              alerts
+                .slice(0, listed)
+                .map((alert) => (
+                  <Row
+                    key={alert.$id}
+                    title={formatDateTime(alert.$createdAt)}
+                    subtitle={probe ? resultLabel(alert.result) : `peak ${formatValue(alert, alert.peak)}`}
+                    value={alert.resolvedAt == null ? 'Firing' : formatDuration(alert.$createdAt, alert.resolvedAt)}
+                    onPress={() => router.push({ pathname: '/alerts/[id]', params: { id: alert.$id, organizationId } })}
+                  />
+                ))
+            )}
+          </Section>
+
+          {probe && <ProbeCheck monitor={monitor} firing={firing} />}
+          {!budget && (
+            <Section title="Settings">
+              {usage &&
+                (isGauge(conditionOf(monitor).metric) || monitor.window <= 0 ? (
+                  <Row title="Compares" value="Latest reading" />
+                ) : (
+                  <Row title="Adds up" value={formatWindow(monitor.window)} />
+                ))}
+              {escalation === null ? (
+                <Row title="Notifies" value={formatRoles(monitor.notify)} />
+              ) : (
+                <Row title="Notifies" value={escalation} subtitle={formatClearing(monitor.notify)} />
+              )}
+              <Row title="Repeats after" value={formatWindow(monitor.cooldown)} />
+            </Section>
+          )}
+
+          <View style={styles.footer}>
+            {budget && (
+              <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
+                Budget alerts come from your billing settings.
+              </Text>
+            )}
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={space.m}
+              onPress={() => openConsole(monitorConsoleUrl(monitor, organizationId))}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <Text style={[styles.link, { color: palette.foreground.accent }]}>
+                {budget ? 'Change them in billing' : 'Edit in console'}
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -371,6 +389,11 @@ const styles = StyleSheet.create({
   },
   chart: {
     marginTop: space.l,
+    justifyContent: 'center',
+  },
+  empty: {
+    fontSize: 13,
+    textAlign: 'center',
   },
   footer: {
     alignItems: 'center',

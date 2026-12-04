@@ -48,7 +48,6 @@ export default function Threshold() {
   const [picked, setPicked] = useState<number | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [forbidden, setForbidden] = useState(false);
 
   const points = history.data ?? [];
   const current = condition?.threshold ?? 0;
@@ -108,14 +107,14 @@ export default function Threshold() {
       return;
     }
     setSaving(true);
-    setForbidden(false);
     try {
       await update(monitor, thresholdChange(monitor, value));
       track('threshold_changed', { path: '/threshold', props: { direction: value > current ? 'up' : 'down' } });
       router.back();
     } catch (caught) {
+      // Said in a dialog, as on the monitor's screen, rather than in a box that would grow the sheet and move Save.
       if (isForbidden(caught)) {
-        setForbidden(true);
+        Dialog.alert('You can’t edit monitors', `Ask an owner of ${project?.name ?? 'the project'} to change it.`);
       } else {
         Dialog.alert('Couldn’t change the threshold', caught instanceof Error ? caught.message : String(caught));
       }
@@ -202,14 +201,6 @@ export default function Threshold() {
           format={(reading) => formatShort(condition, reading)}
         />
       </View>
-      {forbidden && (
-        <View style={[styles.error, { backgroundColor: palette.background.errorWeak }]}>
-          <Text style={[styles.errorTitle, { color: palette.foreground.error }]}>You can’t edit monitors</Text>
-          <Text style={[styles.errorBody, { color: palette.foreground.secondary }]}>
-            Ask an owner of {project?.name ?? 'the project'} to change it.
-          </Text>
-        </View>
-      )}
       {android && (
         <View style={styles.androidActions}>
           <Pressable
@@ -362,25 +353,14 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  error: {
-    padding: space.m + space.xxs,
-    gap: space.xxs,
-    borderRadius: radius.m + space.xxs,
-    borderCurve: 'continuous',
-  },
-  errorTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  errorBody: {
-    fontSize: 15,
-  },
   androidActions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   androidButton: {
     height: 40,
+    // Wide enough for "Saving…", so the button doesn't grow while it saves.
+    minWidth: 112,
     paddingHorizontal: space.xl + space.xxs,
     borderRadius: 20,
     borderWidth: 1,

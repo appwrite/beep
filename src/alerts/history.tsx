@@ -37,10 +37,13 @@ export function AlertHistory({
     staleTime: 5 * 60_000,
   });
 
-  if (!alert.metric || history.isError || projects.isError || (projects.data !== undefined && project === undefined)) {
+  if (!alert.metric) {
     return null;
   }
-  const points = history.data ?? [];
+  // The card stays, at the chart's height, when the readings can't load: it said it was loading them, and taking it
+  // away would pull everything under it up.
+  const failed = history.isError || projects.isError || (projects.data !== undefined && project === undefined);
+  const points = failed ? [] : (history.data ?? []);
 
   return (
     <Card style={styles.card}>
@@ -54,7 +57,8 @@ export function AlertHistory({
         points={points}
         format={(value) => formatValue(alert, value)}
         onSelect={setSelected}
-        loading={history.data === undefined}
+        loading={!failed && history.data === undefined}
+        empty={failed ? 'Couldn’t load the readings around this alert.' : undefined}
       />
     </Card>
   );

@@ -66,13 +66,19 @@ export default function EscalationEditor() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  if (!creating && escalation === undefined) {
+  // Whether the role can edit, the monitors that use it and the members' names each change the layout, so the editor
+  // waits for all of them rather than growing controls, sections and lines as each lands.
+  const pending =
+    canManage === null ||
+    (monitors.data === undefined && !monitors.isError) ||
+    (members.data === undefined && !members.isError);
+  if ((!creating && escalation === undefined) || pending) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background.default }]}>
         <Text style={{ color: palette.foreground.tertiary, textAlign: 'center' }}>
           {escalations.isError
             ? escalations.error.message
-            : escalations.isLoading
+            : escalations.isLoading || pending
               ? 'Loading escalation…'
               : 'This escalation no longer exists.'}
         </Text>

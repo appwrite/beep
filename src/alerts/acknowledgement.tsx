@@ -132,7 +132,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.m,
-    minHeight: 44,
+    // The Acknowledge button's height, so taking it on or undoing it doesn't move what's under it.
+    minHeight: 50,
     paddingHorizontal: space.xxs,
   },
   text: {

@@ -23,7 +23,7 @@ import { usePalette } from '@/theme/use-palette';
 const axisFont = require('@/assets/fonts/Inter-Regular.ttf');
 const labelFont = require('@/assets/fonts/Inter-Medium.ttf');
 
-const height = 170;
+export const height = 170;
 /** Room above the top gridline for its value, and below the plot for the dates. */
 const top = 10;
 const bottom = 24;
