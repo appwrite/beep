@@ -16,6 +16,7 @@ import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
+import { projectsQuery } from '@/projects/api';
 import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
@@ -71,13 +72,15 @@ export default function Settings() {
 
   const alerts = useQuery(alertsQuery(organization?.$id ?? null));
   const loaded = useQuery(prefsQuery);
-  // The prefs fill in the toggles and snooze lines, the alerts decide the Projects section and the permission the
-  // footer above them, so everything under the first section waits for all three rather than growing as each lands.
-  // An idle query has answered, failed for good or has nothing to ask.
+  const catalog = useQuery(projectsQuery(organization?.$id ?? null));
+  // The prefs fill in the toggles and snooze lines, the alerts decide the Projects section and the projects the names
+  // in it, and the permission the footer above them, so everything under the first section waits for all four rather
+  // than growing as each lands. An idle query has answered, failed for good or has nothing to ask.
   const settled =
     permission !== null &&
     (loaded.data !== undefined || loaded.fetchStatus === 'idle') &&
-    (alerts.data !== undefined || alerts.fetchStatus === 'idle');
+    (alerts.data !== undefined || alerts.fetchStatus === 'idle') &&
+    (catalog.data !== undefined || catalog.fetchStatus === 'idle');
   const names = useProjectNames(organization?.$id ?? null);
   const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? [], names), [alerts.data, names]);
 

@@ -29,7 +29,7 @@ import { consoleUrl, isTrusted } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { AlertEscalationSection } from '@/escalations/alert-escalation';
 import { escalationOf, formatEffect } from '@/escalations/model';
-import { escalationsQuery } from '@/escalations/queries';
+import { escalationsQuery, membersQuery } from '@/escalations/queries';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -86,6 +86,11 @@ export default function AlertDetail() {
     ...escalationsQuery(organizationId || null),
     enabled: organizationId !== '' && !!read.data?.escalationId,
   });
+  // Its steps name the people they notified.
+  const members = useQuery({
+    ...membersQuery(organizationId || null),
+    enabled: organizationId !== '' && !!read.data?.escalationId,
+  });
 
   if (alert === null) {
     return (
@@ -113,11 +118,12 @@ export default function AlertDetail() {
     escalation === null
       ? null
       : formatEffect(escalation, escalations.data?.find((entry) => entry.$id === escalation.escalationId)?.steps);
-  // The monitor decides the probe's check and the note under the threshold, and the escalation the steps and what
-  // acknowledging does, so the screen under the title waits for both rather than growing as each one lands.
+  // The monitor decides the probe's check and the note under the threshold, and the escalation and its members the
+  // steps and what acknowledging does, so the screen under the title waits for them rather than growing as each lands.
   const settled =
     (monitors.data !== undefined || monitors.isError) &&
-    (!alert.escalationId || escalations.data !== undefined || escalations.isError);
+    (!alert.escalationId ||
+      ((escalations.data !== undefined || escalations.isError) && (members.data !== undefined || members.isError)));
 
   // The list shows the same alert, so it changes with this screen. A read already on its way would undo the change
   // when it lands, so it's dropped; the acknowledgement asks for a fresh one once the server has answered.

@@ -64,9 +64,12 @@ export default function MonitorDetail() {
   const escalations = useQuery(escalationsQuery(organizationId));
   const update = useMonitorUpdate(organizationId);
   const [pausing, setPausing] = useState(false);
-  // The recent alerts decide the uptime strip, the note under the threshold and the list, so the screen under the
-  // title waits for them rather than growing in steps as each part learns its size.
-  const settled = recent.data !== undefined || recent.isError;
+  // The recent alerts decide the uptime strip, the note under the threshold and the list, and the escalations the name
+  // in the Settings row, so the screen under the title waits for them rather than growing in steps as each part learns
+  // its size.
+  const settled =
+    (recent.data !== undefined || recent.isError) &&
+    (!monitor?.escalationId || escalations.data !== undefined || escalations.isError);
 
   if (monitor === undefined) {
     return (
