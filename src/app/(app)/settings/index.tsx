@@ -16,12 +16,13 @@ import { Row, Section } from '@/components/section';
 import { Toggle } from '@/components/toggle';
 import { labels as criticalLabels } from '@/critical/labels';
 import { type Critical, getCritical } from '@/critical/permission';
+import { projectsQuery } from '@/projects/api';
 import { useProjectNames } from '@/projects/use-names';
 import { getAccess, getPermission, type Permission, registerDevice } from '@/push/device';
 import { snoozeOf } from '@/settings/prefs';
 import { open as openSetup } from '@/setup/flow';
 import { formatUntil } from '@/settings/snooze';
-import { toggle, usePrefs } from '@/settings/use-prefs';
+import { prefsQuery, toggle, usePrefs } from '@/settings/use-prefs';
 import { useSnooze } from '@/settings/use-snooze';
 import { deviceName, settingsName } from '@/theme/platform';
 import { space } from '@/theme/tokens';
@@ -69,8 +70,17 @@ export default function Settings() {
     return () => subscription.remove();
   }, []);
 
-  // The tabs keep this loaded, so the section is there on opening and doesn't push Account down.
   const alerts = useQuery(alertsQuery(organization?.$id ?? null));
+  const loaded = useQuery(prefsQuery);
+  const catalog = useQuery(projectsQuery(organization?.$id ?? null));
+  // The prefs fill in the toggles and snooze lines, the alerts decide the Projects section and the projects the names
+  // in it, and the permission the footer above them, so everything under the first section waits for all four rather
+  // than growing as each lands. An idle query has answered, failed for good or has nothing to ask.
+  const settled =
+    permission !== null &&
+    (loaded.data !== undefined || loaded.fetchStatus === 'idle') &&
+    (alerts.data !== undefined || alerts.fetchStatus === 'idle') &&
+    (catalog.data !== undefined || catalog.fetchStatus === 'idle');
   const names = useProjectNames(organization?.$id ?? null);
   const projects = useMemo<Project[]>(() => projectsOf(alerts.data ?? [], names), [alerts.data, names]);
 
@@ -166,120 +176,124 @@ export default function Settings() {
         />
       </Section>
 
-      <Section
-        title="Notifications"
-        footer="These settings belong to your console account and apply on all your devices. Emails are unaffected.">
-        <Row
-          title="Snooze"
-          subtitle="Pause notifications while you handle an incident"
-          value={snooze === null ? 'Off' : `Until ${formatUntil(snooze.until)}`}
-          onPress={() => router.push('/snooze')}
-        />
-        <Row
-          title="Product updates"
-          subtitle="Notify me when Appwrite publishes a changelog entry"
-          accessory={
-            <Toggle
-              accessibilityLabel="Product updates"
-              disabled={productUpdates.data === undefined || saveUpdates.isPending}
-              value={saveUpdates.isPending ? saveUpdates.variables : (productUpdates.data ?? true)}
-              onValueChange={(enabled) => saveUpdates.mutate(enabled)}
-            />
-          }
-        />
-        <Row
-          title="Resolved alerts"
-          subtitle="Get a notification when an alert stops firing"
-          accessory={
-            <Toggle
-              disabled={prefs === null}
-              value={prefs?.resolved ?? true}
-              onValueChange={(resolved) => void update((current) => ({ ...current, resolved }))}
-            />
-          }
-        />
-      </Section>
-
-      <Section
-        title="Organizations"
-        footer="Send notifications for these organizations. Muted ones send none, including budget alerts.">
-        {organizations.map((entry) => (
-          <Row
-            key={entry.$id}
-            title={entry.name}
-            subtitle={snoozedLabel(entry.$id)}
-            accessory={
-              <Toggle
-                accessibilityLabel={`Notifications from ${entry.name}`}
-                disabled={prefs === null}
-                value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
-                onValueChange={(on) =>
-                  void update((current) => ({
-                    ...current,
-                    mutedOrganizationIds: toggle(current.mutedOrganizationIds, entry.$id, !on),
-                  }))
-                }
-              />
-            }
-          />
-        ))}
-      </Section>
-
-      {listed.length > 0 && (
-        <Section
-          title={organization === null ? 'Projects' : `Projects in ${organization.name}`}
-          footer="Projects with recent alerts. A muted project sends no notifications.">
-          {listed.map((project) => (
+      {settled && (
+        <>
+          <Section
+            title="Notifications"
+            footer="These settings belong to your console account and apply on all your devices. Emails are unaffected.">
             <Row
-              key={project.id}
-              title={project.name}
+              title="Snooze"
+              subtitle="Pause notifications while you handle an incident"
+              value={snooze === null ? 'Off' : `Until ${formatUntil(snooze.until)}`}
+              onPress={() => router.push('/snooze')}
+            />
+            <Row
+              title="Product updates"
+              subtitle="Notify me when Appwrite publishes a changelog entry"
               accessory={
                 <Toggle
-                  accessibilityLabel={`Notifications from ${project.name}`}
-                  disabled={prefs === null}
-                  value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}
-                  onValueChange={(on) =>
-                    void update((current) => ({
-                      ...current,
-                      mutedProjectIds: toggle(current.mutedProjectIds, project.id, !on),
-                    }))
-                  }
+                  accessibilityLabel="Product updates"
+                  disabled={productUpdates.data === undefined || saveUpdates.isPending}
+                  value={saveUpdates.isPending ? saveUpdates.variables : (productUpdates.data ?? true)}
+                  onValueChange={(enabled) => saveUpdates.mutate(enabled)}
                 />
               }
             />
-          ))}
-        </Section>
-      )}
-
-      <Section title="Account">
-        <Row title={user?.name || 'Console account'} subtitle={user?.email} />
-        <Row title="Sign out" destructive onPress={confirmSignOut} />
-        <Row title="Delete account" destructive onPress={confirmDeleteAccount} />
-      </Section>
-
-      <Section
-        title="Privacy"
-        footer={`The screens you open, a few actions and how long Beep is in use, never your projects or their data. This setting stays on this ${deviceName}.`}>
-        <Row
-          title="Share usage analytics"
-          subtitle="Help improve Beep"
-          accessory={
-            <Toggle
-              value={sharing}
-              onValueChange={(on) => {
-                setSharing(on);
-                setShared(on);
-              }}
+            <Row
+              title="Resolved alerts"
+              subtitle="Get a notification when an alert stops firing"
+              accessory={
+                <Toggle
+                  disabled={prefs === null}
+                  value={prefs?.resolved ?? true}
+                  onValueChange={(resolved) => void update((current) => ({ ...current, resolved }))}
+                />
+              }
             />
-          }
-        />
-        <Row title="Privacy policy" onPress={() => void WebBrowser.openBrowserAsync(privacyPolicy)} />
-      </Section>
+          </Section>
 
-      <Section title="About">
-        <Row title="Version" value={version} />
-        <Row title="Font licenses" onPress={() => router.push('/settings/font-licenses')} />
-      </Section>
+          <Section
+            title="Organizations"
+            footer="Send notifications for these organizations. Muted ones send none, including budget alerts.">
+            {organizations.map((entry) => (
+              <Row
+                key={entry.$id}
+                title={entry.name}
+                subtitle={snoozedLabel(entry.$id)}
+                accessory={
+                  <Toggle
+                    accessibilityLabel={`Notifications from ${entry.name}`}
+                    disabled={prefs === null}
+                    value={!(prefs?.mutedOrganizationIds ?? []).includes(entry.$id)}
+                    onValueChange={(on) =>
+                      void update((current) => ({
+                        ...current,
+                        mutedOrganizationIds: toggle(current.mutedOrganizationIds, entry.$id, !on),
+                      }))
+                    }
+                  />
+                }
+              />
+            ))}
+          </Section>
+
+          {listed.length > 0 && (
+            <Section
+              title={organization === null ? 'Projects' : `Projects in ${organization.name}`}
+              footer="Projects with recent alerts. A muted project sends no notifications.">
+              {listed.map((project) => (
+                <Row
+                  key={project.id}
+                  title={project.name}
+                  accessory={
+                    <Toggle
+                      accessibilityLabel={`Notifications from ${project.name}`}
+                      disabled={prefs === null}
+                      value={!(prefs?.mutedProjectIds ?? []).includes(project.id)}
+                      onValueChange={(on) =>
+                        void update((current) => ({
+                          ...current,
+                          mutedProjectIds: toggle(current.mutedProjectIds, project.id, !on),
+                        }))
+                      }
+                    />
+                  }
+                />
+              ))}
+            </Section>
+          )}
+
+          <Section title="Account">
+            <Row title={user?.name || 'Console account'} subtitle={user?.email} />
+            <Row title="Sign out" destructive onPress={confirmSignOut} />
+            <Row title="Delete account" destructive onPress={confirmDeleteAccount} />
+          </Section>
+
+          <Section
+            title="Privacy"
+            footer={`The screens you open, a few actions and how long Beep is in use, never your projects or their data. This setting stays on this ${deviceName}.`}>
+            <Row
+              title="Share usage analytics"
+              subtitle="Help improve Beep"
+              accessory={
+                <Toggle
+                  value={sharing}
+                  onValueChange={(on) => {
+                    setSharing(on);
+                    setShared(on);
+                  }}
+                />
+              }
+            />
+            <Row title="Privacy policy" onPress={() => void WebBrowser.openBrowserAsync(privacyPolicy)} />
+          </Section>
+
+          <Section title="About">
+            <Row title="Version" value={version} />
+            <Row title="Font licenses" onPress={() => router.push('/settings/font-licenses')} />
+          </Section>
+        </>
+      )}
     </ScrollView>
   );
 }

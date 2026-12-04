@@ -66,6 +66,10 @@ function serveEscalating(fields: Parameters<typeof alert>[0]) {
     if (call.path === '/organization/escalations') {
       return { body: { total: 1, escalations: [onCall] } };
     }
+    // The steps name the people they notified, so the screen waits for the members too.
+    if (call.path === '/teams/acme/memberships') {
+      return { body: { memberships: [] } };
+    }
     if (call.path !== '/organizations/acme/alerts/alert-1') {
       return undefined;
     }
@@ -209,6 +213,9 @@ describe('alert detail', () => {
     fakeServer((call) => {
       if (call.path === '/organization/escalations') {
         return { status: 404, body: { message: 'Route not found.', code: 404, type: 'general_route_not_found' } };
+      }
+      if (call.path === '/teams/acme/memberships') {
+        return { body: { memberships: [] } };
       }
       return call.path === '/organizations/acme/alerts/alert-1'
         ? {

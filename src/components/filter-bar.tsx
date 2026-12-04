@@ -53,17 +53,22 @@ export function FilterBar({ search, onSearch, placeholder, active, onFilters, st
             borderColor: palette.border.strong,
           },
         ]}>
-        <SymbolView
-          name={{ ios: 'line.3.horizontal.decrease', android: 'filter_list' }}
-          size={16}
-          tintColor={palette.foreground.primary}
-        />
+        {/* The count takes the icon's place rather than adding to the button, so turning a filter on or off doesn't
+            resize the button and the search field beside it. */}
+        <View style={styles.slot}>
+          {active > 0 ? (
+            <View style={[styles.count, { backgroundColor: palette.foreground.primary }]}>
+              <Text style={[styles.number, { color: palette.background.default }]}>{active}</Text>
+            </View>
+          ) : (
+            <SymbolView
+              name={{ ios: 'line.3.horizontal.decrease', android: 'filter_list' }}
+              size={16}
+              tintColor={palette.foreground.primary}
+            />
+          )}
+        </View>
         <Text style={[styles.label, { color: palette.foreground.primary }]}>Filters</Text>
-        {active > 0 && (
-          <View style={[styles.count, { backgroundColor: palette.foreground.primary }]}>
-            <Text style={[styles.number, { color: palette.background.default }]}>{active}</Text>
-          </View>
-        )}
       </Pressable>
     </View>
   );
@@ -107,6 +112,12 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
+  slot: {
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   count: {
     minWidth: 18,
     height: 18,
@@ -118,5 +129,6 @@ const styles = StyleSheet.create({
   number: {
     fontSize: 12,
     fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
 });

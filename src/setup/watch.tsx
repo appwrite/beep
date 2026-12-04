@@ -86,7 +86,11 @@ export function Watch() {
     );
   }
 
-  const ready = loaded && mutedOrganizations !== null;
+  // The rows, their Firing badges and the line naming a single organization all come from these, so the screen shows
+  // a spinner until every one has answered rather than drawing an empty card and growing it as each lands.
+  const settled = (query: { data: unknown; fetchStatus: string }) =>
+    query.data !== undefined || query.fetchStatus === 'idle';
+  const ready = loaded && mutedOrganizations !== null && projects.every(settled) && alerts.every(settled);
   const watched = (projectId: string) => !mutedProjects.includes(projectId);
 
   function projectRows(index: number, nested: boolean) {
@@ -113,7 +117,11 @@ export function Watch() {
   return (
     <SetupScreen
       title="Choose what you watch"
-      body={`${single ? `Projects in ${organizations[0].name}. ` : ''}Beep notifies you when a monitor fires in these. Your choice applies on all your devices.`}
+      body={
+        ready
+          ? `${single ? `Projects in ${organizations[0].name}. ` : ''}Beep notifies you when a monitor fires in these. Your choice applies on all your devices.`
+          : ' '
+      }
       actions={<Button title="Continue" loading={saving} disabled={!ready} onPress={save} />}>
       {!ready ? (
         <ActivityIndicator style={styles.loading} />

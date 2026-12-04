@@ -29,7 +29,7 @@ import { consoleUrl, isTrusted } from '@/appwrite/urls';
 import { Button } from '@/components/button';
 import { AlertEscalationSection } from '@/escalations/alert-escalation';
 import { escalationOf, formatEffect } from '@/escalations/model';
-import { escalationsQuery } from '@/escalations/queries';
+import { escalationsQuery, membersQuery } from '@/escalations/queries';
 import { Row, Section } from '@/components/section';
 import { StatusPill } from '@/components/status-pill';
 import { fonts, radius, space } from '@/theme/tokens';
@@ -86,6 +86,11 @@ export default function AlertDetail() {
     ...escalationsQuery(organizationId || null),
     enabled: organizationId !== '' && !!read.data?.escalationId,
   });
+  // Its steps name the people they notified.
+  const members = useQuery({
+    ...membersQuery(organizationId || null),
+    enabled: organizationId !== '' && !!read.data?.escalationId,
+  });
 
   if (alert === null) {
     return (
@@ -113,6 +118,12 @@ export default function AlertDetail() {
     escalation === null
       ? null
       : formatEffect(escalation, escalations.data?.find((entry) => entry.$id === escalation.escalationId)?.steps);
+  // The monitor decides the probe's check and the note under the threshold, and the escalation and its members the
+  // steps and what acknowledging does, so the screen under the title waits for them rather than growing as each lands.
+  const settled =
+    (monitors.data !== undefined || monitors.isError) &&
+    (!alert.escalationId ||
+      ((escalations.data !== undefined || escalations.isError) && (members.data !== undefined || members.isError)));
 
   // The list shows the same alert, so it changes with this screen. A read already on its way would undo the change
   // when it lands, so it's dropped; the acknowledgement asks for a fresh one once the server has answered.
@@ -176,137 +187,148 @@ export default function AlertDetail() {
         <Text style={[styles.location, { color: palette.foreground.secondary }]}>{location}</Text>
       </View>
 
-      {probe ? (
-        // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
-        <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
-          <Text style={[styles.label, { color: palette.foreground.secondary }]}>{firing ? 'Failing' : 'Failed'}</Text>
-          <Text style={[styles.result, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
-            {resultLabel(alert.result)}
-          </Text>
-          <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            {[
-              ...(firing ? [code, formatLatency(alert.value)] : ['Passing again']),
-              // When the probe last ran, which the monitor keeps: the alert itself only knows when it opened.
-              monitor?.evaluatedAt ? `checked ${formatAgo(monitor.evaluatedAt)}` : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </View>
-      ) : (
-        <View style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
-          <Text style={[styles.label, { color: palette.foreground.secondary }]}>
-            {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
-          </Text>
-          <Text
-            style={[
-              styles.value,
-              {
-                color: !firing
-                  ? palette.foreground.primary
-                  : budget
-                    ? palette.severity.warning.foreground
-                    : palette.foreground.error,
-              },
-            ]}>
-            {formatValue(alert, alert.value)}
-          </Text>
-          <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
-            peak {formatValue(alert, alert.peak)}
-          </Text>
-          <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
+      {settled && (
+        <>
+          {probe ? (
+            // A probe compares no metric with a threshold: the reading is what its check found, and the latency.
             <View
-              style={[
-                styles.fill,
-                {
-                  width: `${fill * 100}%`,
-                  backgroundColor: !firing
-                    ? palette.foreground.tertiary
-                    : budget
-                      ? palette.chart.severity.warning
-                      : palette.foreground.error,
-                },
-              ]}
-            />
-            <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
-          </View>
-          <ThresholdLine
-            monitor={monitor}
-            alert={alert}
-            status={monitors.status}
-            organizationId={organizationId}
-            path="/alerts/:id"
-          />
-        </View>
-      )}
+              style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+              <Text style={[styles.label, { color: palette.foreground.secondary }]}>
+                {firing ? 'Failing' : 'Failed'}
+              </Text>
+              <Text style={[styles.result, { color: firing ? palette.foreground.error : palette.foreground.primary }]}>
+                {resultLabel(alert.result)}
+              </Text>
+              <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
+                {[
+                  ...(firing ? [code, formatLatency(alert.value)] : ['Passing again']),
+                  // When the probe last ran, which the monitor keeps: the alert itself only knows when it opened.
+                  monitor?.evaluatedAt ? `checked ${formatAgo(monitor.evaluatedAt)}` : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Text>
+            </View>
+          ) : (
+            <View
+              style={[styles.reading, { backgroundColor: palette.surface.card, borderColor: palette.surface.edge }]}>
+              <Text style={[styles.label, { color: palette.foreground.secondary }]}>
+                {firing ? 'Now' : 'Latest'} · {metricLabel(alert)}
+              </Text>
+              <Text
+                style={[
+                  styles.value,
+                  {
+                    color: !firing
+                      ? palette.foreground.primary
+                      : budget
+                        ? palette.severity.warning.foreground
+                        : palette.foreground.error,
+                  },
+                ]}>
+                {formatValue(alert, alert.value)}
+              </Text>
+              <Text style={[styles.threshold, { color: palette.foreground.secondary }]}>
+                peak {formatValue(alert, alert.peak)}
+              </Text>
+              <View style={[styles.track, { backgroundColor: palette.surface.raised }]}>
+                <View
+                  style={[
+                    styles.fill,
+                    {
+                      width: `${fill * 100}%`,
+                      backgroundColor: !firing
+                        ? palette.foreground.tertiary
+                        : budget
+                          ? palette.chart.severity.warning
+                          : palette.foreground.error,
+                    },
+                  ]}
+                />
+                <View style={[styles.mark, { backgroundColor: palette.foreground.primary }]} />
+              </View>
+              <ThresholdLine
+                monitor={monitor}
+                alert={alert}
+                status={monitors.status}
+                organizationId={organizationId}
+                path="/alerts/:id"
+              />
+            </View>
+          )}
 
-      {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
+          {probe && monitor !== undefined && <ProbeCheck monitor={monitor} firing={firing} />}
 
-      {/* What fired comes first; then taking it on, and who else hears about it. */}
-      <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
+          {/* What fired comes first; then taking it on, and who else hears about it. */}
+          <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
 
-      <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
+          <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
 
-      {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
+          {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 
-      <Section title="Details">
-        <Row title="Location" value={location} />
-        {!budget && project !== '' && <Row title="Project ID" value={project} />}
-        <Row title="Started" value={formatDateTime(alert.$createdAt)} />
-        {!firing && alert.acknowledgedAt && (
-          <Row title="Acknowledged" value={`${formatAcknowledger(alert)}, ${formatDateTime(alert.acknowledgedAt)}`} />
-        )}
-        {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
-        {alert.resolvedAt != null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
-        {alert.resolvedAt != null && (
-          <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
-        )}
-        <Row title="Announced" value={alert.notifications === 1 ? 'Once' : `${alert.notifications} times`} />
-      </Section>
+          <Section title="Details">
+            <Row title="Location" value={location} />
+            {!budget && project !== '' && <Row title="Project ID" value={project} />}
+            <Row title="Started" value={formatDateTime(alert.$createdAt)} />
+            {!firing && alert.acknowledgedAt && (
+              <Row
+                title="Acknowledged"
+                value={`${formatAcknowledger(alert)}, ${formatDateTime(alert.acknowledgedAt)}`}
+              />
+            )}
+            {firing && <Row title="Firing for" value={formatDuration(alert.$createdAt, new Date().toISOString())} />}
+            {alert.resolvedAt != null && <Row title="Resolved" value={formatDateTime(alert.resolvedAt)} />}
+            {alert.resolvedAt != null && (
+              <Row title="Fired for" value={formatDuration(alert.$createdAt, alert.resolvedAt)} />
+            )}
+            <Row title="Announced" value={alert.notifications === 1 ? 'Once' : `${alert.notifications} times`} />
+          </Section>
 
-      <View style={styles.actions}>
-        {project !== '' && (
-          <Button
-            title="View project"
-            variant="secondary"
-            icon={{ ios: 'square.stack.3d.up', android: 'layers' }}
-            onPress={() =>
-              router.navigate({ pathname: '/projects/[id]', params: { id: project } }, { withAnchor: true })
-            }
-          />
-        )}
-        <Button
-          title="Open in console"
-          icon={{ ios: 'safari', android: 'open_in_new' }}
-          onPress={() => openConsole(link)}
-        />
-        {params.token && muted ? (
-          <View style={styles.muted}>
-            <Text style={[styles.footer, { color: palette.foreground.secondary }]}>
-              Monitor muted. You won’t get its alerts by notification or email.
-            </Text>
+          <View style={styles.actions}>
+            {project !== '' && (
+              <Button
+                title="View project"
+                variant="secondary"
+                icon={{ ios: 'square.stack.3d.up', android: 'layers' }}
+                onPress={() =>
+                  router.navigate({ pathname: '/projects/[id]', params: { id: project } }, { withAnchor: true })
+                }
+              />
+            )}
             <Button
-              title="Unmute this monitor"
-              variant="secondary"
-              icon={{ ios: 'bell', android: 'notifications' }}
-              loading={muting}
-              onPress={unmute}
+              title="Open in console"
+              icon={{ ios: 'safari', android: 'open_in_new' }}
+              onPress={() => openConsole(link)}
             />
+            {params.token && muted ? (
+              <View style={styles.muted}>
+                <Text style={[styles.footer, { color: palette.foreground.secondary }]}>
+                  Monitor muted. You won’t get its alerts by notification or email.
+                </Text>
+                <Button
+                  title="Unmute this monitor"
+                  variant="secondary"
+                  icon={{ ios: 'bell', android: 'notifications' }}
+                  loading={muting}
+                  onPress={unmute}
+                />
+              </View>
+            ) : params.token ? (
+              <Button
+                title="Mute this monitor"
+                icon={{ ios: 'bell.slash', android: 'notifications_off' }}
+                variant="destructive"
+                loading={muting}
+                onPress={confirmMute}
+              />
+            ) : (
+              <Text style={[styles.footer, { color: palette.foreground.tertiary }]}>
+                Mute a monitor from one of its push notifications, or change who it notifies in the console.
+              </Text>
+            )}
           </View>
-        ) : params.token ? (
-          <Button
-            title="Mute this monitor"
-            icon={{ ios: 'bell.slash', android: 'notifications_off' }}
-            variant="destructive"
-            loading={muting}
-            onPress={confirmMute}
-          />
-        ) : (
-          <Text style={[styles.footer, { color: palette.foreground.tertiary }]}>
-            Mute a monitor from one of its push notifications, or change who it notifies in the console.
-          </Text>
-        )}
-      </View>
+        </>
+      )}
     </ScrollView>
   );
 }

@@ -87,14 +87,18 @@ export default function AssignEscalation() {
     }
   }
 
-  const mark = (escalationId: string) =>
-    saving === escalationId ? (
-      <ActivityIndicator />
-    ) : escalationId === selected ? (
-      <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={22} tintColor={palette.foreground.accent} />
-    ) : (
-      <View />
-    );
+  // One width for the spinner, the check and neither, so picking doesn't narrow the row's text and rewrap it.
+  const mark = (escalationId: string) => (
+    <View style={styles.mark}>
+      {saving === escalationId ? (
+        <ActivityIndicator />
+      ) : (
+        escalationId === selected && (
+          <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={22} tintColor={palette.foreground.accent} />
+        )
+      )}
+    </View>
+  );
 
   const listed = escalations.data ?? [];
   // An escalation the list doesn't have, such as one this role can't read, still shows as the current pick.
@@ -161,5 +165,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: space.l,
     gap: space.xxl,
+  },
+  mark: {
+    width: 22,
+    alignItems: 'center',
   },
 });

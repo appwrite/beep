@@ -28,9 +28,17 @@ export function Segments<T extends string>({ options, value, onChange }: Props<T
                 backgroundColor: selected ? palette.surface.raised : pressed ? palette.overlay.pressed : 'transparent',
               },
             ]}>
+            {/* The bold copy, unseen, sets the width either way, so picking a segment doesn't widen it and nudge the rest. */}
+            <Text
+              style={[styles.label, styles.selected, styles.sizer]}
+              accessibilityElementsHidden
+              importantForAccessibility="no">
+              {option.label}
+            </Text>
             <Text
               style={[
                 styles.label,
+                styles.shown,
                 selected && styles.selected,
                 { color: selected ? palette.foreground.primary : palette.foreground.secondary },
               ]}>
@@ -62,5 +70,12 @@ const styles = StyleSheet.create({
   },
   selected: {
     fontWeight: '600',
+  },
+  sizer: {
+    opacity: 0,
+  },
+  shown: {
+    position: 'absolute',
+    textAlign: 'center',
   },
 });

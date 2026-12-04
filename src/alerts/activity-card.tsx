@@ -93,18 +93,17 @@ export function ActivityCard({ organizationId, monitors, onSetUp }: Props) {
         ))}
         <Text style={[styles.date, { color: palette.foreground.tertiary }]}>Today</Text>
       </View>
-      {firedLevels.length > 0 && (
-        <View style={styles.legend}>
-          {firedLevels.map((level) => (
-            <View key={level} style={styles.key}>
-              <View style={[styles.swatch, { backgroundColor: palette.chart.severity[level] }]} />
-              <Text style={[styles.date, { color: palette.foreground.secondary }]}>
-                {severityLabels[level]} {levels[level]}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
+      {/* Always there, a line tall while the days load, so the card doesn't grow under what follows it. */}
+      <View style={styles.legend}>
+        {firedLevels.map((level) => (
+          <View key={level} style={styles.key}>
+            <View style={[styles.swatch, { backgroundColor: palette.chart.severity[level] }]} />
+            <Text style={[styles.date, { color: palette.foreground.secondary }]}>
+              {severityLabels[level]} {levels[level]}
+            </Text>
+          </View>
+        ))}
+      </View>
     </Card>
   );
 }
@@ -132,8 +131,11 @@ const styles = StyleSheet.create({
   },
   date: {
     fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ['tabular-nums'],
   },
   legend: {
+    minHeight: 16,
     flexDirection: 'row',
     flexWrap: 'wrap',
     columnGap: space.l,

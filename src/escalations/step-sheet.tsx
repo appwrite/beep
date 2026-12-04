@@ -116,7 +116,8 @@ export function StepSheet({
       onDone={() => delay !== null && onDone({ ...draft, delay })}>
       <Section
         title={index === 0 ? 'Wait after the alert fires' : `Wait after step ${index}`}
-        footer={problem ?? undefined}>
+        // A line held for the problem, so it doesn't push the roles down under the finger that unticked the last one.
+        footer={problem ?? ' '}>
         <View style={styles.waits}>
           <View style={styles.chips}>
             {delayPresets.map((seconds) => (

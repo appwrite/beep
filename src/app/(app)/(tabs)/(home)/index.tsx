@@ -23,6 +23,7 @@ import { OrganizationPicker, ScreenToolbar } from '@/organizations/header';
 import { projectsQuery } from '@/projects/api';
 import { ProjectCard, ProjectLine, ProjectRow } from '@/projects/project-row';
 import { SnoozeCard } from '@/settings/snooze-card';
+import { prefsQuery } from '@/settings/use-prefs';
 import { SetupCard } from '@/setup/setup-card';
 import { statusLabel, statusQuery } from '@/status/api';
 import { fonts, space } from '@/theme/tokens';
@@ -48,6 +49,7 @@ export default function Home() {
   const status = useQuery(statusQuery);
   const projects = useQuery(projectsQuery(organizationId));
   const updates = useQuery(updatesQuery);
+  const prefs = useQuery(prefsQuery);
   const { isUnread } = useUnread();
 
   const session = useSession();
@@ -82,6 +84,9 @@ export default function Home() {
   const failed = 'Couldn’t load alerts. Pull to retry.';
   const note = alerts.isError ? failed : 'Loading alerts…';
   const incident = status.data?.incidents[0];
+  // The snooze card shows from the alerts and prefs, above everything else, so what's under it waits for both rather
+  // than drawing and then being pushed down when the card turns up.
+  const decided = (alerts.data !== undefined || alerts.isError) && (prefs.data !== undefined || prefs.isError);
 
   const firingIn = (projectId: string) => firing.filter((alert) => projectOf(alert) === projectId).length;
   // Firing projects first, then the Projects tab's own order, so Home and the tab agree.
@@ -171,12 +176,11 @@ export default function Home() {
                   : `${firing.length} firing`}
             </Text>
           </View>
-          {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level. */}
-          {(pending || detail !== '') && (
-            <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
-              {pending ? note : detail}
-            </Text>
-          )}
+          {/* Under the count rather than beside it, so it has the card's width; past that it wraps rather than hiding a level.
+              Kept a line tall when there's nothing to add, as "Loading alerts…" was, so the card keeps its height. */}
+          <Text style={[styles.healthDetail, { color: palette.foreground.secondary }]}>
+            {pending ? note : detail === '' ? ' ' : detail}
+          </Text>
         </Card>
 
         <Card
@@ -200,10 +204,10 @@ export default function Home() {
         </Card>
       </View>
 
-      <SnoozeCard alerts={alerts.data} />
-      <SetupCard />
+      {decided && <SnoozeCard alerts={alerts.data} />}
+      {decided && <SetupCard />}
 
-      {layout.wide ? (
+      {!decided ? null : layout.wide ? (
         // Two columns that each flow on their own, so a long list on one side leaves no gap on the other.
         <View style={styles.row}>
           <View style={styles.main}>

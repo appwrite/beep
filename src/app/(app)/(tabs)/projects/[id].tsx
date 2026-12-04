@@ -141,7 +141,13 @@ export default function ProjectDetail() {
               ]}>
               <Label>{entry.label}</Label>
               <View style={styles.metricFigure}>
-                <Text style={[styles.metricValue, { color: palette.foreground.primary }]} numberOfLines={1}>
+                {/* A tile keeps its width as its figure loads, shrinking a long one to fit, so the tiles after it
+                    don't slide along the rail on opening or on each change of range. */}
+                <Text
+                  style={[styles.metricValue, { color: palette.foreground.primary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.6}>
                   {reading !== undefined ? formatUnit(entry.unit, reading.value) : usage.isError ? '—' : ' '}
                 </Text>
                 {reading?.change != null && (
@@ -236,36 +242,41 @@ export default function ProjectDetail() {
         </View>
       )}
 
-      {projectAlerts.length > 0 && (
-        <View style={styles.block}>
-          <Heading>Alerts</Heading>
-          <View style={styles.alerts}>
-            {projectAlerts.map((alert) => (
-              <AlertRow
-                key={alert.$id}
-                alert={alert}
-                inset={false}
-                onPress={() =>
-                  // With the anchor, the Alerts tab keeps its list under the alert: Back and the tab lead to it.
-                  router.navigate(
-                    { pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: organizationId ?? '' } },
-                    { withAnchor: true },
-                  )
-                }
-              />
-            ))}
-          </View>
-        </View>
-      )}
+      {/* Under the alerts, which turn up on their own, so what follows waits for them rather than being pushed. */}
+      {alerts.data === undefined && alerts.fetchStatus !== 'idle' ? null : (
+        <>
+          {projectAlerts.length > 0 && (
+            <View style={styles.block}>
+              <Heading>Alerts</Heading>
+              <View style={styles.alerts}>
+                {projectAlerts.map((alert) => (
+                  <AlertRow
+                    key={alert.$id}
+                    alert={alert}
+                    inset={false}
+                    onPress={() =>
+                      // With the anchor, the Alerts tab keeps its list under the alert: Back and the tab lead to it.
+                      router.navigate(
+                        { pathname: '/alerts/[id]', params: { id: alert.$id, organizationId: organizationId ?? '' } },
+                        { withAnchor: true },
+                      )
+                    }
+                  />
+                ))}
+              </View>
+            </View>
+          )}
 
-      <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
-        {project === null ? ' ' : `${regionName(project.region)} · ${project.id}`}
-      </Text>
-      <Button
-        title="Open in console"
-        icon={{ ios: 'safari', android: 'open_in_new' }}
-        onPress={() => openConsole(`${consoleUrl}/project-${project?.region ?? ''}-${id}`)}
-      />
+          <Text style={[styles.note, { color: palette.foreground.tertiary }]}>
+            {project === null ? ' ' : `${regionName(project.region)} · ${project.id}`}
+          </Text>
+          <Button
+            title="Open in console"
+            icon={{ ios: 'safari', android: 'open_in_new' }}
+            onPress={() => openConsole(`${consoleUrl}/project-${project?.region ?? ''}-${id}`)}
+          />
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -289,12 +300,13 @@ const styles = StyleSheet.create({
   },
   metricWide: {
     flex: 1,
+    width: 'auto',
   },
   metric: {
     paddingHorizontal: space.l,
     paddingVertical: space.m,
     gap: 2,
-    minWidth: 152,
+    width: 168,
     borderRadius: radius.l,
     borderCurve: 'continuous',
     borderWidth: 1.5,
@@ -311,10 +323,13 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontSize: 22,
     letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
   },
   metricChange: {
+    flexShrink: 0,
     fontSize: 14,
     fontWeight: '500',
+    fontVariant: ['tabular-nums'],
   },
   chart: {
     padding: space.xl,
