@@ -16,6 +16,7 @@ name: Updates
 # The header names the section; the article's title shows once, in the body.
 - assertVisible: Changelog
 - scrollUntilVisible:
-    element: .*Read on appwrite\.io
+    element: Read the announcement
     direction: DOWN
     centerElement: true
+- assertNotVisible: .*Read on appwrite\.io
