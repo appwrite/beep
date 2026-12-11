@@ -10,7 +10,7 @@ export function useUnread() {
   const { user, offline } = useSession();
   const accountId = user?.$id;
   const { data: updates } = useQuery(updatesQuery);
-  const seenKey = ['updatesSeen', accountId];
+  const seenKey = ['receipts', 'changelog', accountId];
   const { data: seen } = useQuery({
     queryKey: seenKey,
     queryFn: () =>
@@ -27,7 +27,7 @@ export function useUnread() {
   const markSlugs = useCallback(
     (slugs: string[]) => {
       if (!accountId || !slugs.length) return;
-      const key = ['updatesSeen', accountId];
+      const key = ['receipts', 'changelog', accountId];
       const previous = queryClient.getQueryData<string[]>(key) ?? [];
       const added = slugs.filter((slug) => !previous.includes(slug));
       if (!added.length) return;
