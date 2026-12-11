@@ -7,12 +7,17 @@ import { queueSeen, syncSeen } from '@/updates/receipts';
 
 export function useUnread() {
   const queryClient = useQueryClient();
-  const { user } = useSession();
+  const { user, offline } = useSession();
   const accountId = user?.$id;
   const { data: updates } = useQuery(updatesQuery);
+  const seenKey = ['updatesSeen', accountId];
   const { data: seen } = useQuery({
-    queryKey: ['updatesSeen', accountId],
-    queryFn: () => syncSeen(accountId!),
+    queryKey: seenKey,
+    queryFn: () =>
+      syncSeen(
+        accountId!,
+        !offline && queryClient.getQueryData(seenKey) === undefined ? (user ?? undefined) : undefined,
+      ),
     enabled: !!accountId,
     staleTime: 0,
     refetchInterval: 60_000,

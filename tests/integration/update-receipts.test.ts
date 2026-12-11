@@ -15,15 +15,24 @@ it('replays a push read under its own account and picks up a Console read on ref
   fakeServer(() => ({ status: 503, body: { message: 'Unavailable' } }));
   await expect(syncSeen('ada')).rejects.toThrow();
 
-  const calls = fakeServer(({ method, search }) => ({
-    body: { slugs: method === 'PUT' ? ['push-entry'] : search.includes('ada') ? ['push-entry', 'browser-entry'] : [] },
+  let signedIn = 'ben';
+  const calls = fakeServer(({ method }) => ({
+    body:
+      method === 'PATCH'
+        ? { slugs: ['push-entry'] }
+        : {
+            $id: signedIn,
+            prefs: signedIn === 'ada' ? { 'console.changelog.seen': ['push-entry', 'browser-entry'] } : {},
+          },
   }));
   expect(await syncSeen('ben')).toEqual([]);
+  signedIn = 'ada';
   expect(await syncSeen('ada')).toEqual(['push-entry']);
   expect(await syncSeen('ada')).toEqual(['push-entry', 'browser-entry']);
   expect(calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
-    { method: 'GET', path: '/account/changelog/seen', body: undefined },
-    { method: 'PUT', path: '/account/changelog/seen', body: { accountId: 'ada', slugs: ['push-entry'] } },
-    { method: 'GET', path: '/account/changelog/seen', body: undefined },
+    { method: 'GET', path: '/account', body: undefined },
+    { method: 'PATCH', path: '/account/changelog/receipts', body: { accountId: 'ada', slugs: ['push-entry'] } },
+    { method: 'GET', path: '/account', body: undefined },
   ]);
+  await expect(syncSeen('ben')).rejects.toThrow('The signed-in account changed.');
 });

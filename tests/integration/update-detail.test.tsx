@@ -23,14 +23,16 @@ jest.mock('expo-sqlite/kv-store', () => ({
 it('opens a changelog push and marks only its entry seen', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(updatesQuery.queryKey, mockUpdates);
-  const calls = fakeServer(({ method }) => ({ body: { slugs: method === 'PUT' ? ['apns'] : [] } }));
+  const calls = fakeServer(({ method }) => ({
+    body: method === 'PATCH' ? { slugs: ['apns'] } : { $id: 'ada', prefs: {} },
+  }));
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   }
   await render(<UpdateDetail />, { wrapper: Wrapper });
   expect(await screen.findByText(mockUpdates.find((entry) => entry.slug === 'apns')!.title)).toBeTruthy();
   await waitFor(() => {
-    expect(calls.filter((call) => call.method === 'PUT').map((call) => call.body)).toEqual([
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
       { accountId: 'ada', slugs: ['apns'] },
     ]);
   });
