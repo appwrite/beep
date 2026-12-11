@@ -14,6 +14,8 @@ import { formatUpdateDate, updatesQuery } from '@/updates/api';
 import { MissingUpdate } from '@/updates/missing-update';
 import { splitResources } from '@/updates/resources';
 
+import { useUnread } from '@/updates/seen';
+
 const retry = 5_000;
 const patience = 60_000;
 
@@ -32,6 +34,11 @@ export default function UpdateDetail() {
     refetchInterval: (query) => (waiting && !query.state.data?.some((entry) => entry.slug === slug) ? retry : false),
   });
   const update = updates.data?.find((entry) => entry.slug === slug);
+  const { markSlugs } = useUnread();
+  useEffect(() => {
+    if (update) markSlugs([update.slug]);
+  }, [markSlugs, update]);
+
   const missing = !restoring && update === undefined;
   const refetch = updates.refetch;
 
