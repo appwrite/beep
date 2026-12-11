@@ -1,4 +1,4 @@
-import { queueSeen, syncSeen } from '@/updates/receipts';
+import { queueReceipts, syncReceipts } from '@/appwrite/receipts';
 
 import { fakeServer } from '../support/server';
 
@@ -11,28 +11,36 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 it('replays a push read under its own account and picks up a Console read on refresh', async () => {
-  queueSeen('ada', ['push-entry', 'push-entry']);
+  queueReceipts('changelog', 'ada', ['push-entry', 'push-entry']);
   fakeServer(() => ({ status: 503, body: { message: 'Unavailable' } }));
-  await expect(syncSeen('ada')).rejects.toThrow();
+  await expect(syncReceipts('changelog', 'ada')).rejects.toThrow();
 
   let signedIn = 'ben';
   const calls = fakeServer(({ method }) => ({
     body:
       method === 'PATCH'
-        ? { slugs: ['push-entry'] }
+        ? { ids: ['push-entry'] }
         : {
             $id: signedIn,
-            prefs: signedIn === 'ada' ? { 'console.changelog.seen': ['push-entry', 'browser-entry'] } : {},
+            prefs:
+              signedIn === 'ada'
+                ? {
+                    'console.receipts': {
+                      anotherType: ['not-a-changelog'],
+                      changelog: ['push-entry', 'browser-entry'],
+                    },
+                  }
+                : {},
           },
   }));
-  expect(await syncSeen('ben')).toEqual([]);
+  expect(await syncReceipts('changelog', 'ben')).toEqual([]);
   signedIn = 'ada';
-  expect(await syncSeen('ada')).toEqual(['push-entry']);
-  expect(await syncSeen('ada')).toEqual(['push-entry', 'browser-entry']);
+  expect(await syncReceipts('changelog', 'ada')).toEqual(['push-entry']);
+  expect(await syncReceipts('changelog', 'ada')).toEqual(['push-entry', 'browser-entry']);
   expect(calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
     { method: 'GET', path: '/account', body: undefined },
-    { method: 'PATCH', path: '/account/changelog/receipts', body: { accountId: 'ada', slugs: ['push-entry'] } },
+    { method: 'PATCH', path: '/account/receipts/changelog', body: { accountId: 'ada', ids: ['push-entry'] } },
     { method: 'GET', path: '/account', body: undefined },
   ]);
-  await expect(syncSeen('ben')).rejects.toThrow('The signed-in account changed.');
+  await expect(syncReceipts('changelog', 'ben')).rejects.toThrow('The signed-in account changed.');
 });

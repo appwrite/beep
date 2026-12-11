@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 
 import { useSession } from '@/auth/session';
 import { type Update, updatesQuery } from '@/updates/api';
-import { queueSeen, syncSeen } from '@/updates/receipts';
+import { queueReceipts, syncReceipts } from '@/appwrite/receipts';
 
 export function useUnread() {
   const queryClient = useQueryClient();
@@ -14,7 +14,8 @@ export function useUnread() {
   const { data: seen } = useQuery({
     queryKey: seenKey,
     queryFn: () =>
-      syncSeen(
+      syncReceipts(
+        'changelog',
         accountId!,
         !offline && queryClient.getQueryData(seenKey) === undefined ? (user ?? undefined) : undefined,
       ),
@@ -30,7 +31,7 @@ export function useUnread() {
       const previous = queryClient.getQueryData<string[]>(key) ?? [];
       const added = slugs.filter((slug) => !previous.includes(slug));
       if (!added.length) return;
-      queueSeen(accountId, added);
+      queueReceipts('changelog', accountId, added);
       queryClient.setQueryData<string[]>(key, [...previous, ...added]);
       void queryClient.invalidateQueries({ queryKey: key });
     },

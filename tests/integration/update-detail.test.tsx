@@ -24,7 +24,7 @@ it('opens a changelog push and marks only its entry seen', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(updatesQuery.queryKey, mockUpdates);
   const calls = fakeServer(({ method }) => ({
-    body: method === 'PATCH' ? { slugs: ['apns'] } : { $id: 'ada', prefs: {} },
+    body: method === 'PATCH' ? { ids: ['apns'] } : { $id: 'ada', prefs: {} },
   }));
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -33,7 +33,7 @@ it('opens a changelog push and marks only its entry seen', async () => {
   expect(await screen.findByText(mockUpdates.find((entry) => entry.slug === 'apns')!.title)).toBeTruthy();
   await waitFor(() => {
     expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
-      { accountId: 'ada', slugs: ['apns'] },
+      { accountId: 'ada', ids: ['apns'] },
     ]);
   });
   client.clear();
