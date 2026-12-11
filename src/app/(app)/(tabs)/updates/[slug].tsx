@@ -3,16 +3,16 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { changelog } from '@/appwrite/urls';
-import { Button } from '@/components/button';
 import { fonts, radius, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
 import { formatUpdateDate, updatesQuery } from '@/updates/api';
 import { MissingUpdate } from '@/updates/missing-update';
+import { splitResources } from '@/updates/resources';
 
 const retry = 5_000;
 const patience = 60_000;
@@ -59,6 +59,7 @@ export default function UpdateDetail() {
     );
   }
 
+  const { body, links } = splitResources(update.body);
   const paragraph = { color: palette.foreground.secondary, fontSize: 16, lineHeight: 24 };
   const heading = { color: palette.foreground.primary, fontFamily: fonts.brand, fontWeight: '500' as const };
 
@@ -72,57 +73,75 @@ export default function UpdateDetail() {
       )}
       <Text style={[styles.date, { color: palette.foreground.tertiary }]}>{formatUpdateDate(update.date)}</Text>
       <Text style={[styles.title, { color: palette.foreground.primary }]}>{update.title}</Text>
-      <EnrichedMarkdownText
-        markdown={update.body}
-        flavor="github"
-        onLinkPress={({ url }) => WebBrowser.openBrowserAsync(url)}
-        markdownStyle={{
-          paragraph,
-          h1: { ...heading, fontSize: 24 },
-          h2: { ...heading, fontSize: 21 },
-          h3: { ...heading, fontSize: 18 },
-          list: { ...paragraph, bulletColor: palette.foreground.tertiary, markerColor: palette.foreground.tertiary },
-          link: { color: palette.foreground.accent, underline: true },
-          strong: { color: palette.foreground.primary },
-          code: {
-            color: palette.foreground.primary,
-            backgroundColor: palette.background.secondary,
-            borderColor: palette.border.neutral,
-            fontFamily: fonts.mono,
-          },
-          codeBlock: {
-            color: palette.foreground.primary,
-            backgroundColor: palette.background.secondary,
-            borderColor: palette.border.neutral,
-            fontFamily: fonts.mono,
-            fontSize: 13,
-            borderRadius: radius.m,
-            padding: space.m,
-            syntaxColors: Object.fromEntries(
-              [
-                'keyword',
-                'operator',
-                'string',
-                'number',
-                'constant',
-                'function',
-                'type',
-                'variable',
-                'property',
-                'tag',
-                'attribute',
-                'embedded',
-                'punctuation',
-              ].map((token) => [token, palette.foreground.primary]),
-            ),
-          },
-        }}
-      />
-      <Button
-        title="Read on appwrite.io"
-        icon={{ ios: 'safari', android: 'open_in_new' }}
-        onPress={() => WebBrowser.openBrowserAsync(update.url)}
-      />
+      {body.length > 0 && (
+        <EnrichedMarkdownText
+          markdown={body}
+          flavor="github"
+          onLinkPress={({ url }) => WebBrowser.openBrowserAsync(url)}
+          markdownStyle={{
+            paragraph,
+            h1: { ...heading, fontSize: 24 },
+            h2: { ...heading, fontSize: 21 },
+            h3: { ...heading, fontSize: 18 },
+            list: { ...paragraph, bulletColor: palette.foreground.tertiary, markerColor: palette.foreground.tertiary },
+            link: { color: palette.foreground.accent, underline: true },
+            strong: { color: palette.foreground.primary },
+            code: {
+              color: palette.foreground.primary,
+              backgroundColor: palette.background.secondary,
+              borderColor: palette.border.neutral,
+              fontFamily: fonts.mono,
+            },
+            codeBlock: {
+              color: palette.foreground.primary,
+              backgroundColor: palette.background.secondary,
+              borderColor: palette.border.neutral,
+              fontFamily: fonts.mono,
+              fontSize: 13,
+              borderRadius: radius.m,
+              padding: space.m,
+              syntaxColors: Object.fromEntries(
+                [
+                  'keyword',
+                  'operator',
+                  'string',
+                  'number',
+                  'constant',
+                  'function',
+                  'type',
+                  'variable',
+                  'property',
+                  'tag',
+                  'attribute',
+                  'embedded',
+                  'punctuation',
+                ].map((token) => [token, palette.foreground.primary]),
+              ),
+            },
+          }}
+        />
+      )}
+      {links.length > 0 && (
+        <View style={[styles.resources, { backgroundColor: palette.surface.card, borderColor: palette.border.strong }]}>
+          {links.map(({ title, url }, index) => (
+            <Pressable
+              key={index}
+              accessibilityRole="link"
+              accessibilityLabel={title}
+              onPress={() => WebBrowser.openBrowserAsync(url)}
+              style={({ pressed }) => [
+                styles.resource,
+                index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border.strong },
+                pressed && { backgroundColor: palette.overlay.pressed },
+              ]}>
+              <Text style={[styles.resourceTitle, { color: palette.foreground.primary }]}>{title}</Text>
+              <Text accessible={false} style={{ color: palette.foreground.tertiary, fontSize: 18 }}>
+                ↗
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -133,6 +152,16 @@ const styles = StyleSheet.create({
     gap: space.m,
     paddingBottom: space.xxl,
   },
+  resources: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.m, overflow: 'hidden' },
+  resource: {
+    minHeight: 50,
+    paddingHorizontal: space.l,
+    paddingVertical: space.m,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.l,
+  },
+  resourceTitle: { flex: 1, fontSize: 16, fontWeight: '600' },
   cover: {
     aspectRatio: 16 / 9,
     borderRadius: radius.m,

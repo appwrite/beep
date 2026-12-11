@@ -29,6 +29,6 @@ name: Home
     centerElement: true
 - tapOn: .*Set up APNs.*
 - scrollUntilVisible:
-    element: .*Read on appwrite\.io
+    element: Read the announcement
     direction: DOWN
     centerElement: true
