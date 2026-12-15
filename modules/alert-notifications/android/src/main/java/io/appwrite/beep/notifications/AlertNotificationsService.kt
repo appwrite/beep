@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import expo.modules.notifications.notifications.model.Notification
+import expo.modules.notifications.notifications.model.NotificationResponse
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
 import expo.modules.notifications.service.NotificationsService
+import expo.modules.notifications.service.interfaces.HandlingDelegate
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,6 +19,19 @@ import java.net.URL
 /** expo-notifications' receiver, presenting alerts with their urgency icon and counting every push it can show as received. */
 class AlertNotificationsService : NotificationsService() {
     override fun getPresentationDelegate(context: Context): PresentationDelegate = AlertPresentationDelegate(context)
+
+    override fun getHandlingDelegate(context: Context): HandlingDelegate {
+        val expo = super.getHandlingDelegate(context)
+        return object : HandlingDelegate by expo {
+            override fun handleNotificationResponse(notificationResponse: NotificationResponse) {
+                if (notificationResponse.action.opensAppToForeground()) {
+                    expo.handleNotificationResponse(notificationResponse)
+                } else {
+                    AlertActionRuntime.actions.deliver { expo.handleNotificationResponse(notificationResponse) }
+                }
+            }
+        }
+    }
 
     override fun onReceiveNotification(
         context: Context,
