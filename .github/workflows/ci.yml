@@ -34,7 +34,6 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm run doctor
       # Some entitlements (App Groups, iCloud containers, Merchant IDs) need a step in the Apple Developer portal that
       # the release's EAS build can't do, so a change to any of them has to show up in review. See the README.
       - name: iOS entitlements match ios-entitlements/
@@ -46,6 +45,19 @@ jobs:
             echo "::error::iOS entitlements changed. Run .github/scripts/entitlements.sh, commit ios-entitlements/, and do the Apple portal step in the README before releasing."
             exit 1
           fi
+
+  doctor:
+    name: Expo Doctor
+    runs-on: gcrunner=${{ github.run_id }}-doctor/runner=standard
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run doctor
 
   unit:
     name: Unit tests
