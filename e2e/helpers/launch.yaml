@@ -4,7 +4,7 @@ appId: io.appwrite.beep
 - runFlow:
     file: open.yaml
     env:
-      LINK: exp+appwrite-beep://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1&__expo_disable_auto_launch=1
+      LINK: exp+appwrite-beep://expo-development-client/?url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&disableAutoLaunch=1
 - extendedWaitUntil:
     visible: Monitors|Skip setup|Continue with GitHub
     timeout: 300000
