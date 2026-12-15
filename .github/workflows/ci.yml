@@ -207,22 +207,43 @@ jobs:
           java-version: '21'
           problem-matcher: true
       - run: npm ci
+      # Metro serves this checkout's JavaScript on every run. Only reuse the native simulator app on an exact hit.
+      - name: Identify the simulator build
+        run: |
+          # Git tree IDs cover filenames as well as contents, including both notification extensions.
+          {
+            xcodebuild -version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            pod --version
+            git ls-tree HEAD -- .github/workflows/ci.yml .nvmrc package.json package-lock.json \
+              app.json app.config.js assets modules plugins targets
+          } > ios-build-inputs.txt
+          cat ios-build-inputs.txt
+      - name: Cache the simulator app
+        id: build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Beep.app
+          key: ios-debug-${{ runner.arch }}-${{ hashFiles('ios-build-inputs.txt') }}
       # Signed ad hoc ("-"), which needs no team or profile: unsigned, the app has no entitlements, so its keychain
       # reads fail and it never gets past the splash screen.
       - name: Build the development app
+        if: steps.build.outputs.cache-hit != 'true'
+        shell: bash
         run: |
           npx expo prebuild --platform ios --no-install
           (cd ios && pod install)
           xcodebuild -workspace ios/Beep.xcworkspace -scheme Beep -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGN_IDENTITY=- build \
             | tail -n 40
+          mv ios/build/Build/Products/Debug-iphonesimulator/Beep.app .
       - name: Boot a simulator and install the app
         run: |
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/Beep.app
+          xcrun simctl install "$device" Beep.app
           xcrun simctl privacy "$device" grant notifications io.appwrite.beep || true
       - name: Install Maestro
         run: .github/scripts/install-maestro.sh
