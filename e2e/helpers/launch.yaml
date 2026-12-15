@@ -13,6 +13,9 @@ appId: io.appwrite.beep
       visible: Skip setup
     commands:
       - tapOn: Skip setup
+      - extendedWaitUntil:
+          visible: Finish setting up.*|Notifications are off
+          timeout: 300000
 - runFlow:
     when:
       visible: Allow
