@@ -7,6 +7,7 @@ appId: io.appwrite.beep
 name: Push buttons
 tags:
   - android-only
+  - push-actions
 # A failure can leave the shade open over whatever runs next.
 onFlowComplete:
   - pressKey: back
@@ -21,6 +22,18 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: '\[Critical\] Egress spike on storefront-prod'
     timeout: 10000
+# Dismiss Android's one-time cooldown notice so the alert underneath expands.
+- runFlow:
+    when:
+      visible: Notification cooldown is now on
+    commands:
+      - swipe:
+          from:
+            text: Notification cooldown is now on
+            point: 5%, 50%
+          direction: RIGHT
+          duration: 200
+      - waitForAnimationToEnd
 - assertVisible: Acknowledge
 - assertVisible: Open alert
 - assertNotVisible: Snooze 1 hour
@@ -90,12 +103,26 @@ onFlowComplete:
 - extendedWaitUntil:
     visible: 'Unmuted: Function executions on checkout-api'
     timeout: 60000
-# The report leads to the alert, with the monitor unmuted.
-- tapOn: 'Unmuted: Function executions on checkout-api'
+# Android 16 groups the three quiet reports. The summary opens Home, so tap the individual notification.
+- runFlow:
+    when:
+      visible:
+        id: com.android.systemui:id/notification_title
+        text: 'Unmuted: Function executions on checkout-api'
+    commands:
+      - tapOn:
+          id: android:id/expand_button_number
+          above: 'Unmuted: Function executions on checkout-api'
+- takeScreenshot: push-reports
+- tapOn:
+    id: android:id/title
+    text: 'Unmuted: Function executions on checkout-api'
 - extendedWaitUntil:
     visible: Function executions
     timeout: 120000
+- takeScreenshot: push-alert
 - scrollUntilVisible:
     element: Mute this monitor
     direction: DOWN
     centerElement: true
+- takeScreenshot: push-unmuted

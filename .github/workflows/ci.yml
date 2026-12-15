@@ -90,8 +90,18 @@ jobs:
         timeout-minutes: 2
 
   e2e-android:
-    name: End-to-end (Android)
+    name: ${{ matrix.name }}
     needs: [checks, unit, integration]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            name: End-to-end (Android)
+          # Android 16 groups the reports from push buttons into a single notification.
+          - api: 36
+            name: Push buttons (Android 16)
+            maestro: --include-tags=push-actions
     # On RunsOn: the emulator needs KVM and gcrunner has no nested virtualization.
     runs-on: runs-on=${{ github.run_id }}/family=c8i+m8i/cpu=8/nested-virt/image=ubuntu24-full-x64/volume=80gb
     timeout-minutes: 45
@@ -116,7 +126,7 @@ jobs:
       - name: Install the emulator's SDK packages
         run: |
           for attempt in 1 2 3; do
-            sdkmanager --install 'build-tools;37.0.0' 'platforms;android-34' emulator 'system-images;android-34;google_apis;x86_64' > /dev/null && exit 0
+            sdkmanager --install 'build-tools;37.0.0' 'platforms;android-${{ matrix.api }}' emulator 'system-images;android-${{ matrix.api }};google_apis;x86_64' > /dev/null && exit 0
             echo "::warning::Android SDK download failed (attempt $attempt)"
             sleep 15
           done
@@ -156,7 +166,7 @@ jobs:
       - name: Run the flows
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -168,13 +178,15 @@ jobs:
             adb install app-debug.apk
             adb shell pm grant io.appwrite.beep android.permission.POST_NOTIFICATIONS
             adb reverse tcp:8081 tcp:8081
-            .github/scripts/e2e.sh android
+            .github/scripts/e2e.sh android ${{ matrix.maestro }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() || (success() && matrix.api == 36)
         continue-on-error: true
         with:
-          name: e2e-android
-          path: artifacts
+          name: e2e-android-${{ matrix.api }}
+          # Keep only review screenshots on passing runs. Maestro puts them under .maestro/.
+          path: ${{ job.status == 'failure' && 'artifacts' || 'artifacts/maestro/**/takeScreenshot/*.png' }}
+          include-hidden-files: true
           retention-days: 7
 
   e2e-ios:

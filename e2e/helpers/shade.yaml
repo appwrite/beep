@@ -1,8 +1,13 @@
-# Pulls the notification shade down. One swipe shows the notifications; a second would open Quick Settings over them.
+# The first gesture on a cold emulator can be missed. Retry just the swipe, never a button press.
 appId: io.appwrite.beep
 ---
-- swipe:
-    start: 50%, 1%
-    end: 50%, 60%
-- waitForAnimationToEnd:
-    timeout: 3000
+- retry:
+    maxRetries: 1
+    commands:
+      - swipe:
+          start: 25%, 1%
+          end: 25%, 60%
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - assertVisible:
+          id: com.android.systemui:id/quick_qs_panel
