@@ -221,7 +221,7 @@ describe('escalations screen', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'on-call', organizationId: 'acme' });
 
     await render(<EscalationEditor />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('Delete escalation'));
+    await fireEvent.press(await screen.findByText('Delete escalation'));
 
     await waitFor(() =>
       expect(alert).toHaveBeenLastCalledWith(
@@ -240,7 +240,7 @@ describe('monitor escalation', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ organizationId: 'acme', monitorId: 'monitor-1' });
 
     await render(<AssignEscalation />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('On-call'));
+    await fireEvent.press(await screen.findByText('On-call'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     const update = calls.find((call) => call.method === 'PATCH');
@@ -255,7 +255,7 @@ describe('monitor escalation', () => {
 
     await render(<AssignEscalation />, { wrapper: Queries });
     expect(await screen.findByText('Clearing it notifies Owners, Developers again.')).toBeTruthy();
-    fireEvent.press(screen.getByText('None'));
+    await fireEvent.press(screen.getByText('None'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     const update = calls.find((call) => call.method === 'PATCH');
@@ -268,7 +268,7 @@ describe('monitor escalation', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ organizationId: 'acme', monitorId: 'monitor-1' });
 
     await render(<AssignEscalation />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('On-call'));
+    await fireEvent.press(await screen.findByText('On-call'));
 
     expect(router.back).toHaveBeenCalled();
     expect(calls.some((call) => call.method === 'PATCH' || call.method === 'PUT')).toBe(false);

@@ -8,7 +8,10 @@ import { useSession } from '@/auth/session';
 import { fakeServer } from '../support/server';
 
 jest.mock('@/auth/session', () => ({ useSession: jest.fn() }));
-jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
 
 const signIn = jest.fn(async () => undefined);
 const signInWithOAuth = jest.fn(async () => undefined);

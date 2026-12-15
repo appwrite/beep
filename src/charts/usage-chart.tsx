@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeInDown,
@@ -171,12 +171,11 @@ export function UsageChart({
     },
   );
 
+  const endScrub = useEffectEvent(() => onSelect(null));
   useEffect(() => {
     if (!isActive) {
-      onSelect(null);
+      endScrub();
     }
-    // Only the end of a scrub clears the selection.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
 
   function adjust(by: number) {

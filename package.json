@@ -59,7 +59,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
-    "lint": "expo lint",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "doctor": "npx expo-doctor@1.21.6",
     "format": "prettier --write .",
