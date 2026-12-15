@@ -8,5 +8,6 @@
     },
     "types": ["jest", "node"]
   },
+  "files": [".expo/types/router.d.ts"],
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }
