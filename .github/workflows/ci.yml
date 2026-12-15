@@ -85,7 +85,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run test:integration
+      # Parallel Jest can force-exit a leaking worker and still pass. Require the process to exit on its own.
+      - run: npm run test:integration -- --runInBand
+        timeout-minutes: 2
 
   e2e-android:
     name: End-to-end (Android)

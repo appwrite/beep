@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
 
 import UpdateDetail from '@/app/(app)/(tabs)/updates/[slug]';
 import { updatesQuery } from '@/updates/api';
 import { mockUpdates } from '@/updates/mock';
 
+import { client, Queries } from '../support/queries';
 import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ slug: 'apns' }) }));
@@ -21,20 +20,15 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 it('opens a changelog push and marks only its entry seen', async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(updatesQuery.queryKey, mockUpdates);
   const calls = fakeServer(({ method }) => ({
     body: method === 'PATCH' ? { ids: ['apns'] } : { $id: 'ada', prefs: {} },
   }));
-  function Wrapper({ children }: { children: ReactNode }) {
-    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  }
-  await render(<UpdateDetail />, { wrapper: Wrapper });
+  await render(<UpdateDetail />, { wrapper: Queries });
   expect(await screen.findByText(mockUpdates.find((entry) => entry.slug === 'apns')!.title)).toBeTruthy();
   await waitFor(() => {
     expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
       { accountId: 'ada', ids: ['apns'] },
     ]);
   });
-  client.clear();
 });

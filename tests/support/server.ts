@@ -23,7 +23,10 @@ export function fakeServer(route: Route) {
       headers: Object.fromEntries(new Headers(init?.headers).entries()),
     };
     calls.push(call);
-    const reply = route(call) ?? { status: 404, body: { message: 'Not found', code: 404, type: 'not_found' } };
+    const reply = route(call) ?? {
+      status: 404,
+      body: { message: 'Not found', code: 404, type: 'general_route_not_found' },
+    };
     const text = JSON.stringify(reply.body);
     return {
       status: reply.status ?? 200,

@@ -1,7 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 import { Alert as Dialog, type AlertButton } from 'react-native';
 
 import AssignEscalation from '@/app/(app)/escalations/assign';
@@ -13,6 +11,7 @@ import { escalationChanges } from '@/escalations/model';
 import { escalationsQuery } from '@/escalations/queries';
 import { useOrganization } from '@/organizations/context';
 
+import { client, Queries } from '../support/queries';
 import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => {
@@ -116,14 +115,7 @@ function cloud(monitors: object[] = [monitor]) {
   });
 }
 
-let client: QueryClient;
-
-function Queries({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-}
-
 beforeEach(() => {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   jest.clearAllMocks();
   selectOrganization('acme');
   jest.mocked(useLocalSearchParams).mockReturnValue({});

@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 
 import AlertDetail from '@/app/(app)/(tabs)/alerts/[id]';
 
 import { alert } from '../support/alert';
+import { Queries } from '../support/queries';
 import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => {
@@ -25,15 +24,6 @@ jest.mock('@/organizations/context', () => ({
     select: jest.fn(),
   }),
 }));
-
-// The screen opens on whatever the alert list already holds; here it holds nothing. Failures show at once.
-function Queries({ children }: { children: ReactNode }) {
-  return (
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      {children}
-    </QueryClientProvider>
-  );
-}
 
 const inMinutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
 
@@ -246,6 +236,7 @@ describe('alert detail', () => {
     expect(screen.queryByText('Escalation')).toBeNull();
     expect(screen.queryByText(/Acknowledging stops/)).toBeNull();
     expect(calls.some((call) => call.path === '/organization/escalations')).toBe(false);
+    expect(calls.some((call) => call.path === '/teams/acme/memberships')).toBe(false);
   });
 
   it('keeps who acknowledged a resolved alert, with nothing to press', async () => {

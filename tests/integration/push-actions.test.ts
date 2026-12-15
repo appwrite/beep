@@ -80,6 +80,8 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+afterEach(() => queryClient.clear());
+
 describe('push buttons', () => {
   it('registers each notification’s buttons, with no snooze or mute on a critical push', async () => {
     await registerCategories();
@@ -139,7 +141,6 @@ describe('push buttons', () => {
     expect(posted()[0].content.body).toBe(
       'Your team sees that you have it, and its escalation stopped. It keeps firing until its usage recovers.',
     );
-    queryClient.clear();
   });
 
   it('runs a press once, however many times it is delivered', async () => {

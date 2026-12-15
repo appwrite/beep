@@ -1,19 +1,11 @@
 import { router } from 'expo-router';
 
-import type { Alert } from '@/alerts/model';
 import { Row, Section } from '@/components/section';
-import {
-  type AlertEscalation,
-  type Escalation,
-  escalationOf,
-  formatAudience,
-  formatNext,
-  formatProgress,
-} from '@/escalations/model';
+import { type AlertEscalation, type Escalation, formatAudience, formatNext, formatProgress } from '@/escalations/model';
 import { useMemberName } from '@/escalations/use-escalations';
 
 type Props = {
-  alert: Alert;
+  escalation: AlertEscalation;
   /** The organization's escalations; undefined while loading or on a server without them. */
   escalations: Escalation[] | undefined;
   organizationId: string;
@@ -21,14 +13,9 @@ type Props = {
 
 /**
  * Where an escalating alert's escalation stands: which steps were notified, and when the next one is or why none is.
- * Nothing shows for an alert that doesn't escalate, including every alert from a server without escalations.
  */
-export function AlertEscalationSection({ alert, escalations, organizationId }: Props) {
+export function AlertEscalationSection({ escalation, escalations, organizationId }: Props) {
   const memberName = useMemberName(organizationId);
-  const escalation = escalationOf(alert);
-  if (escalation === null) {
-    return null;
-  }
   const definition = escalations?.find((entry) => entry.$id === escalation.escalationId);
   const next = nextStep(escalation, definition);
   return (
