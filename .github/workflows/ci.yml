@@ -170,9 +170,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # Match the cold local emulators. The Android 16 device went offline twice during setup with two cores.
+          cores: 4
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3360
           script: |
+            adb shell 'echo CPUs $(cat /sys/devices/system/cpu/online) && grep MemTotal /proc/meminfo'
             # A slow runner can make System UI stop responding, and its dialog then covers the app for every flow.
             adb shell settings put global hide_error_dialogs 1
             adb install app-debug.apk
