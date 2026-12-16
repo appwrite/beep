@@ -33,6 +33,7 @@ class AlertNotificationsService : NotificationsService() {
                     expo.handleNotificationResponse(notificationResponse)
                     return
                 }
+                val receivedAt = System.currentTimeMillis()
                 val delivery =
                     AlertActionRuntime.actions.deliver { queued ->
                         if (queued) {
@@ -49,7 +50,9 @@ class AlertNotificationsService : NotificationsService() {
                 try {
                     delivery.get(1, TimeUnit.SECONDS)
                 } catch (_: TimeoutException) {
-                    // Let the broadcast finish. The press stays queued until the runtime is safe to use.
+                    // Keep the queued press alive across process reclamation once the broadcast finishes.
+                    runCatching { AlertActionRecovery.protect(context, notificationResponse, receivedAt, delivery) }
+                        .onFailure { Log.w("Beep", "Could not schedule notification action recovery", it) }
                     delivery.whenComplete { _, error ->
                         if (error != null) Log.e("Beep", "Could not deliver the queued notification action", error)
                     }
