@@ -4,10 +4,13 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
+import expo.modules.notifications.notifications.NotificationSerializer
 import expo.modules.notifications.notifications.model.Notification
 import expo.modules.notifications.notifications.model.NotificationResponse
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
 import expo.modules.notifications.service.NotificationsService
+import expo.modules.notifications.service.delegates.FirebaseMessagingDelegate
 import expo.modules.notifications.service.interfaces.HandlingDelegate
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 import org.json.JSONArray
@@ -15,6 +18,8 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** expo-notifications' receiver, presenting alerts with their urgency icon and counting every push it can show as received. */
 class AlertNotificationsService : NotificationsService() {
@@ -26,8 +31,28 @@ class AlertNotificationsService : NotificationsService() {
             override fun handleNotificationResponse(notificationResponse: NotificationResponse) {
                 if (notificationResponse.action.opensAppToForeground()) {
                     expo.handleNotificationResponse(notificationResponse)
-                } else {
-                    AlertActionRuntime.actions.deliver { expo.handleNotificationResponse(notificationResponse) }
+                    return
+                }
+                val delivery =
+                    AlertActionRuntime.actions.deliver { queued ->
+                        if (queued) {
+                            // The old notification listener can outlive its task manager. Expo queues this task
+                            // for the next manager even if the app opened while the press was waiting.
+                            FirebaseMessagingDelegate.runTaskManagerTasks(
+                                context.applicationContext,
+                                NotificationSerializer.toBundle(notificationResponse),
+                            )
+                        } else {
+                            expo.handleNotificationResponse(notificationResponse)
+                        }
+                    }
+                try {
+                    delivery.get(1, TimeUnit.SECONDS)
+                } catch (_: TimeoutException) {
+                    // Let the broadcast finish. The press stays queued until the runtime is safe to use.
+                    delivery.whenComplete { _, error ->
+                        if (error != null) Log.e("Beep", "Could not deliver the queued notification action", error)
+                    }
                 }
             }
         }
