@@ -7,6 +7,7 @@ import android.app.job.JobScheduler
 import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.os.PersistableBundle
 import android.os.Process
 import android.os.SystemClock
@@ -67,9 +68,15 @@ class AlertActionRecovery : JobService() {
                     putString("button", press.action.title)
                     putLong("expires", SystemClock.elapsedRealtime() + TimeUnit.MINUTES.toMillis(1))
                 }
-            val scheduler = context.getSystemService(JobScheduler::class.java)
-            // Expo numbers its tasks from zero upwards.
-            val id = generateSequence(-1) { it - 1 }.first { scheduler.getPendingJob(it) == null }
+            val jobs = context.getSystemService(JobScheduler::class.java)
+            val scheduler =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    jobs.forNamespace("beep.alert-actions")
+                } else {
+                    jobs
+                }
+            // Older Android shares IDs with Expo, which takes the highest pending ID plus one. Leave room above ours.
+            val id = (Int.MAX_VALUE / 2 downTo 1).first { scheduler.getPendingJob(it) == null }
             // Give the original delivery time to finish and cancel this non-persistent job.
             val job =
                 JobInfo
