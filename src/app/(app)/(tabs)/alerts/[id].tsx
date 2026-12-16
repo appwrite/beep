@@ -262,7 +262,13 @@ export default function AlertDetail() {
           {/* What fired comes first; then taking it on, and who else hears about it. */}
           <Acknowledgement alert={alert} organizationId={organizationId} onChange={change} note={effect} />
 
-          <AlertEscalationSection alert={alert} escalations={escalations.data} organizationId={organizationId} />
+          {escalation !== null && (
+            <AlertEscalationSection
+              escalation={escalation}
+              escalations={escalations.data}
+              organizationId={organizationId}
+            />
+          )}
 
           {project !== '' && !probe && <AlertHistory alert={alert} project={project} organizationId={organizationId} />}
 

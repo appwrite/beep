@@ -1,5 +1,4 @@
 import * as Notifications from 'expo-notifications';
-import { Storage } from 'expo-sqlite/kv-store';
 import { Platform } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
@@ -9,6 +8,7 @@ import { track } from '@/analytics/tracker';
 import { loadSession } from '@/auth/stored';
 import { type Action, actions, categories } from '@/push/categories';
 import { channels, createChannels } from '@/push/channels';
+import { claim } from '@/push/claims';
 import { type AlertPush, type Outcome, readData, readPush } from '@/push/payload';
 import { queryClient } from '@/query/provider';
 import { changePrefs, everyOrganization, withoutSnooze, withSnooze } from '@/settings/prefs';
@@ -78,34 +78,6 @@ function isAction(identifier: string): identifier is Action {
 /** The buttons on an alert push; the rest are on the notifications Beep posts after one of them ran. */
 const alertActions: Action[] = [actions.acknowledge, actions.snooze, actions.mute];
 
-/** Responses already run, by notification and button, kept for a day. */
-const doneKey = 'pushActions';
-const day = 86_400_000;
-const running = new Set<string>();
-
-/**
- * Claims a response so it runs once. Android can hand the same tap to a background task and, once the app opens, to
- * its listener, in two JavaScript runtimes, so the claim is kept on disk as well as in memory.
- */
-function claim(key: string, now: number = Date.now()): boolean {
-  if (running.has(key)) {
-    return false;
-  }
-  running.add(key);
-  let done: Record<string, number> = {};
-  try {
-    done = JSON.parse(Storage.getItemSync(doneKey) ?? '{}') as Record<string, number>;
-  } catch {
-    done = {};
-  }
-  if (done[key] !== undefined) {
-    return false;
-  }
-  const kept = Object.fromEntries(Object.entries(done).filter(([, at]) => now - at < day));
-  Storage.setItemSync(doneKey, JSON.stringify({ ...kept, [key]: now }));
-  return true;
-}
-
 /**
  * The monitor's name and where it fired, from the push's `[Warning] name on project` or `[Resolved] name on project`
  * title, or the `Firing: name` and `Resolved: name` of servers from before severities led the title.
@@ -144,7 +116,7 @@ export async function handleAction(response: Notifications.NotificationResponse)
     return;
   }
   const identifier = response.notification.request.identifier;
-  if (!claim(`${identifier}:${action}`)) {
+  if (!(await claim(identifier, action))) {
     return;
   }
   // A report's title leads with what happened, so it carries the alert's name in its data.
@@ -317,7 +289,9 @@ async function snoozeAgain(response: Notifications.NotificationResponse): Promis
     return;
   }
   const identifier = response.notification.request.identifier;
-  if (!claim(`${identifier}:${actions.again}`)) {
+  // The ID stays the same for cancellation. The end time distinguishes successive reminders for the same key.
+  const reminder = typeof data.until === 'string' ? `${identifier}:${data.until}` : identifier;
+  if (!(await claim(reminder, actions.again))) {
     return;
   }
   const name = typeof data.name === 'string' && data.name !== '' ? data.name : 'this organization';

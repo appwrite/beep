@@ -129,6 +129,7 @@
           "enabled": false
         }
       ],
+      "./plugins/alert-actions",
       "./plugins/portrait-optional"
     ],
     "experiments": {

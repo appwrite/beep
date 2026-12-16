@@ -7,4 +7,14 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'ios/*', 'android/*', '.expo/*'],
   },
+  { linterOptions: { noInlineConfig: true } },
+  {
+    files: ['**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true }] },
+  },
+  {
+    files: ['tests/**/*.{ts,tsx}'],
+    languageOptions: { parserOptions: { projectService: true } },
+    rules: { '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: false }] },
+  },
 ]);

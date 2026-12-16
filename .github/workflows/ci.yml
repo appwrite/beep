@@ -85,11 +85,23 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run test:integration
+      # Parallel Jest can force-exit a leaking worker and still pass. Require the process to exit on its own.
+      - run: npm run test:integration -- --runInBand
+        timeout-minutes: 2
 
   e2e-android:
-    name: End-to-end (Android)
+    name: ${{ matrix.name }}
     needs: [checks, unit, integration]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 34
+            name: End-to-end (Android)
+          # Android 16 groups the reports from push buttons into a single notification.
+          - api: 36
+            name: Push buttons (Android 16)
+            maestro: --include-tags=push-actions
     # On RunsOn: the emulator needs KVM and gcrunner has no nested virtualization.
     runs-on: runs-on=${{ github.run_id }}/family=c8i+m8i/cpu=8/nested-virt/image=ubuntu24-full-x64/volume=80gb
     timeout-minutes: 45
@@ -114,7 +126,7 @@ jobs:
       - name: Install the emulator's SDK packages
         run: |
           for attempt in 1 2 3; do
-            sdkmanager --install 'build-tools;37.0.0' 'platforms;android-34' emulator 'system-images;android-34;google_apis;x86_64' > /dev/null && exit 0
+            sdkmanager --install 'build-tools;37.0.0' 'platforms;android-${{ matrix.api }}' emulator 'system-images;android-${{ matrix.api }};google_apis;x86_64' > /dev/null && exit 0
             echo "::warning::Android SDK download failed (attempt $attempt)"
             sleep 15
           done
@@ -144,7 +156,7 @@ jobs:
         run: |
           npx expo prebuild --platform android --no-install
           cd android
-          ./gradlew app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
+          ./gradlew :alert-notifications:lintDebug :alert-notifications:testDebugUnitTest app:assembleDebug -PreactNativeArchitectures=x86_64 --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../app-debug.apk
           cd ..
           rm -rf android/app/build android/build node_modules/*/android/build node_modules/@*/*/android/build
@@ -154,25 +166,30 @@ jobs:
       - name: Run the flows
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # Match the cold local emulators. The Android 16 device went offline twice during setup with two cores.
+          cores: 4
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 3360
           script: |
+            adb shell 'echo CPUs $(cat /sys/devices/system/cpu/online) && grep MemTotal /proc/meminfo'
             # A slow runner can make System UI stop responding, and its dialog then covers the app for every flow.
             adb shell settings put global hide_error_dialogs 1
             adb install app-debug.apk
             adb shell pm grant io.appwrite.beep android.permission.POST_NOTIFICATIONS
             adb reverse tcp:8081 tcp:8081
-            .github/scripts/e2e.sh android
+            .github/scripts/e2e.sh android ${{ matrix.maestro }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: failure() || (success() && matrix.api == 36)
         continue-on-error: true
         with:
-          name: e2e-android
-          path: artifacts
+          name: e2e-android-${{ matrix.api }}
+          # Keep only review screenshots on passing runs. Maestro puts them under .maestro/.
+          path: ${{ job.status == 'failure' && 'artifacts' || 'artifacts/maestro/**/takeScreenshot/*.png' }}
+          include-hidden-files: true
           retention-days: 7
 
   e2e-ios:
@@ -193,22 +210,43 @@ jobs:
           java-version: '21'
           problem-matcher: true
       - run: npm ci
+      # Metro serves this checkout's JavaScript on every run. Only reuse the native simulator app on an exact hit.
+      - name: Identify the simulator build
+        run: |
+          # Git tree IDs cover filenames as well as contents, including both notification extensions.
+          {
+            xcodebuild -version
+            xcrun --sdk iphonesimulator --show-sdk-build-version
+            pod --version
+            git ls-tree HEAD -- .github/workflows/ci.yml .nvmrc package.json package-lock.json \
+              app.json app.config.js assets modules plugins targets
+          } > ios-build-inputs.txt
+          cat ios-build-inputs.txt
+      - name: Cache the simulator app
+        id: build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Beep.app
+          key: ios-debug-${{ runner.arch }}-${{ hashFiles('ios-build-inputs.txt') }}
       # Signed ad hoc ("-"), which needs no team or profile: unsigned, the app has no entitlements, so its keychain
       # reads fail and it never gets past the splash screen.
       - name: Build the development app
+        if: steps.build.outputs.cache-hit != 'true'
+        shell: bash
         run: |
           npx expo prebuild --platform ios --no-install
           (cd ios && pod install)
           xcodebuild -workspace ios/Beep.xcworkspace -scheme Beep -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGN_IDENTITY=- build \
             | tail -n 40
+          mv ios/build/Build/Products/Debug-iphonesimulator/Beep.app .
       - name: Boot a simulator and install the app
         run: |
           device=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" ios/build/Build/Products/Debug-iphonesimulator/Beep.app
+          xcrun simctl install "$device" Beep.app
           xcrun simctl privacy "$device" grant notifications io.appwrite.beep || true
       - name: Install Maestro
         run: .github/scripts/install-maestro.sh

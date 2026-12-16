@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Alert as Dialog, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
@@ -56,12 +56,6 @@ export default function Threshold() {
       ? current
       : suggest(points, condition.comparator, current);
   const value = picked ?? suggested;
-  // The unit the number is typed in holds still while it changes, so 950 MB going up reads 1,000 MB, not 1 GB.
-  const scale = useMemo(
-    () => (condition === null ? { factor: 1, unit: '' } : scaleOf(condition, Math.max(current, suggested))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [condition?.metric, current, suggested],
-  );
 
   if (monitor === undefined || condition === null) {
     return (
@@ -77,6 +71,8 @@ export default function Threshold() {
     );
   }
 
+  // Base the unit on the opening values so typing 1,000 into a field showing 950 MB keeps it in MB.
+  const scale = scaleOf(condition, Math.max(current, suggested));
   const format = (reading: number) => formatValue(condition, reading);
   const shown = text ?? trim(value / scale.factor);
   // What's typed counts only as a number above zero; until it is, Save waits rather than send the last good value.

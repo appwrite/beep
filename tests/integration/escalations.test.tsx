@@ -1,7 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 import { Alert as Dialog, type AlertButton } from 'react-native';
 
 import AssignEscalation from '@/app/(app)/escalations/assign';
@@ -13,6 +11,7 @@ import { escalationChanges } from '@/escalations/model';
 import { escalationsQuery } from '@/escalations/queries';
 import { useOrganization } from '@/organizations/context';
 
+import { client, Queries } from '../support/queries';
 import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => {
@@ -116,14 +115,7 @@ function cloud(monitors: object[] = [monitor]) {
   });
 }
 
-let client: QueryClient;
-
-function Queries({ children }: { children: ReactNode }) {
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-}
-
 beforeEach(() => {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   jest.clearAllMocks();
   selectOrganization('acme');
   jest.mocked(useLocalSearchParams).mockReturnValue({});
@@ -229,7 +221,7 @@ describe('escalations screen', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'on-call', organizationId: 'acme' });
 
     await render(<EscalationEditor />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('Delete escalation'));
+    await fireEvent.press(await screen.findByText('Delete escalation'));
 
     await waitFor(() =>
       expect(alert).toHaveBeenLastCalledWith(
@@ -248,7 +240,7 @@ describe('monitor escalation', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ organizationId: 'acme', monitorId: 'monitor-1' });
 
     await render(<AssignEscalation />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('On-call'));
+    await fireEvent.press(await screen.findByText('On-call'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     const update = calls.find((call) => call.method === 'PATCH');
@@ -263,7 +255,7 @@ describe('monitor escalation', () => {
 
     await render(<AssignEscalation />, { wrapper: Queries });
     expect(await screen.findByText('Clearing it notifies Owners, Developers again.')).toBeTruthy();
-    fireEvent.press(screen.getByText('None'));
+    await fireEvent.press(screen.getByText('None'));
 
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     const update = calls.find((call) => call.method === 'PATCH');
@@ -276,7 +268,7 @@ describe('monitor escalation', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ organizationId: 'acme', monitorId: 'monitor-1' });
 
     await render(<AssignEscalation />, { wrapper: Queries });
-    fireEvent.press(await screen.findByText('On-call'));
+    await fireEvent.press(await screen.findByText('On-call'));
 
     expect(router.back).toHaveBeenCalled();
     expect(calls.some((call) => call.method === 'PATCH' || call.method === 'PUT')).toBe(false);

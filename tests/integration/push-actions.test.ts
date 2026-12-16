@@ -1,10 +1,16 @@
 import * as Notifications from 'expo-notifications';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 
 import { alertQuery } from '@/alerts/queries';
 import { client } from '@/appwrite/client';
 import { alertName, handleAction, registerCategories } from '@/push/actions';
 import { actions, categories } from '@/push/categories';
+import { claim } from '@/push/claims';
 import { queryClient } from '@/query/provider';
+import { scheduleReminder } from '@/settings/snooze';
 
 import { alert } from '../support/alert';
 import { fakeServer } from '../support/server';
@@ -31,8 +37,21 @@ jest.mock('expo-sqlite/kv-store', () => ({
     setItemSync: (key: string, value: string) => {
       mockStored[key] = value;
     },
+    removeItemSync: (key: string) => delete mockStored[key],
   },
 }));
+
+// Exercise the real SQL with independent connections to the same file, including across module reloads.
+let directory: string;
+async function mockOpenDatabase(name: string) {
+  const db = new DatabaseSync(join(directory, name));
+  return {
+    execAsync: async (sql: string) => db.exec(sql),
+    runAsync: async (sql: string, ...params: SQLInputValue[]) => db.prepare(sql).run(...params),
+    closeAsync: async () => db.close(),
+  };
+}
+jest.mock('expo-sqlite', () => ({ openDatabaseAsync: mockOpenDatabase }));
 
 // An OAuth sign-in's session, kept where the app saves it.
 let mockSecret: string | null = null;
@@ -74,10 +93,51 @@ function press(action: string, data: Record<string, unknown> = push, identifier 
 const posted = () => jest.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(([request]) => request);
 
 beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'beep-push-'));
   mockStored = {};
   mockSecret = null;
   client.setSession('');
   jest.clearAllMocks();
+});
+
+afterEach(() => {
+  queryClient.clear();
+  rmSync(directory, { recursive: true });
+});
+
+describe('push claims', () => {
+  it('lets just one runtime handle a press and remembers other buttons and notifications', async () => {
+    let background!: typeof import('@/push/claims');
+    jest.isolateModules(() => {
+      background = jest.requireActual('@/push/claims');
+    });
+    const same = await Promise.all([claim('one', actions.mute), background.claim('one', actions.mute)]);
+    expect(same.filter(Boolean)).toHaveLength(1);
+
+    const distinct = await Promise.all([claim('two', actions.mute), background.claim('one', actions.snooze)]);
+    expect(distinct).toEqual([true, true]);
+    expect(await background.claim('two', actions.mute)).toBe(false);
+    expect(await claim('one', actions.snooze)).toBe(false);
+  });
+
+  it('expires a press after one day even if no other button was pressed', async () => {
+    expect(await claim('one', actions.mute, 0)).toBe(true);
+    expect(await claim('one', actions.mute, 86_399_999)).toBe(false);
+    expect(await claim('one', actions.mute, 86_400_000)).toBe(true);
+  });
+
+  it('carries unexpired presses across an upgrade and forgets the old store', async () => {
+    mockStored.pushActions = JSON.stringify({ 'one:mute': 100, 'two:mute': 0 });
+    expect(await claim('one', actions.mute, 86_400_000)).toBe(false);
+    expect(mockStored.pushActions).toBeUndefined();
+    expect(await claim('one', actions.mute, 86_400_001)).toBe(false);
+    expect(await claim('two', actions.mute, 86_400_001)).toBe(true);
+  });
+
+  it('ignores a damaged legacy record', async () => {
+    mockStored.pushActions = '{';
+    expect(await claim('one', actions.mute)).toBe(true);
+  });
 });
 
 describe('push buttons', () => {
@@ -139,7 +199,6 @@ describe('push buttons', () => {
     expect(posted()[0].content.body).toBe(
       'Your team sees that you have it, and its escalation stopped. It keeps firing until its usage recovers.',
     );
-    queryClient.clear();
   });
 
   it('runs a press once, however many times it is delivered', async () => {
@@ -150,6 +209,21 @@ describe('push buttons', () => {
     await handleAction(response);
 
     expect(calls).toHaveLength(1);
+    expect(Notifications.dismissNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(posted()).toHaveLength(1);
+  });
+
+  it('can snooze again on the next reminder, which reuses the same notification ID', async () => {
+    const calls = fakeServer(() => ({ body: {} }));
+    await scheduleReminder('acme', 'Acme', new Date('2026-11-17T12:00:00Z'));
+    await scheduleReminder('acme', 'Acme', new Date('2026-11-17T13:00:00Z'));
+    const [first, next] = posted();
+    expect(first.identifier).toBe(next.identifier);
+    for (const reminder of [first, first, next]) {
+      await handleAction(press(actions.again, reminder.content.data ?? {}, reminder.identifier));
+    }
+
+    expect(calls.filter((call) => call.method === 'PATCH')).toHaveLength(2);
   });
 
   it('snoozes the organization for an hour, keeping the rest of the prefs', async () => {

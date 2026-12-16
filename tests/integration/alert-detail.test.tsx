@@ -1,11 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 
 import AlertDetail from '@/app/(app)/(tabs)/alerts/[id]';
 
 import { alert } from '../support/alert';
+import { Queries } from '../support/queries';
 import { fakeServer } from '../support/server';
 
 jest.mock('expo-router', () => {
@@ -25,15 +24,6 @@ jest.mock('@/organizations/context', () => ({
     select: jest.fn(),
   }),
 }));
-
-// The screen opens on whatever the alert list already holds; here it holds nothing. Failures show at once.
-function Queries({ children }: { children: ReactNode }) {
-  return (
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      {children}
-    </QueryClientProvider>
-  );
-}
 
 const inMinutes = (count: number) => new Date(Date.now() + count * 60_000).toISOString();
 
@@ -133,9 +123,9 @@ describe('alert detail', () => {
 
     await render(<AlertDetail />, { wrapper: Queries });
 
-    fireEvent.press(await screen.findByText('Acknowledge'));
+    await fireEvent.press(await screen.findByText('Acknowledge'));
     expect(await screen.findByText('Acknowledged by Ada · just now')).toBeTruthy();
-    fireEvent.press(screen.getByText('Undo'));
+    await fireEvent.press(screen.getByText('Undo'));
     expect(await screen.findByText('Acknowledge')).toBeTruthy();
     expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([
       { acknowledged: true },
@@ -154,11 +144,11 @@ describe('alert detail', () => {
     expect(screen.getByText('Step 2 · grace')).toBeTruthy();
     expect(screen.getByText('Acknowledging stops the escalation, so no more steps are notified.')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Acknowledge'));
+    await fireEvent.press(screen.getByText('Acknowledge'));
     expect(await screen.findByText('Stopped, acknowledged')).toBeTruthy();
     expect(await screen.findByText('Undo resumes the escalation: step 2 is notified 10 minutes later.')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Undo'));
+    await fireEvent.press(screen.getByText('Undo'));
     expect(await screen.findByText('Next notification')).toBeTruthy();
     expect(await screen.findByText(/, in (9|10) min$/)).toBeTruthy();
 
@@ -246,6 +236,7 @@ describe('alert detail', () => {
     expect(screen.queryByText('Escalation')).toBeNull();
     expect(screen.queryByText(/Acknowledging stops/)).toBeNull();
     expect(calls.some((call) => call.path === '/organization/escalations')).toBe(false);
+    expect(calls.some((call) => call.path === '/teams/acme/memberships')).toBe(false);
   });
 
   it('keeps who acknowledged a resolved alert, with nothing to press', async () => {

@@ -32,7 +32,7 @@ export async function scheduleReminder(key: string, name: string, until: Date): 
       title: 'Notifications are back on',
       body: `The snooze for ${name} ended. Beep will notify you when an alert fires.`,
       // What Snooze 1 more hour snoozes again, and names in its reminder.
-      data: { type: 'snooze', key, name },
+      data: { type: 'snooze', key, name, until: until.toISOString() },
       categoryIdentifier: categories.snoozeEnded,
     },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: until },

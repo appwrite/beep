@@ -4,19 +4,62 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
+import expo.modules.notifications.notifications.NotificationSerializer
 import expo.modules.notifications.notifications.model.Notification
+import expo.modules.notifications.notifications.model.NotificationResponse
 import expo.modules.notifications.notifications.model.triggers.FirebaseNotificationTrigger
 import expo.modules.notifications.service.NotificationsService
+import expo.modules.notifications.service.delegates.FirebaseMessagingDelegate
+import expo.modules.notifications.service.interfaces.HandlingDelegate
 import expo.modules.notifications.service.interfaces.PresentationDelegate
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** expo-notifications' receiver, presenting alerts with their urgency icon and counting every push it can show as received. */
 class AlertNotificationsService : NotificationsService() {
     override fun getPresentationDelegate(context: Context): PresentationDelegate = AlertPresentationDelegate(context)
+
+    override fun getHandlingDelegate(context: Context): HandlingDelegate {
+        val expo = super.getHandlingDelegate(context)
+        return object : HandlingDelegate by expo {
+            override fun handleNotificationResponse(notificationResponse: NotificationResponse) {
+                if (notificationResponse.action.opensAppToForeground()) {
+                    expo.handleNotificationResponse(notificationResponse)
+                    return
+                }
+                val receivedAt = System.currentTimeMillis()
+                val delivery =
+                    AlertActionRuntime.actions.deliver { queued ->
+                        if (queued) {
+                            // The old notification listener can outlive its task manager. Expo queues this task
+                            // for the next manager even if the app opened while the press was waiting.
+                            FirebaseMessagingDelegate.runTaskManagerTasks(
+                                context.applicationContext,
+                                NotificationSerializer.toBundle(notificationResponse),
+                            )
+                        } else {
+                            expo.handleNotificationResponse(notificationResponse)
+                        }
+                    }
+                try {
+                    delivery.get(1, TimeUnit.SECONDS)
+                } catch (_: TimeoutException) {
+                    // Keep the queued press alive across process reclamation once the broadcast finishes.
+                    runCatching { AlertActionRecovery.protect(context, notificationResponse, receivedAt, delivery) }
+                        .onFailure { Log.w("Beep", "Could not schedule notification action recovery", it) }
+                    delivery.whenComplete { _, error ->
+                        if (error != null) Log.e("Beep", "Could not deliver the queued notification action", error)
+                    }
+                }
+            }
+        }
+    }
 
     override fun onReceiveNotification(
         context: Context,
@@ -36,7 +79,7 @@ class AlertNotificationsService : NotificationsService() {
     ) {
         // Notifications the app schedules itself come through here too; only server pushes count.
         val trigger = notification?.notificationRequest?.trigger as? FirebaseNotificationTrigger ?: return
-        if (!showable(context, trigger.getNotificationChannel())) {
+        if (!showable(context, trigger)) {
             return
         }
         val data = trigger.toBundle().getBundle("remoteMessage")?.getBundle("data") ?: return
@@ -83,15 +126,16 @@ class AlertNotificationsService : NotificationsService() {
      */
     private fun showable(
         context: Context,
-        channelId: String?,
+        trigger: FirebaseNotificationTrigger,
     ): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return true
         if (!manager.areNotificationsEnabled()) {
             return false
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || channelId == null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return true
         }
+        val channelId = trigger.getNotificationChannel() ?: return true
         return manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 }

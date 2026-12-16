@@ -10,6 +10,9 @@ version = '1.0.0'
 
 android {
   namespace 'io.appwrite.beep.notifications'
+  lint {
+    abortOnError = true
+  }
 }
 
 // Autolinking links expo-notifications into the app as its prebuilt artifact rather than a Gradle project, so this
@@ -18,4 +21,5 @@ def notifications = new JsonSlurper().parse(file('../../../node_modules/expo-not
 
 dependencies {
   implementation "host.exp.exponent:expo.modules.notifications:${notifications.version}"
+  testImplementation 'junit:junit:4.13.2'
 }
