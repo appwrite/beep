@@ -79,7 +79,7 @@ class AlertNotificationsService : NotificationsService() {
     ) {
         // Notifications the app schedules itself come through here too; only server pushes count.
         val trigger = notification?.notificationRequest?.trigger as? FirebaseNotificationTrigger ?: return
-        if (!showable(context, trigger.getNotificationChannel())) {
+        if (!showable(context, trigger)) {
             return
         }
         val data = trigger.toBundle().getBundle("remoteMessage")?.getBundle("data") ?: return
@@ -126,15 +126,16 @@ class AlertNotificationsService : NotificationsService() {
      */
     private fun showable(
         context: Context,
-        channelId: String?,
+        trigger: FirebaseNotificationTrigger,
     ): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return true
         if (!manager.areNotificationsEnabled()) {
             return false
         }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || channelId == null) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return true
         }
+        val channelId = trigger.getNotificationChannel() ?: return true
         return manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 }

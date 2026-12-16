@@ -10,6 +10,9 @@ version = '1.0.0'
 
 android {
   namespace 'io.appwrite.beep.notifications'
+  lint {
+    abortOnError = true
+  }
 }
 
 // Autolinking links expo-notifications into the app as its prebuilt artifact rather than a Gradle project, so this
