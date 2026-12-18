@@ -3,9 +3,10 @@ import { Platform } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
 import { acknowledgeAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
+import { markAlertsRead } from '@/alerts/reads';
 import { refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
-import { loadSession } from '@/auth/stored';
+import { loadSession, savedAccountId } from '@/auth/stored';
 import { type Action, actions, categories } from '@/push/categories';
 import { channels, createChannels } from '@/push/channels';
 import { claim } from '@/push/claims';
@@ -131,6 +132,11 @@ export async function handleAction(response: Notifications.NotificationResponse)
     // the cookie store, so a failed read still leaves it to try.
     await loadSession().catch(() => undefined);
     report = await run(pressed, push, name);
+    // Pressing a button on the alert means it was seen, so the Console inbox shows it read.
+    const accountId = savedAccountId();
+    if (accountId !== null) {
+      await markAlertsRead(accountId, [push.alertId]).catch(() => undefined);
+    }
     const [event, props] = events[pressed];
     track(event, { path: '/alerts/:id', props: { ...props, source: 'push' } });
   } catch (caught) {

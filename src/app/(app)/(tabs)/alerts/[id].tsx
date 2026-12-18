@@ -5,6 +5,7 @@ import { Alert as Dialog, ScrollView, StyleSheet, Text, View } from 'react-nativ
 
 import { Acknowledgement } from '@/alerts/acknowledgement';
 import { muteMonitor, unmuteMonitor } from '@/alerts/api';
+import { markAlertsRead } from '@/alerts/reads';
 import {
   formatAgo,
   formatDateTime,
@@ -22,6 +23,7 @@ import { severityOf } from '@/alerts/severity';
 import { ThresholdLine } from '@/alerts/threshold-line';
 import { alertQuery, alertsQuery, monitorsQuery } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
+import { useSession } from '@/auth/session';
 import { useOrganization } from '@/organizations/context';
 import { useProjectNames } from '@/projects/use-names';
 import { openConsole } from '@/appwrite/client';
@@ -65,6 +67,13 @@ export default function AlertDetail() {
       select(target);
     }
   }, [params.organizationId, organizations, organization, select]);
+  // Opened here, from a push or a list, the alert reads as read in the Console inbox too.
+  const accountId = useSession().user?.$id;
+  useEffect(() => {
+    if (accountId !== undefined && params.id) {
+      markAlertsRead(accountId, [params.id]).catch(() => undefined);
+    }
+  }, [accountId, params.id]);
   const client = useQueryClient();
   const key = alertQuery(organizationId, params.id).queryKey;
   // The list usually has it already, so the screen opens filled in and the read only refreshes it. The read runs again

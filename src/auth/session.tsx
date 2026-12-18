@@ -8,15 +8,13 @@ import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvide
 import { track } from '@/analytics/tracker';
 import { account, client, demo } from '@/appwrite/client';
 import { demoUser } from '@/auth/demo';
-import { loadSession, sessionKey } from '@/auth/stored';
+import { accountKey, loadSession, sessionKey } from '@/auth/stored';
 import { forgetDevice } from '@/push/device';
 import { onUnauthorized } from '@/query/provider';
 
 /** The OAuth redirect lands on the console project's native callback scheme. */
 const callbackScheme = 'appwrite-callback-console://';
 
-/** Key of the last account the server confirmed, so the app opens signed in when it can't reach the server. */
-const accountKey = 'account';
 
 /** How often to try the server again while the account is the saved copy. */
 const retryDelay = 15_000;

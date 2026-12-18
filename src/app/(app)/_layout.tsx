@@ -4,12 +4,14 @@ import { Platform } from 'react-native';
 
 import { OrganizationProvider } from '@/organizations/context';
 import { usePush } from '@/push/use-push';
+import { useTray } from '@/push/use-tray';
 import { isSetUp } from '@/setup/state';
 import { Shortcuts } from '@/shortcuts/shortcuts';
 import { useHeader } from '@/theme/use-header';
 
 export default function AppLayout() {
   usePush();
+  useTray();
   const header = useHeader();
   // A new install opens on setup; it closes into Home, which keeps a checklist of anything skipped.
   useEffect(() => {
