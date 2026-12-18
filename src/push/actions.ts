@@ -3,9 +3,10 @@ import { Platform } from 'react-native';
 import { AppwriteException } from 'react-native-appwrite';
 
 import { acknowledgeAlert, muteMonitor, unmuteMonitor } from '@/alerts/api';
+import { markAlertsRead } from '@/alerts/reads';
 import { refreshAlerts } from '@/alerts/queries';
 import { track } from '@/analytics/tracker';
-import { loadSession } from '@/auth/stored';
+import { loadSession, savedAccountId } from '@/auth/stored';
 import { type Action, actions, categories } from '@/push/categories';
 import { channels, createChannels } from '@/push/channels';
 import { claim } from '@/push/claims';
@@ -135,6 +136,12 @@ export async function handleAction(response: Notifications.NotificationResponse)
     track(event, { path: '/alerts/:id', props: { ...props, source: 'push' } });
   } catch (caught) {
     report = failure(pressed ?? action, caught, name);
+  }
+  // Pressing a button on the alert means it was seen, whatever the button did, so the Console inbox shows it read. A
+  // read that can't be sent now waits on disk for the next try.
+  const accountId = savedAccountId();
+  if (accountId !== null) {
+    await markAlertsRead(accountId, [push.alertId]).catch(() => undefined);
   }
   await Notifications.dismissNotificationAsync(identifier).catch(() => undefined);
   await post({

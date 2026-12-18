@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useLocalSearchParams } from 'expo-router';
 
+import { markAlertsRead } from '@/alerts/reads';
 import AlertDetail from '@/app/(app)/(tabs)/alerts/[id]';
 
 import { alert } from '../support/alert';
@@ -14,6 +15,7 @@ jest.mock('expo-router', () => {
 
 // The chart draws on Skia and Reanimated, which need the native app.
 jest.mock('@/alerts/history', () => ({ AlertHistory: () => null }));
+jest.mock('@/alerts/reads', () => ({ markAlertsRead: jest.fn(async () => undefined) }));
 
 jest.mock('@/auth/session', () => ({ useSession: () => ({ user: { $id: 'user-1', name: 'Ada' } }) }));
 
@@ -101,6 +103,8 @@ describe('alert detail', () => {
     expect(await screen.findByText('Fired for')).toBeTruthy();
     expect(screen.getAllByText('Resolved').length).toBeGreaterThan(0);
     expect(screen.getByText('9 min')).toBeTruthy();
+    // A resolved alert can't be acknowledged, so opening it is what reads it in the Console inbox.
+    expect(markAlertsRead).toHaveBeenCalledWith('user-1', ['alert-1']);
   });
 
   it('acknowledges a firing alert for the team, and undoes it', async () => {
