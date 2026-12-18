@@ -22,12 +22,12 @@ export async function clearRead(accountId: string): Promise<void> {
       updates.set(push.slug, [...(updates.get(push.slug) ?? []), identifier]);
     }
   }
+  // This device's own reads first, so an alert read offline counts. They go even with nothing left to clear: a push
+  // button pressed offline replaces its alert's push with a report, and its read would otherwise wait for another.
+  await syncAlertReads(accountId).catch(() => undefined);
   if (!alerts.size && !updates.size) {
     return;
   }
-
-  // This device's own reads first, so an alert read offline counts.
-  await syncAlertReads(accountId).catch(() => undefined);
   const [readAlertIds, seenSlugs] = await Promise.all([
     alerts.size ? readAlerts([...alerts.keys()]).catch(() => new Set<string>()) : new Set<string>(),
     updates.size ? syncReceipts('changelog', accountId).catch((): string[] => []) : ([] as string[]),
