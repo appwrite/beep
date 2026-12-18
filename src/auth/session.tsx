@@ -15,7 +15,6 @@ import { onUnauthorized } from '@/query/provider';
 /** The OAuth redirect lands on the console project's native callback scheme. */
 const callbackScheme = 'appwrite-callback-console://';
 
-
 /** How often to try the server again while the account is the saved copy. */
 const retryDelay = 15_000;
 

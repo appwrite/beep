@@ -132,15 +132,16 @@ export async function handleAction(response: Notifications.NotificationResponse)
     // the cookie store, so a failed read still leaves it to try.
     await loadSession().catch(() => undefined);
     report = await run(pressed, push, name);
-    // Pressing a button on the alert means it was seen, so the Console inbox shows it read.
-    const accountId = savedAccountId();
-    if (accountId !== null) {
-      await markAlertsRead(accountId, [push.alertId]).catch(() => undefined);
-    }
     const [event, props] = events[pressed];
     track(event, { path: '/alerts/:id', props: { ...props, source: 'push' } });
   } catch (caught) {
     report = failure(pressed ?? action, caught, name);
+  }
+  // Pressing a button on the alert means it was seen, whatever the button did, so the Console inbox shows it read. A
+  // read that can't be sent now waits on disk for the next try.
+  const accountId = savedAccountId();
+  if (accountId !== null) {
+    await markAlertsRead(accountId, [push.alertId]).catch(() => undefined);
   }
   await Notifications.dismissNotificationAsync(identifier).catch(() => undefined);
   await post({

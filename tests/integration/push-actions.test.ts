@@ -210,6 +210,16 @@ describe('push buttons', () => {
     });
   });
 
+  it('keeps the alert read for later when its button fails offline', async () => {
+    mockStored.account = JSON.stringify({ $id: 'ada' });
+    fakeServer(() => ({ status: 503, body: { message: 'Unavailable' } }));
+
+    await handleAction(press(actions.acknowledge));
+
+    expect(posted()[0].content.data).toEqual(expect.objectContaining({ outcome: 'failed' }));
+    expect(JSON.parse(mockStored['alert-reads-pending:ada'])).toEqual(['alert-1']);
+  });
+
   it('refreshes an open alert after acknowledging, and says its escalation stopped', async () => {
     fakeServer(() => ({ body: alert({ acknowledgedAt: '2026-11-17T12:00:00.000+00:00', escalationId: 'on-call' }) }));
     const key = alertQuery('acme', 'alert-1').queryKey;
