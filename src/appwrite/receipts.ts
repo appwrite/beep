@@ -5,7 +5,7 @@ import { account, call, demo } from '@/appwrite/client';
 
 type ReceiptType = 'changelog';
 
-function pendingKey(type: ReceiptType, accountId: string) {
+export function pendingKey(type: ReceiptType, accountId: string) {
   return `${type}-pending:${accountId}`;
 }
 

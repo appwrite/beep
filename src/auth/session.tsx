@@ -5,10 +5,12 @@ import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, us
 import { AppState, Networking } from 'react-native';
 import { AppwriteException, type AuthenticationFactor, type Models, OAuthProvider } from 'react-native-appwrite';
 
+import { pendingKey as alertReadsKey } from '@/alerts/reads';
 import { track } from '@/analytics/tracker';
 import { account, client, demo } from '@/appwrite/client';
+import { pendingKey as receiptsKey } from '@/appwrite/receipts';
 import { demoUser } from '@/auth/demo';
-import { accountKey, loadSession, sessionKey } from '@/auth/stored';
+import { accountKey, loadSession, savedAccountId, sessionKey } from '@/auth/stored';
 import { forgetDevice } from '@/push/device';
 import { onUnauthorized } from '@/query/provider';
 
@@ -211,6 +213,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       client.setSession('');
       await SecureStore.deleteItemAsync(sessionKey);
+      // Reads queued under this account must never go out under the next account's session.
+      const accountId = savedAccountId();
+      if (accountId !== null) {
+        await Storage.multiRemove([alertReadsKey(accountId), receiptsKey('changelog', accountId)]);
+      }
       await Storage.removeItem(accountKey);
       await forgetDevice();
       if (!demo) {

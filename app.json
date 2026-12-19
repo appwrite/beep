@@ -40,7 +40,7 @@
       [
         "expo-notifications",
         {
-          "enableBackgroundRemoteNotifications": false,
+          "enableBackgroundRemoteNotifications": true,
           "sounds": ["./assets/sounds/siren.caf", "./assets/sounds/critical.wav"],
           "defaultChannel": "alerts",
           "icon": "./assets/images/notification-icon.png",

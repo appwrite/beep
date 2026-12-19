@@ -1,6 +1,6 @@
 import type { Notification } from 'expo-notifications';
 
-import { readNotification, readPush } from '@/push/payload';
+import { readData, readNotification, readPush, readReadPush, readTaskData } from '@/push/payload';
 
 const data = {
   type: 'alert',
@@ -77,5 +77,24 @@ describe('readNotification', () => {
       type: 'changelog',
       slug: '2026-11-19',
     });
+  });
+});
+
+describe('readReadPush', () => {
+  const read = { type: 'read', alertIds: 'alert-1,,alert-2' };
+
+  it('reads the alert IDs a read push names, wherever the platform put them', () => {
+    const expected = { type: 'read', alertIds: ['alert-1', 'alert-2'] };
+    expect(readReadPush(readData(notification({ type: 'push', payload: { data: read } })))).toEqual(expected);
+    expect(readReadPush(readData(notification({ type: 'push', remoteMessage: { data: read } })))).toEqual(expected);
+    // The background task: nested beside `aps` on iOS, flat with `dataString` on Android.
+    expect(readReadPush(readTaskData({ aps: {}, data: { data: read, dataString: null } }))).toEqual(expected);
+    expect(readReadPush(readTaskData({ data: { ...read, dataString: null } }))).toEqual(expected);
+  });
+
+  it('leaves other pushes to their own readers', () => {
+    expect(readReadPush(readData(notification(null, data)))).toBeNull();
+    expect(readReadPush({ type: 'read' })).toBeNull();
+    expect(readNotification(notification(null, read))).toBeNull();
   });
 });

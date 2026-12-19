@@ -16,7 +16,7 @@ const batchSize = 100;
 /** An alert waits at most this long behind newer ones, so a server that never takes them doesn't grow the list. */
 const kept = 500;
 
-function pendingKey(accountId: string) {
+export function pendingKey(accountId: string) {
   return `alert-reads-pending:${accountId}`;
 }
 

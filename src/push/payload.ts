@@ -46,6 +46,32 @@ export type Push = AlertPush | ChangelogPush;
 /** `messageId` is the Appwrite Messaging message that sent it, for analytics. Alert pushes don't go through Messaging. */
 export type ChangelogPush = { type: 'changelog'; slug: string; messageId?: string };
 
+/**
+ * Sent silently to every device when alerts are read anywhere, here or in the Console, so each takes down those alerts'
+ * pushes. It is never shown, so it stays out of `Push` and the paths that open one.
+ */
+export type ReadPush = { type: 'read'; alertIds: string[] };
+
+export function readReadPush(fields: Record<string, unknown> | null): ReadPush | null {
+  if (fields?.type !== 'read' || typeof fields.alertIds !== 'string') {
+    return null;
+  }
+  return { type: 'read', alertIds: fields.alertIds.split(',').filter((alertId) => alertId !== '') };
+}
+
+/**
+ * The fields of a push handed to the background task: what the push sent beside `aps` on iOS, nested under `data` when
+ * the server nests them as it does for alert pushes, and the FCM message's data on Android, flat.
+ */
+export function readTaskData(payload: Record<string, unknown>): Record<string, unknown> | null {
+  const outer = payload.data;
+  if (typeof outer !== 'object' || outer === null) {
+    return null;
+  }
+  const inner = (outer as Record<string, unknown>).data;
+  return (typeof inner === 'object' && inner !== null ? inner : outer) as Record<string, unknown>;
+}
+
 export function readNotification(notification: Notification): Push | null {
   const fields = readData(notification);
   if (fields === null) {

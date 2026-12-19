@@ -7,7 +7,8 @@ import { opens } from '@/push/actions';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
 import { showingScreens, takeHandOff } from '@/push/handoff';
-import { type Push, readNotification } from '@/push/payload';
+import { type Push, readData, readNotification, readReadPush } from '@/push/payload';
+import { dismissAlerts } from '@/push/tray';
 
 /** Route a tap after the signed-in navigator is ready. */
 function open(notification: Notifications.Notification) {
@@ -83,6 +84,10 @@ export function usePush() {
     // Refresh the affected tab even when another screen is showing. Native code counts the push as received, in the
     // foreground too, so it is not tracked here as well.
     const received = Notifications.addNotificationReceivedListener((notification) => {
+      const read = readReadPush(readData(notification));
+      if (read !== null) {
+        dismissAlerts(read.alertIds).catch((error: Error) => console.warn('Read push failed:', error.message));
+      }
       queryClient.invalidateQueries({
         queryKey: [readNotification(notification)?.type === 'changelog' ? 'updates' : 'alerts'],
       });
