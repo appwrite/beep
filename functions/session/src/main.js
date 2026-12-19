@@ -32,17 +32,12 @@ export default async ({ req, res, error }) => {
   const api = request(req.headers['x-appwrite-key']);
   const existing = await api('GET', `/users/${person.$id}`);
   if (existing.status === 404) {
-    let created = await api('POST', '/users', {
+    // A console account can have no name, and the Users API turns down an empty name but takes a missing one.
+    const created = await api('POST', '/users', {
       userId: person.$id,
-      name: person.name,
+      ...(person.name ? { name: person.name } : {}),
       ...(person.email ? { email: person.email } : {}),
     });
-    if (created.status === 400) {
-      // This project turned down the console's name or email. Like a profile that fails to sync, that is reported
-      // but doesn't block sign-in: the user is created by ID alone.
-      error(`Creating user ${person.$id} with a profile returned HTTP 400 (${created.body.type})`);
-      created = await api('POST', '/users', { userId: person.$id });
-    }
     if (created.status !== 201 && created.status !== 409) {
       error(`Creating user ${person.$id} returned HTTP ${created.status} (${created.body.type})`);
       return res.json({ message: 'Could not create the user.' }, 500);
