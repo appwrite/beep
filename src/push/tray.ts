@@ -11,15 +11,12 @@ import { readNotification } from '@/push/payload';
  */
 export async function clearRead(accountId: string): Promise<void> {
   const presented = await Notifications.getPresentedNotificationsAsync();
-  const alerts = new Map<string, string[]>();
+  const alerts = showingAlerts(presented);
   const updates = new Map<string, string[]>();
   for (const notification of presented) {
     const push = readNotification(notification);
-    const identifier = notification.request.identifier;
-    if (push?.type === 'alert' && push.outcome === undefined) {
-      alerts.set(push.alertId, [...(alerts.get(push.alertId) ?? []), identifier]);
-    } else if (push?.type === 'changelog') {
-      updates.set(push.slug, [...(updates.get(push.slug) ?? []), identifier]);
+    if (push?.type === 'changelog') {
+      updates.set(push.slug, [...(updates.get(push.slug) ?? []), notification.request.identifier]);
     }
   }
   // This device's own reads first, so an alert read offline counts. They go even with nothing left to clear: a push
@@ -36,7 +33,29 @@ export async function clearRead(accountId: string): Promise<void> {
     ...[...alerts].filter(([alertId]) => readAlertIds.has(alertId)),
     ...[...updates].filter(([slug]) => seenSlugs.includes(slug)),
   ].flatMap(([, identifiers]) => identifiers);
+  await dismiss(stale);
+}
+
+/** Takes down the alerts' pushes, for a read push that says they were read elsewhere. It needs no request. */
+export async function dismissAlerts(alertIds: string[]): Promise<void> {
+  const alerts = showingAlerts(await Notifications.getPresentedNotificationsAsync());
+  await dismiss(alertIds.flatMap((alertId) => alerts.get(alertId) ?? []));
+}
+
+/** The alert pushes showing, by alert. Beep's own reports of what a button did are left out, since they offer Undo. */
+function showingAlerts(presented: Notifications.Notification[]): Map<string, string[]> {
+  const alerts = new Map<string, string[]>();
+  for (const notification of presented) {
+    const push = readNotification(notification);
+    if (push?.type === 'alert' && push.outcome === undefined) {
+      alerts.set(push.alertId, [...(alerts.get(push.alertId) ?? []), notification.request.identifier]);
+    }
+  }
+  return alerts;
+}
+
+async function dismiss(identifiers: string[]): Promise<void> {
   await Promise.all(
-    stale.map((identifier) => Notifications.dismissNotificationAsync(identifier).catch(() => undefined)),
+    identifiers.map((identifier) => Notifications.dismissNotificationAsync(identifier).catch(() => undefined)),
   );
 }

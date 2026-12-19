@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import * as TaskManager from 'expo-task-manager';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,6 +8,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { alertQuery } from '@/alerts/queries';
 import { client } from '@/appwrite/client';
 import { alertName, handleAction, registerCategories } from '@/push/actions';
+import '@/push/background';
 import { actions, categories } from '@/push/categories';
 import { claim } from '@/push/claims';
 import { queryClient } from '@/query/provider';
@@ -27,7 +29,13 @@ jest.mock('expo-notifications', () => ({
   AndroidAudioUsage: { ALARM: 4 },
   AndroidAudioContentType: { SONIFICATION: 4 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
+  registerTaskAsync: jest.fn(async () => null),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: () => undefined })),
+  getLastNotificationResponse: jest.fn(() => null),
+  getPresentedNotificationsAsync: jest.fn(async () => []),
 }));
+
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 
 // Kept in memory, as each test starts a fresh install.
 let mockStored: Record<string, string> = {};
@@ -89,6 +97,12 @@ function press(action: string, data: Record<string, unknown> = push, identifier 
     },
   } as unknown as Notifications.NotificationResponse;
 }
+
+/** The task the app's entry defines for pushes that reach it in the background, caught before any test clears mocks. */
+const task = jest.mocked(TaskManager.defineTask).mock.calls[0][1] as unknown as (body: {
+  data: Record<string, unknown>;
+  error: null;
+}) => Promise<void>;
 
 const posted = () => jest.mocked(Notifications.scheduleNotificationAsync).mock.calls.map(([request]) => request);
 
@@ -359,6 +373,31 @@ describe('push buttons', () => {
     // The way back runs only on the notification that said what a button did.
     await handleAction(press(actions.undo, push));
 
+    expect(calls).toHaveLength(0);
+    expect(posted()).toHaveLength(0);
+  });
+});
+
+describe('read pushes', () => {
+  it('take down the pushes of the alerts read elsewhere, and nothing else', async () => {
+    const calls = fakeServer(() => ({ body: alert({}) }));
+    const showing = (identifier: string, data: Record<string, unknown>) => ({
+      request: { identifier, content: { data: {} }, trigger: { type: 'push', payload: { data } } },
+    });
+    jest
+      .mocked(Notifications.getPresentedNotificationsAsync)
+      .mockResolvedValue([
+        showing('read', push),
+        showing('read-again', push),
+        showing('report', { ...push, outcome: 'acknowledged' }),
+        showing('unread', { ...push, alertId: 'alert-2' }),
+        showing('update', { type: 'changelog', slug: 'alert-1' }),
+      ] as unknown as Notifications.Notification[]);
+
+    // As iOS hands the task a silent push: what the push sent beside `aps`.
+    await task({ data: { aps: {}, data: { data: { type: 'read', alertIds: 'alert-1,alert-3' } } }, error: null });
+
+    expect(jest.mocked(Notifications.dismissNotificationAsync).mock.calls).toEqual([['read'], ['read-again']]);
     expect(calls).toHaveLength(0);
     expect(posted()).toHaveLength(0);
   });

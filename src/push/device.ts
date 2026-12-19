@@ -5,7 +5,7 @@ import { AppwriteException, ID } from 'react-native-appwrite';
 
 import { account, bundleId, demo } from '@/appwrite/client';
 import { createChannels } from '@/push/channels';
-import { readPush } from '@/push/payload';
+import { readData, readPush, readReadPush } from '@/push/payload';
 import { forgetUpdates, registerUpdates } from '@/updates/push';
 
 /** This install's push target on the console project. */
@@ -19,15 +19,18 @@ const apns = Platform.OS === 'ios' ? { bundleId, environment: __DEV__ ? 'sandbox
 
 /**
  * Alerts show as banners and play their sound while the app is open, like in the background. What a push's button
- * did shows without a sound.
+ * did shows without a sound. A read push only takes other pushes down, so it never shows.
  */
 Notifications.setNotificationHandler({
-  handleNotification: async (notification) => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: readPush(notification)?.outcome === undefined,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (notification) => {
+    const shown = readReadPush(readData(notification)) === null;
+    return {
+      shouldShowBanner: shown,
+      shouldShowList: shown,
+      shouldPlaySound: shown && readPush(notification)?.outcome === undefined,
+      shouldSetBadge: false,
+    };
+  },
 });
 
 /** Whether this install has registered a push target, read synchronously so a screen can decide before it renders. */
