@@ -1,6 +1,7 @@
 import type { Notification } from 'expo-notifications';
 
 import { severities, type Severity } from '@/alerts/severity';
+import { isTrusted } from '@/appwrite/urls';
 import { type Action, actions } from '@/push/categories';
 
 export type AlertStatus = 'firing' | 'resolved';
@@ -41,10 +42,13 @@ const outcomes: Outcome[] = ['acknowledged', 'unacknowledged', 'snoozed', 'resum
  * message's data, on the trigger while the app runs and as `content.data` when a tap launches it. A response handed to
  * a background task on Android carries a notification Beep posted itself as `content.dataString`, as JSON.
  */
-export type Push = AlertPush | ChangelogPush;
+export type Push = AlertPush | ChangelogPush | BillingPush;
 
 /** `messageId` is the Appwrite Messaging message that sent it, for analytics. Alert pushes don't go through Messaging. */
 export type ChangelogPush = { type: 'changelog'; slug: string; messageId?: string };
+
+/** A billing failure, which has no alert in Beep, so a tap opens its Console page. */
+export type BillingPush = { type: 'billing'; url: string };
 
 /**
  * Sent silently to every device when alerts are read anywhere, here or in the Console, so each takes down those alerts'
@@ -87,6 +91,10 @@ export function readNotification(notification: Notification): Push | null {
       slug: fields.slug,
       ...(typeof fields.messageId === 'string' && fields.messageId !== '' ? { messageId: fields.messageId } : {}),
     };
+  }
+  // A push can carry any address, so only one on Appwrite's own hosts is opened.
+  if (fields.type === 'billing') {
+    return typeof fields.url === 'string' && isTrusted(fields.url) ? { type: 'billing', url: fields.url } : null;
   }
   if (fields.type !== 'alert' || typeof fields.alertId !== 'string' || fields.alertId === '') {
     return null;
