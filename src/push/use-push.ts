@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 
 import { track } from '@/analytics/tracker';
+import { openConsole } from '@/appwrite/client';
 import { opens } from '@/push/actions';
 import { queryClient } from '@/query/provider';
 import { register, registerDevice } from '@/push/device';
@@ -11,7 +12,7 @@ import { type Push, readData, readNotification, readReadPush } from '@/push/payl
 import { dismissAlerts } from '@/push/tray';
 
 /** Route a tap after the signed-in navigator is ready. */
-function open(notification: Notifications.Notification) {
+export function open(notification: Notifications.Notification) {
   const push = readNotification(notification);
   if (push !== null) {
     openPush(push);
@@ -19,6 +20,11 @@ function open(notification: Notifications.Notification) {
 }
 
 function openPush(push: Push) {
+  if (push.type === 'billing') {
+    void openConsole(push.url);
+    Notifications.clearLastNotificationResponse();
+    return;
+  }
   // Out of any open sheet first, so an alert tapped while Settings is open doesn't open inside it.
   if (router.canDismiss()) {
     router.dismissAll();

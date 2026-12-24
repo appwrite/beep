@@ -78,4 +78,25 @@ describe('readNotification', () => {
       slug: '2026-11-19',
     });
   });
+
+  it('reads the Console page of a billing push', () => {
+    const billing = {
+      type: 'billing',
+      severity: 'error',
+      status: 'firing',
+      organizationId: 'organization-1',
+      url: 'https://appwrite.io/organizations/organization-1/settings/billing',
+    };
+    expect(readNotification(notification({ type: 'push', payload: { data: billing } }))).toEqual({
+      type: 'billing',
+      url: billing.url,
+    });
+  });
+
+  it('drops a billing push without an address on Appwrite’s own hosts', () => {
+    const billing = { type: 'billing', organizationId: 'organization-1' };
+    expect(readNotification(notification(null, billing))).toBeNull();
+    expect(readNotification(notification(null, { ...billing, url: 'https://example.com/billing' }))).toBeNull();
+    expect(readNotification(notification(null, { ...billing, url: 'javascript:alert(1)' }))).toBeNull();
+  });
 });
