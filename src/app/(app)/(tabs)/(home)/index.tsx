@@ -26,6 +26,7 @@ import { SnoozeCard } from '@/settings/snooze-card';
 import { prefsQuery } from '@/settings/use-prefs';
 import { SetupCard } from '@/setup/setup-card';
 import { statusLabel, statusQuery } from '@/status/api';
+import { StoreUpdateCard } from '@/store-update/store-update-card';
 import { fonts, space } from '@/theme/tokens';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
@@ -206,6 +207,7 @@ export default function Home() {
 
       {decided && <SnoozeCard alerts={alerts.data} />}
       {decided && <SetupCard />}
+      {decided && <StoreUpdateCard />}
 
       {!decided ? null : layout.wide ? (
         // Two columns that each flow on their own, so a long list on one side leaves no gap on the other.
