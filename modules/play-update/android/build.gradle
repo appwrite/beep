@@ -1,0 +1,18 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'io.appwrite.beep'
+version = '1.0.0'
+
+android {
+  namespace 'io.appwrite.beep.update'
+  lint {
+    abortOnError = true
+  }
+}
+
+dependencies {
+  implementation 'com.google.android.play:app-update-ktx:2.1.0'
+}

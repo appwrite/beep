@@ -12,6 +12,8 @@ gh release create 0.2.0 --generate-notes
 - sends iOS to TestFlight and Android to Play's internal track
 - attaches a preview APK, `io.appwrite.beep.preview`, which installs beside the Play app (Play re-signs its builds, so it can't update a sideloaded APK)
 
+The Play app offers a new version from its track inside the app (`modules/play-update`). It's optional: declining keeps the app working, and it asks again after three days.
+
 [EAS](https://expo.dev/accounts/appwrite-labs/projects/appwrite-beep) still holds the signing credentials and build numbers.
 
 | Workflow                                              | Use                                                                                                                           |
